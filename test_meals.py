@@ -77,7 +77,7 @@ class MealFlow(unittest.TestCase):
             platform, vision = cloud.MODELS[obj["model"]]
             self.assertEqual(str(request.url), cloud.SERVICES[platform][0])
             self.assertEqual(request.headers["authorization"], "Bearer unit-" + platform.encode().hex())
-            data = obj["messages"][1]["content"]
+            data = obj["messages"][-1]["content"]
             if vision:
                 self.assertTrue(data[0]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
                 result = {"title": "鸡蛋", "foods": [{"name": "煎蛋", "grams": 50}]}

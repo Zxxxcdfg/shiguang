@@ -106,3 +106,20 @@ class MealFlow(unittest.TestCase):
             res = self.api.post("/api/scan", data={"model": "glm-4.6v-flash"}, files=self.photo)
             self.assertEqual(res.status_code, 429)
             call.assert_called_once()
+
+    def test_provider_busy(self):
+        with patch.dict(os.environ, {"ZHIPU_API_KEY": "local-test"}), patch.object(
+                httpx.AsyncClient, "post", return_value=httpx.Response(429, json={"error":{"code":"1305"}})):
+            response = self.api.post("/api/scan", data={"model": "glm-4.6v-flash"}, files=self.photo)
+            self.assertEqual(response.status_code, 429)
+            self.assertIn("1305", response.json()["detail"])
+
+    def test_external_settings(self):
+        from run_cloud import configure
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True):
+            conf = Path(tmp)/"settings.txt"
+            conf.write_text("Agnes：\n密钥：temporary-value\n智谱\n密钥：another-value\n", encoding="utf-8")
+            configure(conf)
+            self.assertEqual(os.getenv("AGNES_API_KEY"), "temporary-value")
+            self.assertEqual(os.getenv("ZHIPU_API_KEY"), "another-value")
+            self.assertIsNone(os.getenv("MODELSCOPE_API_TOKEN"))

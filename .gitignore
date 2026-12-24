@@ -6,3 +6,5 @@ __pycache__/
 uploads/
 *.sqlite*
 *.log
+.runtime/
+data/

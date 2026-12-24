@@ -1,10 +1,18 @@
-# 食光 · ShiGuang
+# 食光 · ShiGuang 0.3
 
 给自己记一餐，给家人点道菜。食光把拍照估算、家庭点菜、运动与下一餐建议放进同一个厨房。没有支付和配送。支持 Windows 本机网页、鸿蒙 7 浏览器 USB 联调和 Android 测试版。
 
 [课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
 
-![食光新版首页](home-v2.webp)
+![手机端今日摄入、份量调整和我的厨房](mobile-v3.webp)
+
+## 0.3 手机端
+
+手机底栏中间可以从任一页面打开「拍照」，Android 独立模式为「记一餐」。在「我的厨房」查找菜谱本、用餐计划和家庭偏好。电脑端保留原导航。
+
+首页「今日摄入」汇总本浏览器当天的记录。点卡片查看明细、撤销或记运动。设置适用的目标后，圆环按能量参考区间上限显示进度，点击「下一餐」比较推荐菜。未设置或目标不适用时只显示实际记录。
+
+每项输入整盘克数，再拖动 1%–100% 滑块选取吃下的比例。滑块对所有食物使用同一比例。若只吃了一部分米饭、其他菜全吃完，可逐项填写实际吃下的克数，比例设为全部。热量、营养、总重量和记入后全天热量会即时变化。提示由设备按当前记录计算，不额外请求模型。未匹配项补齐后才能记账。
 
 ## 在 Windows 上启动
 
@@ -65,7 +73,7 @@ python -m venv .venv
 | 模型与启动 | ai.py、cloud.py、start.py、run_cloud.py、install_models.py、requirements.txt |
 | Android | MainActivity.java、AndroidManifest.xml、build_android.py |
 | 鸿蒙浏览器联调 | harmony.py、test_harmony.py、[真机指南](HARMONY.md) |
-| 验证 | test_server.py、test_kitchen.py、test_meals.py、[验收说明](ACCEPTANCE.md) |
+| 验证 | test_server.py、test_kitchen.py、test_meals.py、test_harmony.py、check_mobile.py、[验收说明](ACCEPTANCE.md) |
 | 运行时文件 | .runtime 下存工具、权重、日志和调试签名，.venv 为 Python 环境，data 为家庭数据。均不提交。 |
 
 SQLite 数据库 data/kitchen.sqlite3 保存共享的家庭菜谱、封面、计划、点菜单和记忆。停止服务后再备份。购物篮、今日记录、运动和个人目标存于当前浏览器或手机的本地存储，不跨设备合并。清除应用或站点数据会删除这些本地记录。

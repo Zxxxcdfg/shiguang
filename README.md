@@ -1,8 +1,8 @@
 # 食光 · ShiGuang
 
-给自己记一餐，给家人点道菜。食光把拍照估算、家庭点菜、运动与下一餐建议放进同一个厨房。没有支付和配送。支持 Windows 本机网页和 Android 测试版。
+给自己记一餐，给家人点道菜。食光把拍照估算、家庭点菜、运动与下一餐建议放进同一个厨房。没有支付和配送。支持 Windows 本机网页、鸿蒙 7 浏览器 USB 联调和 Android 测试版。
 
-[课堂演示与验收](ACCEPTANCE.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
+[课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
 
 ![食光新版首页](home-v2.webp)
 
@@ -26,6 +26,16 @@ python -m venv .venv
 ~~~powershell
 .\.venv\Scripts\python.exe run_cloud.py
 ~~~
+
+## 在鸿蒙 7 手机上体验
+
+先启动电脑版，用 USB 数据线连接一台已授权调试的鸿蒙手机。在项目目录另开 PowerShell，运行以下命令。HDC 路径、授权和断开操作见 [鸿蒙 7 真机指南](HARMONY.md)。
+
+~~~powershell
+.\.venv\Scripts\python.exe harmony.py
+~~~
+
+手机浏览器打开 http://127.0.0.1:8000/ 。已在鸿蒙 7 真机验证首页和识图结果。此方式依赖电脑服务，使用时请保持 USB 连接，无须安装 APK。
 
 ## 从首页开始
 
@@ -54,6 +64,7 @@ python -m venv .venv
 | 后端和存储 | server.py、kitchen.py、media.py |
 | 模型与启动 | ai.py、cloud.py、start.py、run_cloud.py、install_models.py、requirements.txt |
 | Android | MainActivity.java、AndroidManifest.xml、build_android.py |
+| 鸿蒙浏览器联调 | harmony.py、test_harmony.py、[真机指南](HARMONY.md) |
 | 验证 | test_server.py、test_kitchen.py、test_meals.py、[验收说明](ACCEPTANCE.md) |
 | 运行时文件 | .runtime 下存工具、权重、日志和调试签名，.venv 为 Python 环境，data 为家庭数据。均不提交。 |
 

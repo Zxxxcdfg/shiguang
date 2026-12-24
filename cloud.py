@@ -49,6 +49,13 @@ async def complete(model, system, content, schema, tokens, think):
             r = await client.post(url, json=body, headers={"Authorization": "Bearer " + token})
         if r.status_code in (401, 403):
             raise HTTPException(502, f"{provider} 未授权，请检查凭证和模型权限。")
+        if r.status_code == 429 and provider == "智谱":
+            try:
+                code = str(r.json()["error"]["code"])
+            except (KeyError, ValueError, TypeError):
+                code = ""
+            if code == "1305":
+                raise HTTPException(429, "智谱当前访问量过大（1305），请稍后再试，或在模型设置切换回本机。")
         if r.status_code in (402, 429):
             raise HTTPException(429, f"{provider} 额度或频率受限，请检查套餐，或切回本机。")
         answer = r.raise_for_status().json()["choices"][0]["message"]["content"]

@@ -82,13 +82,19 @@ function setupMeals(){
     if(f)scanFile(f).catch(report);
   };
   spotlight();
+  window.addEventListener('storage',e=>{
+    if(e.key===localKey('cart')){cart=readLocal('cart',{});syncCart()}
+    if(view==='home'&&['profile','work','diary'].some(key=>e.key===localKey(key)))dailySummary();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&view==='home')dailySummary();
+  });
   if(standalone){
     $('daily').textContent='手机独立模式 · 先点菜，也能手动查营养。';
     $('scan').innerHTML=icon('fit')+'查营养';
     document.querySelector('.askLine').hidden=true;
     document.querySelector('footer button').hidden=true;
   }
-  window.addEventListener('storage',e=>{if(e.key===localKey('cart')){cart=readLocal('cart',{});syncCart()}});
   setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
 }
 function stopScan(){
@@ -177,15 +183,20 @@ function manualScan(){
 }
 function scanResult(title,ingredients){
   scanTitle=title;
-  popup(title,`<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:''}
-     <div><small>${scanPhoto?'照片估算 · 请核对':'手动输入'} · 实际吃下</small><div id="energy" aria-live="polite"></div></div></div>
-     <div class="fraction">${[.25,.5,.75,1].map((x,i)=>btn('fraction',['¼ 份','半份','¾ 份','全部'][i],i===3?'active':'',`data-frac="${x}"`)).join('')}</div>
-     <div id="scanFacts"></div>
+  popup(title,`<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
+     <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div></div>
+     <div class="portionBox">
+       <div class="between"><label for="portion">实际吃了多少？</label><output id="portionText" for="portion">100%</output></div>
+       <input type="range" min="1" max="100" step="1" value="100" id="portion">
+       <div class="fraction">${[.25,.5,.75,1].map((x,i)=>btn('fraction',['¼ 份','半份','¾ 份','全部'][i],'',`data-frac="${x}"`)).join('')}</div>
+     </div>
+     <div id="scanFacts"></div><div id="mealHint" class="mealHint"></div>
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
      <p class="sub">修改整盘克数或更换食物条目。看不见的油、盐和酱料需要另加。</p>
      <div id="scanRows"></div>
      <div class="actions">${scanPhoto?btn('scanRecipe','这道怎么做','soft'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
   ingredients.forEach(addScanRow);
+  $('portion').oninput=updateScan;
   $('scanRows').oninput=updateScan;
   $('scanRows').onchange=updateScan;
   updateScan();
@@ -198,8 +209,29 @@ function addScanRow(i={}){
     ${btn('scanRemove',icon('close'),'circle','aria-label="删除食物"')}</div>`;
   $('scanRows').append(el);
 }
+function mealHint(per,missing,ready){
+  if(!ready||missing.length)return '选好每种食物，补上整盘克数，才能记入今天。';
+  const logs=todayMeals(),t=personal(logs);
+  const after=Math.round(mealTotals(logs)[0]+per[0]);
+  if(t?.ok){
+    const gap=t.pLow-t.protein-per[1];
+    const note=after>t.high?'已高于参考区间，下一餐按饥饿感正常吃就好。':
+      gap>=1?'距蛋白质参考下限还差约 '+Math.round(gap)+' g，下一餐可搭配豆腐或鸡蛋。':
+      gap<=0?'今天的蛋白质已到参考下限，别忘了搭配蔬菜。':'蛋白质已接近参考下限。';
+    return '记入后今天约 '+after+' kcal。'+note;
+  }
+  const note=scanPhoto?'别忘了核对油和酱汁。整盘多 5 g 油，就多约 45 kcal。':'下方填整盘的重量，滑块选吃下的比例。';
+  return '记入后今天约 '+after+' kcal。'+note;
+}
 function updateScan(){
-  const fraction=+$('modal').querySelector('.fraction .active').dataset.frac;
+  const percent=+$('portion').value,fraction=percent/100;
+  $('portion').setAttribute('aria-valuetext',percent+'%');
+  $('portionText').textContent=percent+'%';
+  $('portion').style.setProperty('--pct',percent+'%');
+  modal.querySelectorAll('[data-frac]').forEach(b=>{
+    const chosen=+b.dataset.frac===fraction;
+    b.classList.toggle('active',chosen);b.setAttribute('aria-pressed',chosen);
+  });
   const items=[...$('scanRows').children].map(row=>{
     const [sel,input]=row.querySelectorAll('select,input');
     const food=sel.value===''?null:+sel.value,grams=input.validity.valid&&input.valueAsNumber>0?input.valueAsNumber*fraction:null;
@@ -208,6 +240,9 @@ function updateScan(){
     return {name,food,grams};
   });
   const {per,missing,ready}=estimate({ingredients:items,servings:1});
+  const grams=items.reduce((sum,i)=>sum+(i.grams||0),0);
+  $('portionGrams').textContent=grams&&items.every(i=>i.grams)?'实际吃下约 '+(+grams.toFixed(1))+' g':'请补全整盘重量';
+  $('mealHint').textContent=mealHint(per,missing,ready);
   $('energy').innerHTML=`<b>${ready?'约 '+Math.round(per[0]):'—'}</b> kcal ${missing.length?'<small>仅已知项</small>':''}`;
   const fat=per[3],denom=per[1]*4+per[2]*4+fat*9||1;
   $('scanFacts').innerHTML=`<div class="macro">${[1,2,3].map(j=>`<span style="width:${100*per[j]*(j===3?9:4)/denom}%"></span>`).join('')}</div>
@@ -217,14 +252,41 @@ function updateScan(){
   $('log').disabled=!ready||missing.length>0;
   return {items,per,ready:ready&&!missing.length};
 }
+function todayMeals(){
+  return readLocal('diary',[]).filter(item=>item.day===today());
+}
+function mealTotals(logs){
+  return [0,1,2,3].map(j=>logs.reduce((sum,m)=>sum+m.per[j],0));
+}
+function dailySummary(){
+  const logs=todayMeals(),t=personal(logs),p=readLocal('profile',null);
+  const [energy,protein]=mealTotals(logs),kcal=Math.round(energy);
+  const percent=t?.ok?Math.min(100,kcal/t.high*100):0;
+  const hint=t?.ok?goalNames[p.aim]+'参考 '+t.low+'–'+t.high+' kcal'+(t.extra?' · 已计入运动':'')
+    :logs.length?'今天记了 '+logs.length+' 餐，点开可查看明细。':'从第一餐开始，慢慢了解自己。';
+  $('dayCard').innerHTML=`<div class="dayRing" style="--pct:${percent}%" aria-hidden="true">${icon(logs.length?'fire':'bowl')}</div>
+    <div class="dayBody">
+      <div class="dayHead"><b>今日摄入</b><span>${logs.length} 餐</span></div>
+      <div class="dayValues"><strong>${kcal}</strong> kcal <span>蛋白质 ${protein.toFixed(1)} g</span></div>
+      <div class="dayNote">${hint}</div>
+    </div>
+    <button class="dayDetail" data-page="fitness" aria-label="查看今日饮食和运动明细">${icon('arrow')}</button>
+    ${!p?btn('profile','设目标','dayLink'):t.ok?btn('coach','下一餐','dayLink'):''}`;
+}
+function kitchenMenu(){
+  popup('我的厨房',`<div class="kitchenLinks">
+    ${[['library','book','菜谱本','收藏、搜索和编辑菜谱'],['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
+      `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
+    </div>`);
+}
 function diary(){
-  const logs=readLocal('diary',[]).filter(m=>m.day===today());
+  const logs=todayMeals();
   const target=$('diary');
   if(!target)return;
-  const sums=[0,1,2,3].map(j=>logs.reduce((v,m)=>v+m.per[j],0));
+  const sums=mealTotals(logs);
   target.innerHTML=`<div class="between"><h3>今天吃了什么</h3>${btn('scan',icon('plus')+'记一餐','soft')}</div>
     ${logs.length?`<p>已记 ${logs.length} 餐 · 约 <b>${Math.round(sums[0])} kcal</b></p><small>蛋白质 ${sums[1].toFixed(1)} g　碳水 ${sums[2].toFixed(1)} g　脂肪 ${sums[3].toFixed(1)} g</small>
-    ${logs.map(m=>`<details><summary>${esc(m.title)} · ${Math.round(m.per[0])} kcal</summary><p class="sub">${m.items.map(i=>esc(foods[i.food][0])+' '+(+i.grams.toFixed(1))+' g').join('、')}</p>${btn('unlog','撤销这笔','danger',`data-id="${m.id}"`)}</details>`).join('')}`:'<p class="sub">拍一张照片，或手动记下今天的第一餐。记录只保存在这台设备上。</p>'}`;
+    ${logs.map(m=>`<details><summary>${esc(m.title)}${m.percent&&m.percent<100?' · '+esc(m.percent)+'%':''} · ${Math.round(m.per[0])} kcal</summary><p class="sub">${m.items.map(i=>esc(foods[i.food][0])+' '+(+i.grams.toFixed(1))+' g').join('、')}</p>${btn('unlog','撤销这笔','danger',`data-id="${m.id}"`)}</details>`).join('')}`:'<p class="sub">拍一张照片，或手动记下今天的第一餐。记录只保存在这台设备上。</p>'}`;
 }
 function adjust(id,delta){
   const quantity=(cart[id]||0)+delta;
@@ -337,14 +399,14 @@ async function mealAction(a,b,id){
       return scanFile(await r.blob());
     }
     case 'fraction':
-      modal.querySelectorAll('.fraction button').forEach(x=>x.classList.toggle('active',x===b));return updateScan();
+      $('portion').value=+b.dataset.frac*100;return updateScan();
     case 'scanAdd':addScanRow();updateScan();$('scanRows').lastChild.querySelector('select').focus();return;
     case 'scanRemove':b.closest('.foodLine').remove();return updateScan();
     case 'logMeal':{
       const {items,per,ready}=updateScan();
       if(!ready)return;
-      const logs=readLocal('diary',[]).filter(i=>i.day===today());
-      remember('diary',[{title:scanTitle,day:today(),id:newId(),items,per},...logs]);
+      const logs=todayMeals();
+      remember('diary',[{title:scanTitle,day:today(),id:newId(),items,per,percent:+$('portion').value},...logs]);
       closeModal();navigate('fitness');return toast('已经记好了，今天也在认真照顾自己。');
     }
     case 'unlog':remember('diary',readLocal('diary',[]).filter(i=>i.id!==id));diary();return updateGoals();

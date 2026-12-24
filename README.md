@@ -2,7 +2,7 @@
 
 给自己记一餐，给家人点道菜。食光把拍照估算、家庭点菜、运动与下一餐建议放进同一个厨房。没有支付和配送。支持 Windows 本机网页、鸿蒙 7 浏览器 USB 联调和 Android 测试版。
 
-[课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
+[更新日志](CHANGELOG.md) · [课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
 
 ![手机端今日摄入、份量调整和我的厨房](mobile-v3.webp)
 

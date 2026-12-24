@@ -15,6 +15,7 @@ MODELS = {
     "glm-4-flash-250414": ("智谱", False),
     "glm-4.7-flash": ("智谱", False),
     "glm-4.6v-flash": ("智谱", True),
+    "glm-4v-flash": ("智谱", True),
     "agnes-3.0-flash": ("Agnes", False),
     "deepseek-ai/DeepSeek-V4.1-Flash-1017": ("魔搭", True),
     "deepseek-ai/DeepSeek-V4.1-Flash-1214": ("魔搭", True),
@@ -42,6 +43,13 @@ async def complete(model, system, content, schema, tokens, think):
     body = {"model": model, "max_tokens": max(tokens, 4096),
             "messages": [{"role": "system", "content": prompt},
                          {"role": "user", "content": content if len(content) > 1 else content[0]["text"]}]}
+    if model == "glm-4v-flash":
+        # 4V 的 4K 上下文接口只接受用户消息。长视频保留给本机或长上下文视觉模型。
+        if len(content) > 2:
+            raise HTTPException(422, "GLM-4V-Flash 只用于单张照片，请切换本机分析视频。")
+        body["max_tokens"] = min(tokens, 1350)
+        text = {"type": "text", "text": prompt + "\n" + content[-1]["text"]}
+        body["messages"] = [{"role": "user", "content": [*content[:-1], text] if len(content)>1 else text["text"]}]
     if model in ("glm-4.7-flash", "glm-4.6v-flash"):
         body["thinking"] = {"type": "enabled" if think else "disabled"}
     try:

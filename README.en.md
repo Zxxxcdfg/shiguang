@@ -2,7 +2,7 @@
 
 A family meal planner for desktop browsers and Android. Review photo estimates, log portions, place home meal orders, track kitchen progress and compare activity with today's intake.
 
-[Chinese guide](README.md) · [Android](ANDROID.md) · [Model options](MODELS.md) · [Acceptance checklist](ACCEPTANCE.md)
+[Chinese guide](README.md) · [HarmonyOS 7](HARMONY.md) · [Android](ANDROID.md) · [Model options](MODELS.md) · [Acceptance checklist](ACCEPTANCE.md)
 
 ## Windows x64, Python 3.12
 
@@ -14,6 +14,8 @@ python -m venv .venv
 ~~~
 
 Open [the local app](http://127.0.0.1:8000). The installer verifies local Qwen3.5-4B, llama.cpp and Vosk downloads. Use run_cloud.py in place of start.py for optional provider credentials. Cloud requests require explicit selection on each page load. Check account pricing first.
+
+For HarmonyOS 7, start the desktop service, connect one USB debugging device and run `.\.venv\Scripts\python.exe harmony.py` with HDC on PATH. The phone browser uses the desktop backend via USB. The home page and food image analysis were verified on a physical phone. Use --disconnect when finished.
 
 The Android debug APK supports a separate offline menu and a connected mode via ADB reverse. The service is loopback only. Never publish credentials, personal photos, model caches or the SQLite database.
 

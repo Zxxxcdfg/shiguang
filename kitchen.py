@@ -21,7 +21,7 @@ class Ingredient(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
     name: str = Field(min_length=1, max_length=50)
     grams: float | None = Field(default=None, gt=0, le=50000)
-    food: int | None = Field(default=None, ge=0, lt=20)
+    food: int | None = Field(default=None, ge=0, lt=112)
 
 
 class Dish(BaseModel):
@@ -68,6 +68,8 @@ def connect():
     db.execute("CREATE TABLE IF NOT EXISTS book (id INTEGER PRIMARY KEY, version INTEGER, body TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, picture BLOB)")
     db.execute("INSERT OR IGNORE INTO book VALUES (1, 0, '{}')")
+    db.execute("""CREATE TABLE IF NOT EXISTS tickets (
+        id TEXT PRIMARY KEY, created TEXT, status INTEGER, payload TEXT)""")
     db.commit()
     return db
 
@@ -116,3 +118,56 @@ def photo(key: str):
     if row is None:
         raise HTTPException(404, "未找到图片。")
     return Response(row[0], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+class Portion(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    dish: str = Field(pattern=r"^[a-z0-9]{1,32}$")
+    name: str = Field(min_length=1, max_length=60)
+    count: int = Field(ge=1, le=30, strict=True)
+
+
+class Ticket(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    guest: str = Field(min_length=1, max_length=24)
+    note: str = Field(default="", max_length=160)
+    items: list[Portion] = Field(min_length=1, max_length=50)
+
+
+@router.get("/tickets")
+def tickets():
+    with closing(connect()) as db:
+        rows = db.execute("""SELECT created,status,payload FROM tickets
+            WHERE status IN (0,1,2) OR date(created) = date('now','localtime')
+            ORDER BY rowid DESC""")
+        return [{**json.loads(data), "created": created, "status": status}
+                for created, status, data in rows]
+
+
+@router.post("/tickets")
+def place_order(ticket: Ticket):
+    data = ticket.model_dump_json()
+    with closing(connect()) as db, db:
+        db.execute("""INSERT OR IGNORE INTO tickets VALUES
+            (?,strftime('%Y-%m-%dT%H:%M:%S','now','localtime'),0,?)""", (ticket.id, data))
+        if db.execute("SELECT payload FROM tickets WHERE id=?", (ticket.id,)).fetchone()[0] != data:
+            raise HTTPException(409, "这份点菜单已经提交，请刷新核对。")
+    return {"id": ticket.id}
+
+
+class Transition(BaseModel):
+    before: int = Field(ge=0, le=2)
+    after: int = Field(ge=-1, le=3)
+
+
+@router.patch("/tickets/{key}")
+def advance(key: str, update: Transition):
+    if update.after != update.before + 1 and (update.before, update.after) != (0, -1):
+        raise HTTPException(422, "这一步还不能进行，请先查看厨房进度。")
+    with closing(connect()) as db, db:
+        changed = db.execute("UPDATE tickets SET status=? WHERE id=? AND status=?",
+                             (update.after, key, update.before))
+        if not changed.rowcount:
+            raise HTTPException(409, "家人刚更新了进度，请查看最新状态。")
+    return {"status": update.after}

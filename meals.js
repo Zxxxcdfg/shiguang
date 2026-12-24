@@ -1,0 +1,407 @@
+'use strict';
+// 手机未连接电脑时使用独立的本机数据。电脑与手机不在后台自动合并。
+const standalone=location.hostname==='appassets.androidplatform.net';
+const localKey=key=>'sg-'+(standalone?'local-':'')+key;
+function readLocal(key,fallback){
+  const raw=localStorage.getItem(localKey(key));
+  return raw?JSON.parse(raw):fallback;
+}
+function remember(key,value){
+  try{localStorage.setItem(localKey(key),JSON.stringify(value))}
+  catch{throw Error('本机空间不足，请缩小封面或清理存储后重试。')}
+}
+const transitions=['等接单','正在做','开饭啦','已完成'];
+const nextLabel=['我来做','做好了','吃完了'];
+function offlineApi(path,options){
+  const data=typeof options.body==='string'?JSON.parse(options.body):null;
+  if(path==='status')return {voice:false,model:false};
+  if(path==='book'){
+    if(!data)return readLocal('book',{version:0,dishes:{},favorites:[],plans:[],history:[],checked:[],preference:''});
+    for(const d of Object.values(data.dishes)){
+      if(d.cover){d.image='data:image/jpeg;base64,'+d.cover;delete d.cover}
+    }
+    data.version++;remember('book',data);return data;
+  }
+  if(path.startsWith('tickets')){
+    const list=readLocal('tickets',[]);
+    if(!data)return list.filter(o=>o.status>=0&&o.status<3||o.created.startsWith(today()));
+    if(options.method==='POST'){
+      if(!list.some(o=>o.id===data.id))list.unshift({...data,status:0,created:today()+'T'+new Date().toTimeString().slice(0,8)});
+    }else{
+      const order=list.find(o=>o.id===path.split('/')[1]);
+      if(!order||order.status!==data.before)throw Error('这份菜单的状态已经变了，请刷新。');
+      order.status=data.after;
+    }
+    remember('tickets',list);return {};
+  }
+  throw Error('手机当前为独立模式。连接电脑后重新打开食光，即可使用本机 AI。');
+}
+let featured,picks=[],scanStream,scanJob;
+let cart=readLocal('cart',{}),tickets=[],cartId,orderTab='点菜',selection='全部';
+const newId=()=>crypto.randomUUID().replaceAll('-','');
+function different(ids,last){
+  const options=ids.filter(id=>id!==last);
+  return options[Math.floor(Math.random()*options.length)]||ids[0];
+}
+function shufflePicks(){
+  const pool=Object.keys(menu).filter(id=>id!==featured);
+  const old=picks;
+  picks=[];
+  while(picks.length<4){
+    const id=different(pool,old[picks.length]);
+    picks.push(id);pool.splice(pool.indexOf(id),1);
+  }
+}
+function spotlight(){
+  featured=different(Object.keys(menu),localStorage.getItem('sg-featured'));
+  localStorage.setItem('sg-featured',featured);
+  const d=menu[featured],{per,missing}=estimate(d);
+  $('feature').innerHTML=`<span class="orbit"></span><span class="orbit inner"></span>
+    <button class="heroDish" data-open="${featured}" aria-label="查看${d.name}"><img src="${d.image}" alt="${d.name}"></button>
+    <div class="fact">${icon('fire')} <b>${Math.round(per[0])}</b> kcal${missing.length?'*':''}</div>
+    <div class="featuredName"><button data-open="${featured}">${d.name}</button>
+      ${btn('spotlight',icon('rotate'),'spinDish','title="换一道" aria-label="换一道"')}</div>`;
+  $('heroFoot').innerHTML=(standalone?'':btn('quickSample',icon('star')+' 用这道菜试试识别'))+btn('addHero',icon('plus')+' 点这道');
+  shufflePicks();
+}
+function setupMeals(){
+  Object.assign(paths,{
+    rotate:'M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5M3 13a9 9 0 0 0 15 6l3-3m0 5v-5h-5',
+    scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18M8 9a5 5 0 0 1 8 0M8 15a5 5 0 0 0 8 0',
+    order:'M2 18h20M4 15a8 8 0 0 1 16 0zM12 7V4m-2 0h4',
+    bag:'M4 8h16l1 13H3zM8 10V6a4 4 0 0 1 8 0v4',minus:'M5 12h14'
+  });
+  $('modelsBtn').hidden=standalone;$('modelsBtn').disabled=true;updateProviderLabel();
+  $('scan').innerHTML=icon('scan')+'拍照看营养';
+  $('order').innerHTML=icon('order')+'家人点菜';
+  $('assistant').innerHTML=icon('star')+' 小食';
+  $('random').innerHTML=icon('rotate')+'换一批';
+  $('ideas').innerHTML=icon('cook')+'今天想吃什么？';
+  $('scanInput').onchange=e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(f)scanFile(f).catch(report);
+  };
+  spotlight();
+  if(standalone){
+    $('daily').textContent='手机独立模式 · 先点菜，也能手动查营养。';
+    $('scan').innerHTML=icon('fit')+'查营养';
+    document.querySelector('.askLine').hidden=true;
+    document.querySelector('footer button').hidden=true;
+  }
+  window.addEventListener('storage',e=>{if(e.key===localKey('cart')){cart=readLocal('cart',{});syncCart()}});
+  setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
+}
+function stopScan(){
+  if(scanStream)scanStream.getTracks().forEach(track=>track.stop());
+  scanStream=null;
+  if(scanJob)scanJob.abort();
+  scanJob=null;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&scanStream){stopScan();if($('lens'))$('lens').innerHTML=btn('camera','重新打开相机','secondary')}
+});
+addEventListener('pagehide',stopScan);
+function scanStart(){
+  if(standalone)return manualScan();
+  popup('看看这一餐',`<div id="lens" class="lens">
+      ${icon('scan')}<strong>让整只餐盘入镜</strong><span>从上方拍，尽量避开阴影和反光</span>
+      ${btn('camera',icon('camera')+'打开相机','primary')}</div>
+    <div class="grid2">${btn('album','从相册选择','secondary')}${btn('manualScan','手动加食物','soft')}</div>
+    <p class="sub">${routes.vision==='local'?'照片只在这台电脑上分析。':'照片将发往 '+esc(routes.vision)+'。'}单张照片看不出准确克数、油和盐，结果可以手动修正。</p>`);
+}
+async function camera(){
+  const area=$('lens');
+  if(!area)return;
+  area.textContent='请允许相机访问…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600}},audio:false});
+    if(!area.isConnected||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+    scanStream=stream;
+    area.innerHTML='<video autoplay muted playsinline></video>'+btn('shutter',icon('camera')+'拍下这一餐','primary');
+    area.firstChild.srcObject=stream;
+  }catch{area.innerHTML='<b>相机暂时没打开</b><span>可以在浏览器里允许相机，或从相册选照片。</span>'+btn('camera','重试','ghost')}
+}
+async function compressPhoto(f){
+  if(f.size>25*1024*1024)throw Error('照片太大了，请裁剪到 25 MB 以内。');
+  const image=await createImageBitmap(f).catch(()=>{throw Error('照片打不开，请用 JPG、PNG 或 WebP。')});
+  try{return await capture(image,image.width,image.height)}finally{image.close()}
+}
+function capture(image,w,h){
+  const scale=Math.min(1,1280/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);
+  return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(new File([b],'plate.jpg',{type:'image/jpeg'})):reject(Error('没拍清，再试一次。')),'image/jpeg',.86));
+}
+async function shutter(){
+  const v=$('lens').querySelector('video');
+  if(!v?.videoWidth)return toast('等取景画面出现再拍哦。');
+  const photo=await capture(v,v.videoWidth,v.videoHeight);
+  if(v.isConnected)await scanFile(photo);
+}
+let scanPreview='',scanPhoto,scanTitle;
+async function scanFile(f){
+  if(scanPreview)URL.revokeObjectURL(scanPreview);
+  popup('正在看这一餐',`<div class="scanner" id="detect"><img alt="待分析的照片"></div>
+    <div role="status" id="scanStatus">正在准备照片…</div>${btn('close','取消','ghost')}`);
+  const job=scanJob=new AbortController();
+  try{
+    const photo=await compressPhoto(f);
+    if(job.signal.aborted)return;
+    scanPhoto=photo;scanPreview=URL.createObjectURL(photo);
+    $('detect').firstChild.src=scanPreview;
+    $('scanStatus').textContent='小食正在认食物、估份量…';
+    const data=new FormData();data.append('photo',photo);data.append('model',routes.vision);
+    const result=await api('scan',{method:'POST',body:data,signal:job.signal});
+    if(job.signal.aborted)return;
+    scanJob=null;
+    const items=result.foods.map(i=>({...i,food:photoMatch(i.name)}));
+    scanResult(result.title,items);
+  }catch(e){
+    if(job.signal.aborted)return;
+    scanJob=null;
+    popup('再试一次吧',`<div class="warm">${esc(e.message==='Failed to fetch'?'连接中断了，可以先手动添加。':e.message)}</div>
+      <div class="grid2">${btn('scan','重新拍照','primary')}${btn('manualScan','手动加食物','soft')}</div>`);
+  }
+}
+function photoMatch(name){
+  const n=name.replace(/[丝片块条丁粒]$/,'');
+  const alias={'米饭':1,'白饭':1,'大米饭':1,'鸡胸肉':0,'鸡胸':0,'烤鸡胸肉':0,'煎鸡胸肉':0,'三文鱼':7,'烤三文鱼':7,'煎三文鱼':7,
+    '西兰花':61,'烤西兰花':61,'胡萝卜':13,'烤胡萝卜':62,'青豆':46,'煮鸡蛋':32,'荷包蛋':33,'煎鸡蛋':33,'吐司':69,'吐司面包':69,
+    '全麦吐司':68,'青椒':58,'烤青椒':58,'红薯':64,'烤南瓜':63,'南瓜':63,'鹰嘴豆':16,'小番茄':4,'圣女果':4,'樱桃番茄':4,
+    '炒饭':99,'蛋炒饭':99,'面包':69,'意面':70,'青酱':111,'意大利面':70,'虾':41,'虾仁':41,'水煮虾':41,'牛排':89,'烤牛排':89,'豆腐':48,'玉米':47,'甜椒':14,'土豆':10,'土豆泥':null};
+  return Object.hasOwn(alias,n)?alias[n]:matchFood(n);
+}
+function manualScan(){
+  if(scanPreview)URL.revokeObjectURL(scanPreview);
+  scanPreview='';scanPhoto=null;scanResult('手动记一餐',[{}]);
+}
+function scanResult(title,ingredients){
+  scanTitle=title;
+  popup(title,`<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:''}
+     <div><small>${scanPhoto?'照片估算 · 请核对':'手动输入'} · 实际吃下</small><div id="energy" aria-live="polite"></div></div></div>
+     <div class="fraction">${[.25,.5,.75,1].map((x,i)=>btn('fraction',['¼ 份','半份','¾ 份','全部'][i],i===3?'active':'',`data-frac="${x}"`)).join('')}</div>
+     <div id="scanFacts"></div>
+     <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
+     <p class="sub">修改整盘克数或更换食物条目。看不见的油、盐和酱料需要另加。</p>
+     <div id="scanRows"></div>
+     <div class="actions">${scanPhoto?btn('scanRecipe','这道怎么做','soft'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
+  ingredients.forEach(addScanRow);
+  $('scanRows').oninput=updateScan;
+  $('scanRows').onchange=updateScan;
+  updateScan();
+}
+function addScanRow(i={}){
+  const el=document.createElement('div');el.className='foodLine';
+  el.innerHTML=`<div class="between"><b>${esc(i.name||'添加食物')}</b><small></small></div>
+    <div class="row"><select aria-label="匹配食物"><option value="">选择食物 · 未计入</option>${foods.map(([n],x)=>`<option value="${x}" ${x===i.food?'selected':''}>${n}</option>`).join('')}</select>
+    <label><input type="number" inputmode="decimal" aria-label="整盘克数" min="0.1" max="10000" step="any" placeholder="克" value="${i.grams??''}"> g</label>
+    ${btn('scanRemove',icon('close'),'circle','aria-label="删除食物"')}</div>`;
+  $('scanRows').append(el);
+}
+function updateScan(){
+  const fraction=+$('modal').querySelector('.fraction .active').dataset.frac;
+  const items=[...$('scanRows').children].map(row=>{
+    const [sel,input]=row.querySelectorAll('select,input');
+    const food=sel.value===''?null:+sel.value,grams=input.validity.valid&&input.valueAsNumber>0?input.valueAsNumber*fraction:null;
+    const name=row.querySelector('b').textContent;
+    row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':'未计入';
+    return {name,food,grams};
+  });
+  const {per,missing,ready}=estimate({ingredients:items,servings:1});
+  $('energy').innerHTML=`<b>${ready?'约 '+Math.round(per[0]):'—'}</b> kcal ${missing.length?'<small>仅已知项</small>':''}`;
+  const fat=per[3],denom=per[1]*4+per[2]*4+fat*9||1;
+  $('scanFacts').innerHTML=`<div class="macro">${[1,2,3].map(j=>`<span style="width:${100*per[j]*(j===3?9:4)/denom}%"></span>`).join('')}</div>
+    <div class="nutriLine">${['蛋白质','碳水','脂肪'].map((v,j)=>`<div><small>${v}</small><br><b>${ready?per[j+1].toFixed(1):'—'}</b> g</div>`).join('')}</div>
+    <div class="sub">膳食纤维 ${ready?per[4].toFixed(1):'—'} g　·　钠 ${ready?Math.round(per[5]):'—'} mg</div>
+    ${missing.length?`<div class="warm">还差 ${missing.length} 项没算进去，请确认食物和克数。</div>`:''}`;
+  $('log').disabled=!ready||missing.length>0;
+  return {items,per,ready:ready&&!missing.length};
+}
+function diary(){
+  const logs=readLocal('diary',[]).filter(m=>m.day===today());
+  const target=$('diary');
+  if(!target)return;
+  const sums=[0,1,2,3].map(j=>logs.reduce((v,m)=>v+m.per[j],0));
+  target.innerHTML=`<div class="between"><h3>今天吃了什么</h3>${btn('scan',icon('plus')+'记一餐','soft')}</div>
+    ${logs.length?`<p>已记 ${logs.length} 餐 · 约 <b>${Math.round(sums[0])} kcal</b></p><small>蛋白质 ${sums[1].toFixed(1)} g　碳水 ${sums[2].toFixed(1)} g　脂肪 ${sums[3].toFixed(1)} g</small>
+    ${logs.map(m=>`<details><summary>${esc(m.title)} · ${Math.round(m.per[0])} kcal</summary><p class="sub">${m.items.map(i=>esc(foods[i.food][0])+' '+(+i.grams.toFixed(1))+' g').join('、')}</p>${btn('unlog','撤销这笔','danger',`data-id="${m.id}"`)}</details>`).join('')}`:'<p class="sub">拍一张照片，或手动记下今天的第一餐。记录只保存在这台设备上。</p>'}`;
+}
+function adjust(id,delta){
+  const quantity=(cart[id]||0)+delta;
+  if(quantity>30)return toast('每道菜一次最多点 30 份。');
+  if(quantity<=0)delete cart[id];else cart[id]=quantity;
+  cartId=null;remember('cart',cart);syncCart();
+}
+function quantity(id){
+  const n=cart[id]||0;
+  return `<span class="quantity" data-qty="${id}">${n?btn('subtract',icon('minus'),'dec',`data-id="${id}" aria-label="减少一份${esc(find(id).name)}"`)+`<b>${n}</b>`:''}${btn('addDish',icon('plus'),'inc',`data-id="${id}" aria-label="点一份${esc(find(id).name)}"`)}</span>`;
+}
+function cartLines(){
+  return Object.entries(cart).filter(([id])=>dishes()[id]).map(([id,count])=>({dish:id,name:find(id).name,count}));
+}
+function syncCart(){
+  document.querySelectorAll('[data-qty]').forEach(el=>el.outerHTML=quantity(el.dataset.qty));
+  const items=cartLines(),n=items.reduce((v,i)=>v+i.count,0);
+  const bar=$('basket');
+  bar.hidden=!n||view==='orders'&&orderTab==='厨房';
+  document.body.classList.toggle('basketOpen',!bar.hidden);
+  bar.innerHTML=icon('bag')+`已选 ${items.length} 道 · ${n} 份<span>确认点菜 ${icon('arrow')}</span>`;
+  if($('review'))renderReview();
+}
+function checkout(){
+  if(!cartLines().length)return toast('先选一道想吃的菜吧。');
+  popup('给厨房捎个话',`<div id="review"></div><label>谁想吃？<input id="guest" value="${esc(readLocal('guest','我'))}" maxlength="24" placeholder="家里人怎么叫你？"></label>
+    <label>口味备注<textarea id="requestNote" maxlength="160" rows="2" placeholder="比如少放辣，给妈妈留一份"></textarea></label>
+    <div class="actions">${btn('close','再选几道','soft')}${btn('submitOrder','送到厨房 '+icon('arrow'),'primary','id="place"')}</div>`);
+  renderReview();
+}
+function renderReview(){
+  const items=cartLines();let kcal=0,partial=false;
+  $('review').innerHTML=items.map(({dish:id,name,count})=>{
+    const d=find(id),{per,missing,ready}=estimate(d);
+    if(ready)kcal+=per[0]*count;
+    if(!ready||missing.length)partial=true;
+    return `<div class="between line"><div>${esc(name)}<br><small>${ready?'约 '+Math.round(per[0])+' kcal / 份':'用量待核对'}</small></div>${quantity(id)}</div>`
+  }).join('')+`<p class="sub">${items.length?(kcal?'已选菜品约 '+Math.round(kcal)+' kcal'+(partial?'（仅已知项）':''):'暂无可计算的营养数据'):'菜单空了，再选一道吧。'}</p>`;
+  $('place').disabled=!items.length;
+}
+async function sendTicket(){
+  const guest=$('guest').value.trim(),items=cartLines();
+  if(!guest||!items.length)return toast('留下称呼和想吃的菜吧。');
+  cartId??=newId();
+  const payload={guest,items,note:$('requestNote').value.trim(),id:cartId};
+  const b=$('place');b.disabled=true;
+  try{
+    await postJson('tickets',payload);
+    remember('guest',guest);cart={};cartId=null;remember('cart',cart);
+    closeModal();orderTab='厨房';navigate('orders');
+    toast(guest==='我'?'厨房收到啦，等会儿见！':guest+'，厨房收到你的菜单啦！');
+  }finally{b.disabled=false}
+}
+function postJson(path,obj,method='POST'){
+  return api(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
+}
+function showOrders(){
+  const kitchen=orderTab==='厨房';
+  page.innerHTML=`<div class="between sectionHead"><h2>家人点菜</h2><div class="tabs">${['点菜','厨房'].map(t=>btn('switchTab',t,t===orderTab?'active':'')).join('')}</div></div>
+    <div class="stack">
+      <div class="between"><small id="syncNote"></small>${kitchen?btn('reload','刷新进度 '+icon('rotate')):btn('random',icon('dice')+'帮我选')}</div>
+      <div id="kitchenList" ${kitchen?'':'hidden'}></div>
+      ${kitchen?'':`<div class="tabs">${['全部','我收藏的',...new Set(Object.values(dishes()).map(d=>d.category))].map(t=>btn('selectMenu',esc(t),t===selection?'active':'')).join('')}</div>
+      <div class="cards" id="orderMenu"></div>`}
+    </div>`;
+  if(!kitchen){
+    $('orderMenu').innerHTML=cards(Object.keys(dishes()).filter(id=>selection==='全部'||selection===find(id).category||selection==='我收藏的'&&book.favorites.includes(id)))+footnote;
+  }
+  syncCart();paintTickets();loadTickets().catch(report);
+}
+function paintTickets(){
+  if(!$('kitchenList'))return;
+  const available=tickets.filter(t=>t.status>=0&&t.status<3);
+  $('syncNote').textContent=(standalone?'本机独立菜单 · ':'')+(available.length?'厨房有 '+available.length+' 份菜单待处理':'点喜欢的菜，口味也可以特别交代。');
+  if(orderTab!=='厨房')return;
+  $('kitchenList').innerHTML=tickets.map(t=>{
+    const done=t.status===-1||t.status===3;
+    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)} 的菜单</h3><b>${transitions[t.status]||'已撤回'}</b></div>
+      <small>${esc(t.created.replace('T',' ').slice(0,16))}</small>
+      <div>${t.items.map(i=>`<div class="between line">${dishes()[i.dish]?`<button data-open="${i.dish}">${esc(i.name)} ${icon('arrow')}</button>`:esc(i.name)}<b>${i.count} 份</b></div>`).join('')}</div>
+      ${t.note?`<p class="warm">${esc(t.note)}</p>`:''}
+      ${done?'':`<div class="row">${t.status===0?btn('cancelOrder','撤回','ghost',`data-id="${t.id}"`):''}
+      ${btn('advance',nextLabel[t.status],'primary wide',`data-id="${t.id}"`)}</div>`}</article>`
+  }).join('')||'<div class="panel empty">还没人点菜，来当第一个吧。<br>'+btn('switchTab','点菜','soft')+'</div>';
+}
+let ticketSeq=0;
+async function loadTickets(){
+  const seq=++ticketSeq;
+  const result=await api('tickets');
+  if(ticketSeq!==seq||!$('kitchenList'))return;
+  const prev=tickets;
+  tickets=result;paintTickets();
+  if(result.some(t=>t.status===2&&prev.some(o=>o.id===t.id&&o.status===1)))toast('菜做好啦，趁热吃！');
+}
+async function mealAction(a,b,id){
+  switch(a){
+    case 'models':return modelDialog();
+    case 'saveModels':return saveModels(false);
+    case 'localOnly':return saveModels(true);
+    case 'spotlight':spotlight();refresh();return;
+    case 'shuffle':shufflePicks();return refresh();
+    case 'scan':return scanStart();
+    case 'camera':return camera();
+    case 'shutter':return shutter();
+    case 'album':return $('scanInput').click();
+    case 'manualScan':return manualScan();
+    case 'quickSample':{
+      const r=await fetch(menu[featured].image);
+      if(!r.ok)throw Error('示例照片未加载，请重新选择。');
+      return scanFile(await r.blob());
+    }
+    case 'fraction':
+      modal.querySelectorAll('.fraction button').forEach(x=>x.classList.toggle('active',x===b));return updateScan();
+    case 'scanAdd':addScanRow();updateScan();$('scanRows').lastChild.querySelector('select').focus();return;
+    case 'scanRemove':b.closest('.foodLine').remove();return updateScan();
+    case 'logMeal':{
+      const {items,per,ready}=updateScan();
+      if(!ready)return;
+      const logs=readLocal('diary',[]).filter(i=>i.day===today());
+      remember('diary',[{title:scanTitle,day:today(),id:newId(),items,per},...logs]);
+      closeModal();navigate('fitness');return toast('已经记好了，今天也在认真照顾自己。');
+    }
+    case 'unlog':remember('diary',readLocal('diary',[]).filter(i=>i.id!==id));diary();return updateGoals();
+    case 'logDish':{
+      if(scanPreview)URL.revokeObjectURL(scanPreview);
+      scanPreview='';scanPhoto=null;
+      return scanResult(current.name,current.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/current.servings).toFixed(2):null})));
+    }
+    case 'scanRecipe':promptFor('教我做照片里的'+scanTitle+'，用家常的方法。');attach(scanPhoto);return suggest();
+    case 'switchTab':orderTab=b.textContent;return showOrders();
+    case 'selectMenu':selection=b.textContent;return showOrders();
+    case 'addHero':return adjust(featured,1);
+    case 'addCurrent':adjust(current.id,1);closeModal();return toast('已加一份，和家人一起吃吧。');
+    case 'addDish':case 'subtract':return adjust(id,a==='addDish'?1:-1);
+    case 'checkout':return checkout();
+    case 'submitOrder':return sendTicket();
+    case 'reload':await loadTickets();return toast('厨房进度已更新');
+    case 'advance':case 'cancelOrder':{
+      const t=tickets.find(o=>o.id===id);
+      if(!t)return loadTickets();
+      b.disabled=true;
+      const after=a==='advance'?t.status+1:-1;
+      try{
+        await postJson('tickets/'+id,{before:t.status,after},'PATCH');
+        toast(after===-1?'已撤回菜单。':['','开火啦，先洗手准备食材。','开饭啦！','谢谢掌勺的人，今天辛苦了。'][after]);
+      }finally{b.disabled=false;await loadTickets()}
+      return;
+    }
+    default:return wellnessAction(a,b,id);
+  }
+}// 标签页重新打开后回到本机，选择文字服务不会自动上传照片。
+let providers=[],routes={text:'local',vision:'local'};
+function updateProviderLabel(){
+  $('modelsBtn').innerHTML=icon('star')+(Object.values(routes).some(r=>r!=='local')?'云端已选':'模型');
+  const note=$('scope');
+  note.hidden=routes.text==='local'&&routes.vision==='local';
+  note.textContent='文字 · '+(routes.text==='local'?'本机':routes.text)+'　看图与视频 · '+(routes.vision==='local'?'本机':routes.vision);
+}
+function modelDialog(){
+  const select=(key)=>`<select id="route-${key}"><option value="local">本机 Qwen · 不上传</option>${providers.filter(m=>key==='text'||m.vision).map(m=>`<option value="${m.id}" ${m.configured?'':'disabled'} ${routes[key]===m.id?'selected':''}>${m.provider} · ${m.id.split('/').pop()}${m.configured?'':'（未配置）'}</option>`).join('')}</select>`;
+  popup('选择小食使用的模型',`<label>文字菜谱和下一餐建议${select('text')}</label>
+    <label>拍照分析、照片菜谱和短视频${select('vision')}</label>
+    <div class="warm">切换后，文字请求会把输入与家庭口味发送给所选平台；搭配建议还包含候选菜和参考营养量。图像请求会发送压缩照片，视频请求会发送抽样画面和旁白转写。录音识别留在电脑上。</div>
+    <p class="sub">仅对本次页面有效。云端需要账户和密钥，试用额度、限速和费用以对应平台及套餐为准。是否配置不代表授权测试通过。</p>
+    <details><summary>如何连接云端？</summary><p class="sub">在电脑上停止服务，运行 .venv\\Scripts\\python.exe run_cloud.py，输入要使用的平台密钥，其他按回车跳过。重开页面后再选择模型。请勿在聊天或仓库里填写密钥。</p>
+    <div class="row wrapline"><a target="_blank" rel="noreferrer" href="https://docs.bigmodel.cn/cn/guide/start/pricing">智谱定价 ↗</a><a target="_blank" rel="noreferrer" href="https://www.agnes-ai.cn/zh-Hans/docs/pricing">Agnes 定价 ↗</a><a target="_blank" rel="noreferrer" href="https://modelscope.cn/docs/model-service/API-Inference/limits">魔搭额度 ↗</a></div></details>
+    <label class="check" hidden id="acceptLabel"><input type="checkbox" id="acceptCloud">确认将上述请求发送到所选平台，已核对套餐</label>
+    <div class="actions">${btn('localOnly','全部用本机','soft')}${btn('saveModels','使用所选模型','primary','id="saveRoutes"')}</div>`);
+  const confirm=()=>{
+    const cloud=['text','vision'].some(k=>$('route-'+k).value!=='local');
+    $('acceptLabel').hidden=!cloud;
+    $('saveRoutes').disabled=cloud&&!$('acceptCloud').checked;
+  };
+  for(const k of ['text','vision'])$('route-'+k).onchange=()=>{$('acceptCloud').checked=false;confirm()};
+  $('acceptCloud').onchange=confirm;confirm();
+}
+function saveModels(reset){
+  for(const k of ['text','vision'])routes[k]=reset?'local':$('route-'+k).value;
+  updateProviderLabel();closeModal();toast($('scope').hidden?'当前使用本机模型。':'本页将按所选平台处理请求。');
+}

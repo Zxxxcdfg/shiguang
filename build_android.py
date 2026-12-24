@@ -1,0 +1,117 @@
+"""构建食光 Android 调试 APK。Windows x64，JDK 16+，Android 35。"""
+import argparse
+import hashlib
+import os
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+import httpx
+
+ROOT = Path(__file__).resolve().parent
+WORK = ROOT / ".runtime" / "android"
+SDK = WORK / "sdk"
+BUILD = SDK / "build-tools/35.0.0"
+PLATFORM = SDK / "platforms/android-35/android.jar"
+KEYSTORE = WORK / "debug.keystore"
+OUT = WORK / "ShiGuang-debug.apk"
+PACKAGES = [
+    ("platform-35_r02.zip", PLATFORM.parent, "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0"),
+    ("build-tools_r35_windows.zip", BUILD, "5753c679a1b90bcf6fbc9945a2ce39dfb9e74f1df0831a1e1866ae5b594326f0"),
+    ("platform-tools-latest-windows.zip", SDK / "platform-tools", "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d")
+]
+ASSETS = """index.html styles.css meals.css app.js meals.js wellness.js recipes.js foods.js
+voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
+fruit.webp veggie.webp""".split()
+ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
+ android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+ <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
+ <path android:fillColor="#ff8858" android:pathData="M21,46H87Q83,78 54,78Q25,78 21,46M40,76H68V81H40z"/>
+ <path android:strokeColor="#fff5dd" android:strokeWidth="4" android:strokeLineCap="round"
+ android:pathData="M39,38C31,30 44,30 38,23M54,38C46,30 60,30 54,22M69,38C61,30 75,30 69,23M40,55v3M68,55v3M48,62q6,7 12,0"/>
+</vector>"""
+
+
+def ensure_sdk():
+    for name, dest, sha in PACKAGES:
+        if (dest / "source.properties").exists():
+            continue
+        archive = WORK / name
+        if not archive.is_file():
+            print("下载 Android SDK", name)
+            url = "https://dl.google.com/android/repository/" + name
+            response = httpx.get(url, follow_redirects=True, timeout=150)
+            response.raise_for_status()
+            if hashlib.sha256(response.content).hexdigest() != sha:
+                raise SystemExit("SDK 文件与发布时校验值不一致，请检查版本。")
+            archive.write_bytes(response.content)
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != sha:
+            raise SystemExit(f"{name} 校验失败")
+        with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(tmp)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            next(Path(tmp).iterdir()).rename(dest)
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def build(tmp):
+    os.chdir(tmp)
+    logo = Path("res/drawable/logo.xml")
+    logo.parent.mkdir(parents=True)
+    logo.write_text(ICON, encoding="utf8")
+    Path("assets").mkdir()
+    for name in ASSETS:
+        shutil.copyfile(ROOT / name, Path("assets") / name)
+    aapt = BUILD / "aapt2.exe"
+    run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
+    shutil.copyfile(ROOT / "AndroidManifest.xml", "AndroidManifest.xml")
+    run(aapt, "link", "-o", "app.apk", "-I", os.path.relpath(PLATFORM), "--manifest", "AndroidManifest.xml",
+        "-A", "assets", "resources.zip")
+    Path("classes").mkdir()
+    run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", PLATFORM,
+        "-d", "classes", ROOT / "MainActivity.java")
+    run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
+        "--min-api", "26", "--output", ".", *Path("classes").rglob("*.class"))
+    with zipfile.ZipFile("app.apk","a") as apk:
+        apk.write("classes.dex")
+    run(BUILD / "zipalign.exe", "-f", "4", "app.apk", "aligned.apk")
+    if not KEYSTORE.exists():
+        run("keytool", "-genkeypair", "-keystore", KEYSTORE, "-storepass", "android", "-keypass",
+            "android", "-alias", "androiddebugkey", "-dname", "CN=Android Debug,O=Android,C=CN",
+            "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000")
+    signer = ["java", "-jar", BUILD / "lib/apksigner.jar"]
+    run(*signer, "sign", "--ks", KEYSTORE, "--ks-pass", "pass:android", "--out", "signed.apk", "aligned.apk")
+    run(*signer, "verify", "--verbose", "signed.apk")
+    shutil.copyfile("signed.apk", OUT)
+    print(OUT)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--install", metavar="SERIAL", help="安装到指定的测试设备并转发本机 8000 端口")
+    args = parser.parse_args()
+    WORK.mkdir(parents=True, exist_ok=True)
+    ensure_sdk()
+    if not shutil.which("keytool") and shutil.which("java"):
+        settings = subprocess.run(["java", "-XshowSettings:properties", "-version"], capture_output=True)
+        for line in settings.stderr.decode(errors="replace").splitlines():
+            if line.strip().startswith("java.home = "):
+                os.environ["PATH"] = str(Path(line.split(" = ", 1)[1].strip()) / "bin") + os.pathsep + os.environ["PATH"]
+    for cmd in ("java", "javac", "keytool"):
+        if not shutil.which(cmd):
+            raise SystemExit("请先将 JDK 的 bin 目录加入本终端 PATH，缺少 " + cmd)
+    with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+        try:
+            build(tmp)
+        finally:
+            os.chdir(ROOT)
+    if args.install:
+        adb = [SDK / "platform-tools/adb.exe", "-s", args.install]
+        run(*adb, "install", "-r", OUT)
+        run(*adb, "reverse", "tcp:8000", "tcp:8000")

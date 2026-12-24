@@ -41,13 +41,12 @@ function totals(profile,logs,work){
   const multiplier=[[.97,1.03],[.85,.9],[1.05,1.1]][aim];
   const [low,high]=multiplier.map(v=>Math.round(tdee*v));
   const [pLow,pHigh]=(train||aim===2?[1.4,1.8]:[.8,1.2]).map(v=>Math.round(weight*v));
-  const eaten=Math.round(logs.reduce((v,l)=>v+l.per[0],0));
-  const protein=logs.reduce((v,l)=>v+l.per[1],0);
+  const [energy,protein]=mealTotals(logs),eaten=Math.round(energy);
   return {rest:Math.round(rest),extra:Math.round(extra),tdee:Math.round(tdee),ok:ok&&low>=(sex==='m'?1500:1200),low,high,pLow,pHigh,eaten,protein};
 }
-function personal(){
+function personal(logs=todayMeals()){
   const p=readLocal('profile',null);
-  return p&&totals(p,readLocal('diary',[]).filter(l=>l.day===today()),todayWork());
+  return p&&totals(p,logs,todayWork());
 }
 function explain(){
   return `<details class="science"><summary>怎么算的？查看公式与依据</summary>
@@ -99,6 +98,7 @@ function workout(){
   $('sport').onchange=calc;$('minutesActive').oninput=calc;calc();
 }
 function updateGoals(){
+  if(view==='home')return dailySummary();
   if(!$('goals'))return;
   const p=readLocal('profile',null),t=personal();
   if(!t){

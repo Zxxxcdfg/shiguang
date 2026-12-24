@@ -11,7 +11,7 @@ from cloud import SERVICES
 
 def configure(path):
     labels = {"智谱": "智谱", "zhipu": "智谱", "agnes": "Agnes", "魔搭": "魔搭",
-              "魔塔": "魔搭", "modelscope": "魔搭"}
+              "魔塔": "魔搭", "魔搭社区": "魔搭", "魔塔社区": "魔搭", "modelscope": "魔搭"}
     provider = None
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
@@ -19,7 +19,7 @@ def configure(path):
         if section:
             provider = labels.get(section[1].lower())
             continue
-        match = re.fullmatch(r"(?:密钥|api[ _-]?key|token)\s*[:：=]\s*([a-zA-Z0-9_.+=/-]+)", line, re.I)
+        match = re.fullmatch(r"(?:密钥|api[ _-]?key|(?:api[ _-]?|access[ _-]?)?token|访问令牌|令牌)\s*[:：=]\s*([a-zA-Z0-9_.+=/-]+)", line, re.I)
         if provider and match:
             os.environ[SERVICES[provider][1]] = match[1]
             provider = None

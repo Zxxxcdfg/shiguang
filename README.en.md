@@ -1,22 +1,31 @@
 # Shiguang · 食光
 
-[简体中文](README.md)
+A web prototype for home cooking. Ask for two dinner ideas, upload one food photo, or turn a written cooking note into a recipe. The fitness view estimates energy, protein, carbohydrates, fat, dietary fiber and sodium per serving.
 
-A personal and family menu for keeping favorite recipes and planning the next meal together. No prices, checkout, or payments.
+[简体中文与接入说明](README.md) · [Try the hosted workflow](http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX) · [Workflow definition](shiguang.yml)
 
-**Status** — Planning. The first prototype has no runnable build yet.
+The school demo uses HTTP and can be opened by anyone with the link. Use synthetic examples and non-sensitive images only. Do not post the school URL or service credentials in a public repository.
 
-## First prototype
+## Run locally
 
-- Save a dish with a category, one photo, ingredients per serving, cooking instructions or a Douyin link, and a personal note.
-- Pick a dish at random, or ask an assistant to suggest one from the saved menu using available ingredients and preferences.
-- Choose a date, meal and number of servings. Scale measured ingredients and keep quantities such as “to taste” unchanged.
-- Mark a meal as eaten to save it in the history. Reuse it for another day without changing the original record.
+From this folder, run:
 
-The assistant should explain its suggestion and flag missing ingredients. A person confirms each meal. Manual selection and random picks remain available when the assistant is offline.
+~~~bash
+python -m http.server 8000 --bind 127.0.0.1
+~~~
 
-## Later
+Open [localhost](http://127.0.0.1:8000). The embedded workflow needs a network connection. The nutrition calculator runs locally with 20 [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets) entries. Use the edible weight in grams and match the raw or cooked state. Unknown weights or extra seasonings make the estimate partial. Check allergens and food safety yourself.
 
-Start with one device and local storage. Household invitations, synchronization and optional nutrition estimates with sources can follow after the first round of testing.
+Use the sample ingredients, enter a protein goal, then review and copy the meal request into the workflow. No private API key is needed for the hosted mode.
 
-Use sample data for demonstrations. Keep private photos, family records, course materials and service credentials out of the repository.
+## Optional API
+
+For your own trusted HTTPS workflow, set SHIGUANG_API_BASE (ending in /v1) and SHIGUANG_API_KEY in the server environment only. The client submits request and optional photo to /api/recipes. The adapter uploads images and reads data.outputs.result from the published workflow. Both branches use the same output name.
+
+~~~bash
+python -m pip install -r requirements.txt
+python -m uvicorn server:app --host 127.0.0.1 --port 8000
+python -m unittest -v
+~~~
+
+The hosted workflow has been exercised with text and a synthetic ingredient card. The separate API adapter has mock tests only. Family sharing, saved recipes, voice capture and authorized video analysis are planned. No payments or checkout.

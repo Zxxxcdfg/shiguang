@@ -113,7 +113,11 @@ function refresh(){
 }
 function navigate(key){
   stopListening();view=key;page.innerHTML='';page.hidden=key==='home';$('home').hidden=!page.hidden;
-  $('nav').innerHTML=Object.entries(tabs).map(([k,[i,n]])=>`<button data-page="${k}" class="${k===key?'active':''}">${icon(i)}${n}</button>`).join('');
+  const links=Object.entries(tabs).map(([k,[i,n]])=>`<button data-page="${k}" class="${k===key?'active':''}" ${k===key?'aria-current="page"':''}>${icon(i)}${n}</button>`);
+  links.splice(2,0,btn('scan',icon(standalone?'plus':'camera')+(standalone?'记一餐':'拍照'),'navScan'));
+  links.push(btn('myKitchen',icon('book')+'我的厨房','navMine'+(['library','plan'].includes(key)?' active':'')));
+  $('nav').innerHTML=links.join('');
+  if(key==='home')dailySummary();
   if(key==='library'){
     const cats=['全部','我收藏的','我录入的',...new Set(Object.values(dishes()).map(d=>d.category))];
     if(!cats.includes(filter))filter='全部';
@@ -409,6 +413,10 @@ async function action(b){
       if(!Number.isInteger(servings)||servings<1||servings>30||!ingredients.some(i=>i.name))return toast('请先填好食材和份数。');
       return promptFor(`${servings}人份，有${ingredients.filter(i=>i.name).map(i=>i.name+(i.grams?i.grams+'克':'')).join('、')}。${$('buy').checked?'可少量补买。':'不要补买。'}${+$('goal').value>0?'每份蛋白质目标'+$('goal').value+'克。':''}`);
     }
+    case 'myKitchen':return kitchenMenu();
+    case 'kitchenLink':
+      closeModal();
+      return navigate(id);
     case 'family':
       return popup('我家的口味',`<label>家人喜欢的味道与忌口<textarea id="preference" rows="4" maxlength="300" placeholder="比如少油、清淡、不吃香菜">${esc(book.preference)}</textarea></label>
         <p class="sub">保存后会随每次生成请求交给本机模型。模型可能遗漏限制，食物过敏需自己复核。随机选菜不筛除忌口。</p>${btn('prefs','记住这些偏好','primary')}`);

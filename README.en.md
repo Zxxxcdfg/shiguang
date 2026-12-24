@@ -1,36 +1,22 @@
-# 食光
+# Shiguang · 食光
 
-#### Description
-食光 · 给自己和家人用的点餐小程序。收藏家常菜，提前约好哪天吃什么，拿不定主意时从自家菜单里抽一道。每道菜都能留一句给家人的话，不涉及支付。
+[简体中文](README.md)
 
-#### Software Architecture
-Software architecture description
+A personal and family menu for keeping favorite recipes and planning the next meal together. No prices, checkout, or payments.
 
-#### Installation
+**Status** — Planning. The first prototype has no runnable build yet.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## First prototype
 
-#### Instructions
+- Save a dish with a category, one photo, ingredients per serving, cooking instructions or a Douyin link, and a personal note.
+- Pick a dish at random, or ask an assistant to suggest one from the saved menu using available ingredients and preferences.
+- Choose a date, meal and number of servings. Scale measured ingredients and keep quantities such as “to taste” unchanged.
+- Mark a meal as eaten to save it in the history. Reuse it for another day without changing the original record.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+The assistant should explain its suggestion and flag missing ingredients. A person confirms each meal. Manual selection and random picks remain available when the assistant is offline.
 
-#### Contribution
+## Later
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+Start with one device and local storage. Household invitations, synchronization and optional nutrition estimates with sources can follow after the first round of testing.
 
-
-#### Gitee Feature
-
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+Use sample data for demonstrations. Keep private photos, family records, course materials and service credentials out of the repository.

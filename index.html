@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf5">
-<title>食光 · 我的家庭厨房</title>
+<title>食光 · 一家人的餐桌</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/styles.css">
 <script defer src="/foods.js"></script>
 <script defer src="/recipes.js"></script>
 <script defer src="/voice.js"></script>
+<link rel="stylesheet" href="/meals.css">
+<script defer src="/wellness.js"></script>
+<script defer src="/meals.js"></script>
 <script defer src="/app.js"></script>
 </head>
 <body>
@@ -21,42 +24,47 @@
     食光
   </button>
   <nav id="nav"></nav>
-  <div class="row"><button class="secondary" data-action="edit" id="new"></button><button class="avatar" data-action="family" aria-label="家庭偏好" title="家庭偏好"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ffdfa8"/><path fill="#e96942" d="M6 50Q10 33 24 34Q40 34 42 50"/><ellipse cx="24" cy="24" rx="13" ry="13" fill="#ffbc86"/><path fill="#53382b" d="M9 26C4 15 14 6 23 7C28 -1 40 7 36 13Q43 16 38 28Q30 22 28 15Q23 23 9 26"/><path d="M19 25v1m10-1v1m-7 4q2 2 4 0" stroke="#53382b" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div class="row headActions"><button id="modelsBtn" data-action="models">模型</button><button class="secondary" data-action="edit" id="new"></button><button class="avatar" data-action="family" aria-label="家庭偏好" title="家庭偏好"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ffdfa8"/><path fill="#e96942" d="M6 50Q10 33 24 34Q40 34 42 50"/><ellipse cx="24" cy="24" rx="13" ry="13" fill="#ffbc86"/><path fill="#53382b" d="M9 26C4 15 14 6 23 7C28 -1 40 7 36 13Q43 16 38 28Q30 22 28 15Q23 23 9 26"/><path d="M19 25v1m10-1v1m-7 4q2 2 4 0" stroke="#53382b" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button></div>
 </div></header>
-<main class="wrap">
+<main class="wrap"><p id="scope" class="warm" hidden></p>
   <section id="home">
-    <div class="hero">
-      <div class="intro">
+    <div class="welcome">
+      <div class="message">
         <div class="greeting" id="hello"></div>
-        <h1>今天想吃<span>什么<svg viewBox="0 0 120 14"><path fill="#ffb767" d="M2 10Q55 -6 116 6L119 11Q54 6 4 14Z"/></svg></span>？</h1>
-        <form id="ask">
-          <textarea id="prompt" maxlength="1600" rows="2" aria-label="告诉小食想吃什么" placeholder="告诉小食你有什么食材，或想吃什么…"></textarea>
-          <div id="attached" hidden></div>
-          <div class="between tools">
-            <div class="row" id="inputs"></div>
-            <button class="primary" id="send"></button>
-          </div>
-          <input hidden id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-          <input hidden id="clip" type="file" accept="video/mp4,video/quicktime,.mov">
-        </form>
-        <div class="row suggestions" id="suggestions"></div>
-        <div id="progress" role="status"></div>
+        <h1>今天，吃点<span>好的。</span></h1>
+        <p id="daily">一张照片，看看这一餐的热量和营养。</p>
       </div>
-      <button class="heroArt" data-open="bowl" aria-label="查看牛油果彩蔬碗">
-        <svg class="decor" viewBox="0 0 510 410" fill="none" stroke-linecap="round" stroke-width="4">
-          <g stroke="#f19b57"><path d="M61 83l-18-16m35 1-5-23M50 102l-21-4"/><path d="M430 320q38 1 48-43m-23 16 23-17 7 27" stroke-width="3"/></g>
-          <path fill="#91a16b" d="M43 291Q5 278 22 238Q55 255 43 291M50 298Q65 255 92 274Q76 299 50 298M425 56Q430 23 463 24Q458 57 425 56"/>
-        </svg>
-        <img class="bowl" src="bowl.webp" alt="">
-        <span class="float" id="heroLabel"></span>
-      </button>
+      <div id="feature"></div>
+      <div class="shortcuts">
+        <button class="primary" id="scan" data-action="scan">拍照看营养</button>
+        <button class="paper" data-page="orders" id="order">家人点菜</button>
+      </div>
+      <div id="heroFoot"></div>
     </div>
-    <div class="between sectionHead"><h2 id="ideas">今日灵感</h2><button id="random" data-action="random"></button></div>
+    <div class="askLine">
+      <form id="ask">
+        <div id="attached" hidden></div>
+        <div class="tools">
+          <span id="assistant"></span>
+          <textarea id="prompt" maxlength="1600" rows="1" aria-label="告诉小食想吃什么" placeholder="冰箱里有些什么？让小食帮你搭配一餐…"></textarea>
+          <div class="row" id="inputs"></div>
+          <button class="secondary" id="send"></button>
+        </div>
+        <input hidden id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <input hidden id="clip" type="file" accept="video/mp4,video/quicktime,.mov">
+      </form>
+      <div class="row suggestions" id="suggestions"></div>
+      <div id="progress" role="status"></div>
+    </div>
+    <aside id="tip"></aside>
+    <div class="between sectionHead"><h2 id="ideas">今日灵感</h2><button id="random" data-action="shuffle"></button></div>
     <div class="cards" id="picks"></div>
   </section>
+  <input type="file" id="scanInput" accept="image/*" hidden>
   <section id="page" hidden></section>
   <footer class="between"><span id="model"></span><button data-action="school">学校智能体 ↗</button></footer>
 </main>
+<button hidden id="basket" data-action="checkout"></button>
 <dialog id="modal" aria-labelledby="title"></dialog>
 <div id="toast" role="status" hidden></div>
 <datalist id="foodlist"></datalist>

@@ -1,4 +1,4 @@
-"""食光的可选服务端接入，地址须为受信任的 HTTPS 应用 API。"""
+"""食光 · 本机家庭厨房及可选的 HTTPS 学校工作流。"""
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -6,18 +6,42 @@ from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
+from fastapi import Request
+import kitchen
+import ai
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+app.include_router(kitchen.router)
+app.include_router(ai.router)
+
+
+@app.middleware("http")
+async def local_only(request: Request, call_next):
+    if request.method not in ("GET", "HEAD") and request.headers.get("origin") not in (
+        None, "http://" + request.headers["host"], "https://" + request.headers["host"]
+    ):
+        return JSONResponse({"detail": "仅允许本机页面操作。"}, status_code=403)
+    return await call_next(request)
+
+
+@app.get("/{filename}")
+def asset(filename: str):
+    if filename not in {"foods.js", "app.js", "styles.css", "recipes.js", "voice.js", "recorder.js",
+                        "bowl.webp", "salmon.webp", "rice.webp", "egg.webp", "chicken.webp", "tomato.webp", "fruit.webp", "veggie.webp"}:
+        raise HTTPException(404)
+    return FileResponse(Path(__file__).with_name(filename))
+
+
 BASE = os.getenv("SHIGUANG_API_BASE", "").strip().rstrip("/")
 KEY = os.getenv("SHIGUANG_API_KEY", "").strip()
 endpoint = urlsplit(BASE)
 if (BASE or KEY) and not (BASE and KEY and endpoint.scheme == "https" and
                           endpoint.hostname and not endpoint.username and
                           not endpoint.password and not endpoint.query and not endpoint.fragment):
-    raise RuntimeError("请同时设置受信任的 HTTPS 应用 API 地址和食光专用密钥，或清空两项使用嵌入版。")
+    raise RuntimeError("请同时设置受信任的 HTTPS 应用 API 地址和食光专用密钥，或清空两项使用本机版。")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -29,7 +53,7 @@ def home():
 @app.post("/api/recipes")
 async def recipes(request: str = Form(..., max_length=2000), photo: UploadFile | None = File(None)):
     if not KEY:
-        raise HTTPException(503, "本机未设置 API，请使用嵌入的工作流。")
+        raise HTTPException(503, "本机未设置学校 API，请使用学校工作流链接。")
     if not request.strip():
         raise HTTPException(422, "请先写下想吃什么。")
     user = "shiguang-" + uuid4().hex

@@ -1,0 +1,118 @@
+"""本机家庭菜谱与用餐记录。"""
+import base64
+import json
+from media import jpeg
+import sqlite3
+from contextlib import closing
+from datetime import date
+from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+router = APIRouter(prefix="/api")
+DB = Path(__file__).with_name("data") / "kitchen.sqlite3"
+
+
+class Ingredient(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
+    name: str = Field(min_length=1, max_length=50)
+    grams: float | None = Field(default=None, gt=0, le=50000)
+    food: int | None = Field(default=None, ge=0, lt=20)
+
+
+class Dish(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=60)
+    category: str = Field(min_length=1, max_length=15)
+    minutes: int = Field(ge=1, le=1440)
+    servings: int = Field(ge=1, le=30)
+    ingredients: list[Ingredient] = Field(min_length=1, max_length=60)
+    steps: list[str] = Field(min_length=1, max_length=40)
+    note: str = Field(default="", max_length=300)
+    cover: str = Field(default="", max_length=7000000, exclude=True)
+    link: HttpUrl | None = None
+    image: str = Field(default="", pattern=r"^(|[a-z]+\.webp|/api/photos/[0-9a-f]{32})$")
+
+
+class Plan(BaseModel):
+    dish: str = Field(max_length=50)
+    day: date
+    meal: Literal["早餐", "午餐", "晚餐", "加餐"]
+    chef: str = Field(default="", max_length=30)
+
+
+class Memory(BaseModel):
+    dish: str = Field(max_length=50)
+    name: str = Field(min_length=1, max_length=60)
+    day: date
+    note: str = Field(default="", max_length=300)
+
+
+class Book(BaseModel):
+    version: int = Field(ge=0)
+    dishes: dict[str, Dish] = {}
+    favorites: list[str] = []
+    plans: list[Plan] = []
+    history: list[Memory] = []
+    checked: list[str] = []
+    preference: str = Field(default="", max_length=300)
+
+
+def connect():
+    DB.parent.mkdir(exist_ok=True)
+    db = sqlite3.connect(DB)
+    db.execute("CREATE TABLE IF NOT EXISTS book (id INTEGER PRIMARY KEY, version INTEGER, body TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, picture BLOB)")
+    db.execute("INSERT OR IGNORE INTO book VALUES (1, 0, '{}')")
+    db.commit()
+    return db
+
+
+@router.get("/book")
+def read_book():
+    with closing(connect()) as db:
+        version, body = db.execute("SELECT version, body FROM book WHERE id=1").fetchone()
+        return Book(version=version, **json.loads(body))
+
+
+@router.put("/book")
+def save_book(book: Book):
+    for key, dish in book.dishes.items():
+        if len(key) != 32 or not all(c in "0123456789abcdef" for c in key):
+            raise HTTPException(422, "菜谱编号有误。")
+        if any(not s.strip() or len(s) > 500 for s in dish.steps):
+            raise HTTPException(422, "每个步骤请填写 1 到 500 字。")
+    with closing(connect()) as db, db:
+        for dish in book.dishes.values():
+            if dish.cover:
+                try:
+                    picture = jpeg(base64.b64decode(dish.cover, validate=True))
+                except ValueError:
+                    raise HTTPException(422, "图片格式错误。") from None
+                key = uuid4().hex
+                db.execute("INSERT INTO photos VALUES (?,?)", (key, picture))
+                dish.image = "/api/photos/" + key
+        body = book.model_dump_json(exclude={"version"})
+        changed = db.execute("UPDATE book SET version=version+1, body=? WHERE id=1 AND version=?",
+                             (body, book.version))
+        if not changed.rowcount:
+            raise HTTPException(409, "另一页刚刚更新了菜谱，请刷新后重试。")
+        keep = {dish.image.split("/")[-1] for dish in book.dishes.values()}
+        for (key,) in db.execute("SELECT id FROM photos").fetchall():
+            if key not in keep:
+                db.execute("DELETE FROM photos WHERE id=?", (key,))
+    book.version += 1
+    return book
+
+
+@router.get("/photos/{key}")
+def photo(key: str):
+    with closing(connect()) as db:
+        row = db.execute("SELECT picture FROM photos WHERE id=?", (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "未找到图片。")
+    return Response(row[0], media_type="image/jpeg", headers={"Cache-Control": "no-store"})

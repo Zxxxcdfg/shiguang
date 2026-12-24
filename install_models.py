@@ -1,0 +1,79 @@
+"""Windows x64 本机模型安装。下载完成后逐项核对 SHA-256。"""
+import hashlib
+import os
+import zipfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+
+DEST = Path(__file__).resolve().parent / ".runtime"
+BASE = "https://www.modelscope.cn/models/unsloth/Qwen3-VL-2B-Instruct-GGUF/resolve/master/"
+FILES = [
+    ("vosk.zip", "https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip",
+     43898754, "3af8b0e7e0f835ae9d414ce5df580237a3cfb08d586c9fbbb0f7ff29ad5b14ba"),
+    ("llama.zip", "https://github.com/ggml-org/llama.cpp/releases/download/b9000/llama-b9000-bin-win-vulkan-x64.zip",
+     33540888, "6900d078dc7b7ddcb7f56a5db7eee14e82b68854dabec9f0cd12124f98c63812"),
+    ("Qwen3-VL-2B-Instruct-Q4_K_M.gguf", BASE + "Qwen3-VL-2B-Instruct-Q4_K_M.gguf",
+     1107410624, "858fcf2a39dc73b26dd86592cb0a5f949b59d1edb365d1dea98e46b02e955e56"),
+    ("mmproj-F16.gguf", BASE + "mmproj-F16.gguf",
+     819395232, "cd5a851d3928697fa1bd76d459d2cc409b6cf40c9d9682b2f5c8e7c6a9f9630f"),
+]
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def download(client, name, url, size, checksum):
+    path = DEST / name
+    if path.exists() and digest(path) == checksum:
+        return path
+    partial = DEST / (name + ".download")
+    if name.endswith(".zip"):
+        response = client.get(url)
+        response.raise_for_status()
+        partial.write_bytes(response.content)
+    else:
+        width = 16 * 1024 * 1024
+
+        def block(offset):
+            piece = DEST / (name + "." + str(offset))
+            end = min(offset + width, size) - 1
+            if piece.is_file() and piece.stat().st_size == end - offset + 1:
+                return piece
+            for attempt in range(3):
+                try:
+                    resp = client.get(url, headers={"Range": f"bytes={offset}-{end}"})
+                    resp.raise_for_status()
+                    if resp.headers.get("Content-Range") != f"bytes {offset}-{end}/{size}":
+                        raise RuntimeError("下载源未返回请求的分段，请检查网络后重试。")
+                    piece.write_bytes(resp.content)
+                    return piece
+                except httpx.HTTPError:
+                    if attempt == 2:
+                        raise
+
+        with ThreadPoolExecutor(6) as pool:
+            pieces = list(pool.map(block, range(0, size, width)))
+        with partial.open("wb") as out:
+            for piece in pieces:
+                out.write(piece.read_bytes())
+                piece.unlink()
+    if digest(partial) != checksum:
+        raise RuntimeError(f"{name} 校验失败，已停止安装。请检查来源并重试。")
+    os.replace(partial, path)
+    return path
+
+
+if __name__ == "__main__":
+    DEST.mkdir(exist_ok=True)
+    with httpx.Client(timeout=120, follow_redirects=True) as client:
+        for item in FILES:
+            print("检查或下载", item[0], flush=True)
+            path = download(client, *item)
+            if path.suffix == ".zip":
+                with zipfile.ZipFile(path) as archive:
+                    archive.extractall(DEST / "llama" if path.name == "llama.zip" else DEST)
+    print("安装完成。请运行 python start.py。")

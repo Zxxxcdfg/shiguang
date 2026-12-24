@@ -3,244 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:,"><title>食光 · 小食家庭菜谱</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#263c32;font:15px/1.6 "Microsoft YaHei",sans-serif}
-main,header{width:min(1140px,93%);margin:auto}header,.between,nav,.row,.flex{display:flex;align-items:center;gap:12px}
-header,.between{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid #dedfd2}
-header b{font:700 27px SimSun,serif;letter-spacing:3px}header svg{vertical-align:middle;margin-right:10px}
-button,a,input,select,textarea{font:inherit;color:inherit}button,a{cursor:pointer}button{border:0;background:#edeee5;padding:10px 17px;border-radius:14px;font-weight:600}
-button:hover{filter:brightness(.94)}button:disabled{opacity:.6;cursor:wait}button[aria-selected=true],.primary{background:#194f3d;color:white}
-h1{font:700 clamp(28px,3.4vw,44px)/1.24 "Noto Serif SC",SimSun,serif;letter-spacing:1px;margin:6px 0 12px}
-h2{font-size:20px;margin:0}small,.muted{font-size:13px;color:#5e6f65}p{margin:7px 0}
-.hero{margin:24px 0;background:#f5e8d2;border-radius:22px;overflow:hidden;position:relative;padding:30px}
-.tag{font:bold 12px/1.8 Arial,sans-serif;letter-spacing:2px;color:#94441c}
-.hero svg{position:absolute;right:5%;top:0;height:100%;width:27%}.hero p{max-width:67%}
-.hint{flex-wrap:wrap;margin:0 0 14px}.hint button{background:#fff;border:1px solid #dedfd2;font-size:14px;padding:7px 12px}
-.panel{background:white;padding:24px;border:1px solid #e5e4da;border-radius:18px}section{margin-bottom:20px}
-iframe{width:100%;border:1px solid #dfdfd3;border-radius:16px;height:690px;background:white}
-.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:18px;align-items:start}
-.row{margin:12px 0;gap:8px}.row select{flex:1;min-width:0}
-input,select,textarea{border:1px solid #d2d9cf;background:#fdfdfb;border-radius:10px;padding:9px}
-input[type=number]{width:86px}.row button{padding:8px 13px}
-.result{background:#194f3d;color:white;border:none}.result .muted{color:#cde3da}
-#energy{font:600 53px/1.5 Georgia,serif;margin-right:8px}
-#values{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:14px 0}
-#values div{padding-top:10px;border-top:1px solid #628477}#values b{display:block;font-size:23px}
-#status{color:#ffdfa6}#prompt{width:100%;resize:vertical}details{margin-top:14px}summary{cursor:pointer}
-#swap{margin-bottom:12px;padding:16px;background:#fff;border-radius:14px}#swap textarea{width:100%;height:94px}
-footer{margin:25px 0 35px}a{color:#2b654c;text-underline-offset:4px} [hidden]{display:none!important}
-@media(max-width:740px){header b{font-size:21px}header svg{width:30px;margin-right:4px}header{padding:11px 0}nav{gap:4px}nav button{font-size:14px;padding:8px 12px}
-.grid{grid-template-columns:1fr}.hero{padding:20px;margin:15px 0}.hero svg{display:none}.hero p{max-width:100%;font-size:14px}.panel{padding:16px}.between,.flex{flex-wrap:wrap}.row input{width:69px}.row{font-size:14px}iframe{height:800px}.hint{gap:5px}}
-</style>
+<meta name="theme-color" content="#fcfaf5">
+<title>食光 · 我的家庭厨房</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+<script defer src="/foods.js"></script>
+<script defer src="/recipes.js"></script>
+<script defer src="/voice.js"></script>
+<script defer src="/app.js"></script>
 </head>
 <body>
-<header><b><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#d85f32"/><path d="M7 21H37Q35 35 22 35T7 21" fill="#fff6df"/><path d="M16 18q-4-3 0-7m6 6q-4-4 0-10m7 11q-4-4 0-7" stroke="#fff6df" stroke-width="2" fill="none"/></svg>食光</b>
-<nav><button id="openChef" aria-selected="true">小食助手</button><button id="openFit" aria-selected="false">健身营养</button></nav></header>
-<main>
-<div class="hero">
-<div class="tag">SHIGUANG &nbsp; / &nbsp; 家庭厨房</div>
-<h1 id="heading">今天想吃点什么？</h1>
-<p id="intro">把食材、人数和忌口告诉小食，或拍一道想学的菜。给自己做饭，也值得好好准备。</p>
-<svg viewBox="0 0 300 180" aria-hidden="true">
-<ellipse cx="137" cy="158" rx="97" ry="10" fill="#e5cba5"/>
-<g transform="rotate(-12 235 87)"><path d="M237 5L196 143M248 5L201 145" stroke="#784327" stroke-width="5" stroke-linecap="round"/></g>
-<ellipse cx="134" cy="87" rx="96" ry="39" fill="#fffdf6" stroke="#285a44" stroke-width="5"/>
-<path d="M62 85Q51 32 115 66Q137 59 173 41Q208 42 211 97Z" fill="#588b52"/>
-<path d="M80 97Q89 58 116 57T162 76Q184 102 162 113H94Z" fill="#fffcf0"/>
-<circle cx="124" cy="82" r="21" fill="#f5ab32"/><path d="M112 77q2-6 8-6" fill="none" stroke="#ffe3a2" stroke-width="4" stroke-linecap="round"/>
-<g fill="#d85f32"><circle cx="77" cy="84" r="16"/><circle cx="182" cy="83" r="21"/></g>
-<path d="M37 86Q42 157 134 158Q219 157 231 86Q139 144 37 86" fill="#25543e"/><path d="M54 109Q139 154 214 109" stroke="#efcc89" stroke-width="3" fill="none"/>
-<path d="M103 41q-16-9 0-24m26 20q-13-14 1-30m21 33q-12-12 2-24" fill="none" stroke="#be7c4c" stroke-width="3" stroke-linecap="round"/>
-</svg>
-</div>
-<section id="chef">
-<div class="flex hint"><b>试一试</b><button data-example="两人晚餐，只有番茄、鸡蛋、米饭、油和盐，不补买、不吃辣，请给两种不同做法。">冰箱里有什么</button><button data-example="请看图辨认这道菜，给两种家常做法，写出用量和步骤。不确定的地方请告诉我。">拍菜学做</button><button data-example="整理这道菜的口述记录。两人份，三个鸡蛋打散，两只番茄切块，先炒鸡蛋盛出，再炒番茄，最后倒回鸡蛋，加少许盐。">整理家常做法</button></div>
-<div id="swap" hidden><label for="transfer"><b>确认需求</b> · 复制后粘贴到工作流的输入框</label><textarea id="transfer"></textarea><button id="copy" class="primary">复制需求</button> <span role="status" id="notice"></span></div>
-<div class="between" style="margin-bottom:12px"><small>学校演示服务使用 HTTP，请勿提交个人隐私、病历或可识别家人的照片。</small><a id="external" target="_blank" rel="noopener noreferrer">新窗口运行 ↗</a></div>
-<form hidden id="direct" class="panel">
-<label for="prompt">需求、人数和忌口</label><textarea rows="4" required maxlength="2000" id="prompt" name="request"></textarea>
-<div class="between"><input style="max-width:100%" type="file" id="photo" aria-label="食材或成品照片" name="photo" accept="image/jpeg,image/png,image/webp"><button id="send" class="primary">请小食推荐</button></div>
-<div id="response" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:15px" role="status"></div></form>
-<iframe id="workflow" title="食光智能体工作流" referrerpolicy="no-referrer"></iframe>
-</section>
-<section id="fit" hidden>
-<div class="grid">
-<div class="panel">
-<div class="between"><h2>这一餐的用量</h2><label>分成 <input id="servings" type="number" min="1" max="30" step="1" value="1"> 份</label></div>
-<p class="muted">从示例餐开始修改，填写整餐可食部分的克数。请看清生重、熟重，记得算用油。</p>
-<div id="rows"></div>
-<div class="between"><button id="add">＋ 添加食材</button><button id="reset">恢复示例</button></div>
-<label style="display:block;margin-top:16px">还没算进去的食材或调味品 <input id="other" placeholder="例如：酱汁、盐少许" maxlength="100" style="width:100%"></label>
-<details><summary>数据来源与计算方法</summary><p class="muted">USDA FoodData Central 每 100 克数据。各项乘以重量再除以 100，合计后按份分摊。结果只涵盖清单内已称重项，烹调损耗和品牌差异会影响实际摄入。碳水含膳食纤维。</p><div id="refs"></div></details>
-</div>
-<div>
-<div class="panel result" aria-live="polite">
-<div class="between"><h2 id="per">每份估算</h2><span id="grams"></span></div>
-<b id="energy">—</b> kcal
-<div id="values"></div><p id="status"></p><p class="muted" id="total"></p>
-</div>
-<div class="panel" style="margin-top:16px">
-<h2>请小食帮忙搭配</h2><p class="muted">只生成一份可修改的需求，核对后自行提交。按新菜谱调整食材时请重新称量。</p>
-<div class="flex"><label>每份蛋白质目标 <input type="number" id="goal" min="0" step="0.1" placeholder="可选"> 克</label>
-<label><input type="checkbox" id="strict" checked> 只用现有食材</label></div>
-<button id="suggest" class="primary" style="margin-top:16px">带着这份清单选菜 →</button>
-</div>
-</div>
-</div>
-</section>
-<footer class="muted">食光 · 给家人留一句话，也给自己留一顿好饭。营养数据仅供估算，忌口和过敏原请自行核实。</footer>
+<header><div class="wrap bar">
+  <button class="brand" data-page="home" aria-label="食光首页">
+    <svg viewBox="0 0 56 54" width="48" aria-hidden="true"><path d="M3 23Q29 20 53 23Q50 45 33 47L34 50H21L22 47Q6 44 3 23" fill="#ed693e"/>
+    <path d="M16 16C9 9 21 10 17 4M28 16C20 8 34 8 29 2M40 16C34 9 45 9 42 5" fill="none" stroke="#365847" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M16 30v3m23-3v3m-16 2q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    食光
+  </button>
+  <nav id="nav"></nav>
+  <div class="row"><button class="secondary" data-action="edit" id="new"></button><button class="avatar" data-action="family" aria-label="家庭偏好" title="家庭偏好"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ffdfa8"/><path fill="#e96942" d="M6 50Q10 33 24 34Q40 34 42 50"/><ellipse cx="24" cy="24" rx="13" ry="13" fill="#ffbc86"/><path fill="#53382b" d="M9 26C4 15 14 6 23 7C28 -1 40 7 36 13Q43 16 38 28Q30 22 28 15Q23 23 9 26"/><path d="M19 25v1m10-1v1m-7 4q2 2 4 0" stroke="#53382b" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+</div></header>
+<main class="wrap">
+  <section id="home">
+    <div class="hero">
+      <div class="intro">
+        <div class="greeting" id="hello"></div>
+        <h1>今天想吃<span>什么<svg viewBox="0 0 120 14"><path fill="#ffb767" d="M2 10Q55 -6 116 6L119 11Q54 6 4 14Z"/></svg></span>？</h1>
+        <form id="ask">
+          <textarea id="prompt" maxlength="1600" rows="2" aria-label="告诉小食想吃什么" placeholder="告诉小食你有什么食材，或想吃什么…"></textarea>
+          <div id="attached" hidden></div>
+          <div class="between tools">
+            <div class="row" id="inputs"></div>
+            <button class="primary" id="send"></button>
+          </div>
+          <input hidden id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <input hidden id="clip" type="file" accept="video/mp4,video/quicktime,.mov">
+        </form>
+        <div class="row suggestions" id="suggestions"></div>
+        <div id="progress" role="status"></div>
+      </div>
+      <button class="heroArt" data-open="bowl" aria-label="查看牛油果彩蔬碗">
+        <svg class="decor" viewBox="0 0 510 410" fill="none" stroke-linecap="round" stroke-width="4">
+          <g stroke="#f19b57"><path d="M61 83l-18-16m35 1-5-23M50 102l-21-4"/><path d="M430 320q38 1 48-43m-23 16 23-17 7 27" stroke-width="3"/></g>
+          <path fill="#91a16b" d="M43 291Q5 278 22 238Q55 255 43 291M50 298Q65 255 92 274Q76 299 50 298M425 56Q430 23 463 24Q458 57 425 56"/>
+        </svg>
+        <img class="bowl" src="bowl.webp" alt="">
+        <span class="float" id="heroLabel"></span>
+      </button>
+    </div>
+    <div class="between sectionHead"><h2 id="ideas">今日灵感</h2><button id="random" data-action="random"></button></div>
+    <div class="cards" id="picks"></div>
+  </section>
+  <section id="page" hidden></section>
+  <footer class="between"><span id="model"></span><button data-action="school">学校智能体 ↗</button></footer>
 </main>
-<script>
-const $ = id => document.getElementById(id);
-const workflowURL = 'http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX';
-$('external').href = workflowURL;
-const direct=document.documentElement.dataset.api==='on';
-if(direct){
-  $('direct').hidden=false;
-  $('workflow').hidden=true;
-  $('direct').onsubmit=async event=>{
-    event.preventDefault();
-    const data=new FormData($('direct'));
-    if(!$('photo').files.length) data.delete('photo');
-    $('send').disabled=true;
-    $('response').textContent='小食正在安排这顿饭…';
-    try{
-      const res=await fetch('/api/recipes',{method:'POST',body:data});
-      const reply=await res.json();
-      $('response').textContent=res.ok?reply.result:(typeof reply.detail==='string'?reply.detail:'请检查输入后重试。');
-    }catch{$('response').textContent='暂时连接不上服务，请稍后重试。'}
-    finally{$('send').disabled=false}
-  };
-} else if (location.protocol === 'http:') $('workflow').src = workflowURL;
-else {
-  $('workflow').hidden = true;
-  $('external').textContent = '打开食光工作流，输入需求或上传照片 ↗';
-}
-function switchPage(fit) {
-  $('chef').hidden = fit;
-  $('fit').hidden = !fit;
-  $('openChef').setAttribute('aria-selected',String(!fit));
-  $('openFit').setAttribute('aria-selected',String(fit));
-  $('heading').textContent = fit ? '这一餐，心里有数。' : '今天想吃点什么？';
-  $('intro').textContent = fit ? '看每份热量和营养构成，再用手边的食材请小食出主意。' : '把食材、人数和忌口告诉小食，或拍一道想学的菜。给自己做饭，也值得好好准备。';
-}
-$('openChef').onclick=()=>switchPage(false);
-$('openFit').onclick=()=>switchPage(true);
-function prepare(text){
-  switchPage(false);
-  if(direct){$('prompt').value=text;$('prompt').focus();return}
-  $('swap').hidden=false;
-  $('transfer').value=text;
-  $('notice').textContent='';
-  $('transfer').focus();
-  $('transfer').select();
-}
-document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>prepare(b.dataset.example));
-$('copy').onclick=async()=>{
-  $('transfer').select();
-  try {await navigator.clipboard.writeText($('transfer').value); $('notice').textContent='已复制，请粘贴到工作流。'}
-  catch { $('notice').textContent='请手动复制已选中的文字。'; }
-};
-// USDA FoodData Central. 每 100 g 可食部，能量 kcal、三大营养素与纤维 g、钠 mg。
-const foods = [
-  ['鸡胸肉 · 烤熟去皮',171477,165,31,0,3.57,0,74],
-  ['米饭 · 熟白长粒米',168878,130,2.69,28.2,.28,.4,1],
-  ['西兰花 · 生',170379,34,2.82,6.64,.37,2.6,33],
-  ['橄榄油',171413,884,0,0,100,0,2],
-  ['番茄 · 生',170457,18,.88,3.89,.2,1.2,5],
-  ['鸡蛋 · 生去壳',171287,143,12.6,.72,9.51,0,142],
-  ['蛋清 · 生',172183,52,10.9,.73,.17,0,166],
-  ['三文鱼 · 烤熟',175168,206,22.1,0,12.4,0,61],
-  ['硬豆腐 · 硫酸钙',172475,144,17.3,2.78,8.72,2.3,14],
-  ['土豆 · 生带皮',170026,77,2.05,17.5,.09,2.1,6],
-  ['土豆 · 水煮去皮无盐',170438,87,1.87,20.1,.1,1.8,4],
-  ['红薯 · 生',168482,86,1.57,20.1,.05,3,55],
-  ['菠菜 · 生',168462,23,2.86,3.63,.39,2.2,79],
-  ['胡萝卜 · 生',170393,41,.93,9.58,.24,2.8,69],
-  ['红甜椒 · 生',170108,26,.99,6.03,.3,2.1,4],
-  ['菜花 · 生',169986,25,1.92,4.97,.28,2,30],
-  ['鹰嘴豆 · 煮熟无盐',173757,164,8.86,27.4,2.59,7.6,7],
-  ['香蕉 · 生去皮',173944,89,1.09,22.8,.33,2.6,1],
-  ['苹果 · 生带皮',171688,52,.26,13.8,.17,2.4,1],
-  ['牛油果 · 生去皮去核',171705,160,2,8.53,14.7,6.7,7],
-];
-const metrics=['蛋白质','碳水化合物','脂肪','膳食纤维','钠'];
-function addRow(index=4, grams=''){
-  const row=document.createElement('div');
-  row.className='row';
-  row.innerHTML='<select aria-label="食材"></select><input type="number" min="0.1" step="0.1" max="50000" required placeholder="重量" aria-label="整餐用量，克"> 克 <button aria-label="移除食材">×</button>';
-  const pick=row.querySelector('select');
-  foods.forEach(([name],i)=>pick.add(new Option(name,i)));
-  pick.value=index;
-  row.querySelector('input').value=grams;
-  row.querySelector('button').onclick=()=>{row.remove();calculate()};
-  $('rows').append(row);
-  calculate();
-}
-function calculate(){
-  const sums=[0,0,0,0,0,0], serving=$('servings').valueAsNumber;
-  const valid=Number.isInteger(serving)&&serving>=1&&serving<=30;
-  let grams=0;
-  const entries=[],missing=[],refs=new Set();
-  $('refs').replaceChildren();
-  for(const row of $('rows').children){
-    const [name,id,...nums]=foods[row.querySelector('select').value];
-    const input=row.querySelector('input'),g=input.valueAsNumber;
-    if(!refs.has(id)){
-      const a=document.createElement('a');
-      a.href='https://fdc.nal.usda.gov/portal-data/external/'+id;
-      a.textContent=name+' · FDC '+id+' ↗';
-      a.target='_blank';a.rel='noopener noreferrer';a.style.display='block';
-      $('refs').append(a);refs.add(id);
-    }
-    if(!input.validity.valid){missing.push(name);continue}
-    grams+=g;
-    entries.push(name+g+'克');
-    nums.forEach((v,i)=>sums[i]+=v*g/100);
-  }
-  const other=$('other').value.trim();
-  if(other)missing.push(other);
-  const ready=valid&&grams>0;
-  const per=sums.map(x=>x/serving);
-  $('per').textContent=missing.length?'每份估算 · 仅已知项':'每份估算';
-  $('grams').textContent=ready?(grams/serving).toFixed(1)+' g 用料':'';
-  $('energy').textContent=ready?Math.round(per[0]):'—';
-  $('values').replaceChildren();
-  metrics.forEach((name,i)=>{
-    const d=document.createElement('div'),b=document.createElement('b');
-    d.textContent=name;
-    b.textContent=ready?per[i+1].toFixed(i===4?0:1)+(i===4?' mg':' g'):'—';
-    d.append(b);$('values').append(d);
-  });
-  $('status').textContent=!valid?'份数请填 1 至 30 的整数。':missing.length?'未计入：'+missing.join('、')+'。请核对用量。':!grams?'请添加食材并填写重量。':'';
-  $('total').textContent=ready?'已知用料合计 '+Math.round(sums[0])+' kcal，蛋白质 '+sums[1].toFixed(1)+' g，均分 '+serving+' 份。':'';
-  $('suggest').disabled=!ready||!$('goal').validity.valid;
-  if(!$('goal').validity.valid) $('status').textContent+=' 蛋白质目标请填非负数，保留一位小数。';
-  else if(ready && $('goal').value && !missing.length){
-    const delta=$('goal').valueAsNumber-per[1];
-    $('status').textContent=delta>0.05?'每份距离目标还差 '+delta.toFixed(1)+' g 蛋白质。':'按已录入用量估算，已达到每份蛋白质目标。';
-  }
-  return {serving,entries,missing};
-}
-function reset(){
-  $('rows').replaceChildren();
-  $('servings').value=1;$('other').value='';$('goal').value='';$('strict').checked=true;
-  [120,150,100,5].forEach((g,i)=>addRow(i,g));
-}
-$('add').onclick=()=>addRow();
-$('reset').onclick=reset;
-$('fit').addEventListener('input',calculate);
-$('suggest').onclick=()=>{
-  const {serving,entries,missing}=calculate();
-  const goal=$('goal').value;
-  prepare('共'+serving+'份，现有'+entries.join('、')+'。'+
-    (missing.length?'待确认用量：'+missing.join('、')+'。':'')+
-    ($('strict').checked?'只用上述食材和水，不补买，不添加其他配料。':'可建议补买，请单独列出。')+
-    (goal?'希望每份蛋白质约'+goal+'克，如有不足请提醒。':'')+
-    '请给两种家常做法，标明估算用时和步骤，营养数值以称量后的计算为准。');
-};
-reset();
-</script>
-</body></html>
+<dialog id="modal" aria-labelledby="title"></dialog>
+<div id="toast" role="status" hidden></div>
+<datalist id="foodlist"></datalist>
+</body>
+</html>

@@ -1,31 +1,22 @@
-# Shiguang · 食光
+# ShiGuang · 食光
 
-A web prototype for home cooking. Ask for two dinner ideas, upload one food photo, or turn a written cooking note into a recipe. The fitness view estimates energy, protein, carbohydrates, fat, dietary fiber and sodium per serving.
+A local web app for planning, cooking and remembering family meals. [中文文档](README.md) · [Demo checklist](ACCEPTANCE.md)
 
-[简体中文与接入说明](README.md) · [Try the hosted workflow](http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX) · [Workflow definition](shiguang.yml)
+## Run on Windows x64 with Python 3.12
 
-The school demo uses HTTP and can be opened by anyone with the link. Use synthetic examples and non-sensitive images only. Do not post the school URL or service credentials in a public repository.
-
-## Run locally
-
-From this folder, run:
-
-~~~bash
-python -m http.server 8000 --bind 127.0.0.1
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe install_models.py
+.\.venv\Scripts\python.exe start.py
 ~~~
 
-Open [localhost](http://127.0.0.1:8000). The embedded workflow needs a network connection. The nutrition calculator runs locally with 20 [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets) entries. Use the edible weight in grams and match the raw or cooked state. Unknown weights or extra seasonings make the estimate partial. Check allergens and food safety yourself.
+Open [ShiGuang](http://127.0.0.1:8000) in Chrome or Edge. Run the installer once, with the server stopped. It verifies about 2 GB of downloads for Qwen3-VL, llama.cpp and Vosk. Skip the installer for manual recipes, meal planning and nutrition only.
 
-Use the sample ingredients, enter a protein goal, then review and copy the meal request into the workflow. No private API key is needed for the hosted mode.
+- Type a request, dictate in Mandarin, upload a photo or select an authorized MP4/MOV. Review the proposed ingredients, amounts, allergens and cooking instructions before saving.
+- In cooking mode, enable the microphone and say “下一步”, “上一步”, “开始计时”, “暂停” or “继续”. The arrow keys and buttons also work. The timer is visual.
+- Nutrition uses 20 USDA FoodData Central records and edible weights. Missing items are marked. Calculations are estimates.
+- Saved dishes, photos, plans and memories stay in a local SQLite database. No accounts, payments or public hosting. The optional school workflow uses a separate external page over HTTP. Use non-sensitive examples only.
+- Short videos are sampled at up to six frames with local speech recognition. Platform share links are bookmarks. Image illustrations are schematic. Model results can be inaccurate.
 
-## Optional API
-
-For your own trusted HTTPS workflow, set SHIGUANG_API_BASE (ending in /v1) and SHIGUANG_API_KEY in the server environment only. The client submits request and optional photo to /api/recipes. The adapter uploads images and reads data.outputs.result from the published workflow. Both branches use the same output name.
-
-~~~bash
-python -m pip install -r requirements.txt
-python -m uvicorn server:app --host 127.0.0.1 --port 8000
-python -m unittest -v
-~~~
-
-The hosted workflow has been exercised with text and a synthetic ingredient card. The separate API adapter has mock tests only. Family sharing, saved recipes, voice capture and authorized video analysis are planned. No payments or checkout.
+Run the checks with `.\.venv\Scripts\python.exe -m unittest -v`.

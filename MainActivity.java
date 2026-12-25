@@ -1,6 +1,7 @@
 package cn.shiguang.kitchen;
 
 import android.Manifest;
+import org.json.JSONObject;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -17,7 +18,7 @@ import java.util.Collections;
 public final class MainActivity extends Activity {
     private static final String PC = "http://127.0.0.1:8000/";
     private static final String LOCAL = "https://appassets.androidplatform.net/";
-    private static final int FILE = 31, MEDIA = 32;
+    private static final int FILE = 31, MEDIA = 32, NOTICE = 33;
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private PermissionRequest pending;
@@ -53,6 +54,9 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (LOCAL.equals(url)) openReminder();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (u.toString().equals(PC) || u.toString().equals(LOCAL)) return false;
@@ -81,12 +85,20 @@ public final class MainActivity extends Activity {
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame() && request.getUrl().toString().equals(PC)) {
-                    message("未连接电脑，已切换到手机独立菜单");
                     view.loadUrl(LOCAL);
                 }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsPrompt(WebView view,String url,String name,String data,JsPromptResult result) {
+                if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl()) || !"shiguang:reminder".equals(name)) {
+                    result.cancel();
+                    return true;
+                }
+                try { result.confirm(reminderCommand(data)); }
+                catch (Exception e) { result.confirm("error"); }
+                return true;
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (picker != null) picker.onReceiveValue(null);
                 picker=cb;
@@ -117,13 +129,64 @@ public final class MainActivity extends Activity {
                 if (request==pending) pending=null;
             }
         });
-        web.loadUrl(PC);
+        web.loadUrl("meal".equals(getIntent().getAction()) ? LOCAL : PC);
+    }
+    private void openReminder() {
+        if (!LOCAL.equals(web.getUrl()) || !"meal".equals(getIntent().getAction())) return;
+        int slot=getIntent().getIntExtra("slot",-1);
+        getIntent().setAction(null);
+        if (slot>=0 && slot<4) web.evaluateJavascript("MealReminders.open("+slot+")",null);
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if ("meal".equals(intent.getAction()) && PC.equals(web.getUrl())) web.loadUrl(LOCAL);
+        else openReminder();
+    }
+    private String reminderCommand(String raw) throws Exception {
+        JSONObject data=new JSONObject(raw);
+        String op=data.getString("op");
+        switch (op) {
+            case "state": return Reminders.state(this).toString();
+            case "preview":
+                return Reminders.phrase(this,data.getInt("pool"),true);
+            case "save":
+                JSONObject config=data.getJSONObject("config");
+                Reminders.validate(config);
+                boolean ask=android.os.Build.VERSION.SDK_INT>=33 && Reminders.enabled(config)
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
+                        && (!Reminders.prefs(this).getBoolean("asked",false) ||
+                            shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS));
+                Reminders.save(this,config,ask);
+                if (ask) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTICE);
+                return ask?"asking":Reminders.enabled(config)&&!Reminders.available(this)?"blocked":"saved";
+            case "skip":
+                Reminders.skip(this,data.getInt("slot"));
+                break;
+            case "settings":
+                startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                break;
+            case "feedback":
+                web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                break;
+            default: throw new IllegalArgumentException();
+        }
+        return "ok";
+    }
+    private void resumeSchedule() {
+        try { Reminders.refresh(this,false); }
+        catch (org.json.JSONException | IllegalArgumentException e) { message("请重新设置提醒时段"); }
     }
     private void message(String message) {
         Toast.makeText(this,message,Toast.LENGTH_SHORT).show();
     }
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code,names,results);
+        if (code==NOTICE) {
+            resumeSchedule();
+            if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("MealReminders.permissionChanged()",null);
+        }
         if (code==MEDIA && pending!=null) {
             if (results.length==1 && results[0]==PackageManager.PERMISSION_GRANTED)
                 pending.grant(new String[]{pendingResource});
@@ -147,6 +210,11 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("if(typeof stopListening==='function')stopListening();if(typeof stopScan==='function')stopScan();",null);
         web.onPause(); super.onPause();
     }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        resumeSchedule();
+        if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("window.MealReminders?.syncPermission()",null);
+    }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }

@@ -149,11 +149,75 @@ def check(browser):
         assert page.evaluate("readLocal('profile',null).weight") == 72
         assert records()[0][1]["per"][0] == 156
         assert all(len(entries) == 2 for entries in records())
+        check_trends(page)
         assert not errors, errors
+
+
+def check_trends(page):
+    """Use the two restored days, then add an older meal and an extra serving."""
+    field = page.locator
+    page.evaluate("""() => {
+      const meal=readLocal('diary',[])[0];
+      saveEntry('diary',null,{...meal,day:'2026-01-31'});
+      saveEntry('diary',null,{...meal,day:'2026-01-25'});
+    }""")
+    field('#nav [data-page="fitness"]').tap()
+    field('[data-action="trends"]').tap()
+    expect(field("#trendChart button")).to_have_count(7)
+    # A missing day must not inherit the full-width placeholder used elsewhere.
+    assert field("#trendChart button").evaluate_all("buttons => new Set(buttons.map(b=>b.offsetTop)).size") == 1
+    # 31 Jan = 156 + 195, 1 Feb = 195. Days without an entry stay out of the mean.
+    expect(field("#trendSummary")).to_contain_text("273 kcal")
+    expect(field("#trendSummary")).to_contain_text("已记 2 天")
+    expect(field("#trendPrevious")).to_contain_text("195 kcal")
+    field('#trendChart [data-day="2026-01-31"]').tap()
+    expect(field("#trendDetail")).to_contain_text("351 kcal")
+    field("#trendMetric").select_option("protein")
+    expect(field("#trendDetail")).to_contain_text("7.3 g")
+    field("#trendMetric").select_option("minutes")
+    expect(field("#trendSummary")).to_contain_text("30 分钟")
+    expect(field("#trendDetail")).to_contain_text("45 分钟")
+    field("#trendMetric").select_option("net")
+    expect(field("#trendDetail")).to_contain_text("110 kcal")
+    field("#trendMetric").select_option("energy")
+    field('[data-span="30"]').tap()
+    expect(field("#trendChart button")).to_have_count(30)
+    assert field("#trendChart button").evaluate_all("buttons => new Set(buttons.map(b=>b.offsetTop)).size") <= 6
+    expect(field("#trendSummary")).to_contain_text("247 kcal")
+    field("#trendBack").tap()
+    expect(field("#trendSummary")).to_contain_text("暂无记录")
+    field("#trendForward").tap()
+    expect(field("#trendForward")).to_be_disabled()
+    field('#trendChart [data-day="2026-01-25"]').tap()
+    field("#trendDetail").tap()
+    expect(field("#journalDay")).to_have_value("2026-01-25")
+    expect(field(".journalSummary")).to_contain_text("195 kcal")
+    field('[data-action="trends"]').tap()
+    expect(field("#trendChart button").last).to_have_attribute("data-day", "2026-01-25")
+    field("#trendMetric").select_option("minutes")
+    expect(field("#trendDetail")).to_contain_text("未记录")
+    field("#trendToday").tap()
+    expect(field("#trendChart button").last).to_have_attribute("data-day", "2026-02-01")
+    expect(field("#trendChart button").last).to_have_attribute("aria-pressed", "true")
+    # An entered zero still counts. Missing weight means the burn cannot be estimated.
+    page.evaluate("""() => {
+      const meal=readLocal('diary',[]).find(row=>row.day===today());
+      meal.per[4]=0;
+      remember('diary',[meal]);
+      localStorage.removeItem(localKey('profile'));
+      const workout=readLocal('work',[])[0];
+      delete workout.weight;
+      remember('work',[workout]);
+    }""")
+    field("#trendMetric").select_option("fiber")
+    expect(field("#trendSummary")).to_contain_text("0.0 g")
+    expect(field("#trendSummary")).to_contain_text("已记 1 天")
+    field("#trendMetric").select_option("net")
+    expect(field("#trendSummary")).to_contain_text("数据不全")
 
 
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         with playwright.chromium.launch(channel="chrome") as chrome:
             check(chrome)
-    print("饮食和运动记录检查通过")
+    print("饮食、运动、备份和趋势检查通过")

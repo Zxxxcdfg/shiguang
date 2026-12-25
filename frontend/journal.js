@@ -109,6 +109,7 @@ function journalAction(a,id){
     case 'editWork':return workout(getEntry('work',id));
     case 'unlog':return removeEntry('diary',id);
     case 'removeWork':return removeEntry('work',id);
+    case 'trends':return openTrends();
     case 'backup':return backupPanel();
   }
 }

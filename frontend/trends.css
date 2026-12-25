@@ -1,0 +1,50 @@
+.journalActions{display:flex;gap:6px}
+.sectionHead .journalActions button.soft{min-height:44px;padding:0 13px;font-size:14px;gap:5px}
+dialog:has(#trends){width:min(94vw,520px)}
+dialog:has(#trends) .modalhead{margin-bottom:12px}
+#trends{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-variant-numeric:tabular-nums;min-width:0}
+.trendControls,.trendDates,.trendFoot,#trendDetail{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#trendMetric{min-height:44px;font-size:15px;font-weight:600;width:auto;flex:1;padding:8px 10px}
+.trendSpans{display:flex;background:#e7ece3;padding:3px;border-radius:15px}
+.trendSpans button{min-width:56px;min-height:40px;border-radius:12px;font-size:14px}
+.trendSpans button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #133b2a1f;color:#204e3a}
+.trendDates{font-weight:600;font-size:14px;text-align:center;gap:2px}
+.trendDates button{min-height:40px;min-width:40px;border-radius:13px}
+#trendBack svg{transform:rotate(180deg)}
+.trendCard{display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(120deg,#184535,#305c43);border-radius:20px;color:#fff;padding:17px 16px;gap:10px}
+.trendCard>div{display:grid;align-content:start;gap:4px}
+.trendCard small,.trendCard span{color:#d8e8da;font-size:13px;line-height:1.4}
+.trendCard strong{font-size:clamp(17px,4.9vw,23px);overflow-wrap:anywhere;font-weight:650}
+#trendPrevious{border-left:1px solid #ffffff36;padding-left:15px}
+#trendPrevious strong{color:#deeddf}
+#trendChart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#trendChart button{position:relative;border-radius:12px;color:var(--ink);min-height:40px;transition:background .15s,transform .2s}
+#trendChart button:active{transform:scale(.93)}
+#trendChart button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #c24c20;background:#fff1df;color:#973613}
+#trendChart small{font-size:12px;color:inherit}
+#trendChart b{font-size:14px;font-weight:600}
+.trendWeek button{display:flex;flex-direction:column;gap:1px;padding:6px 0}
+.trendWeek i{width:50%;max-width:26px;height:clamp(76px,14vh,135px);background:#e9eee5;display:flex;align-items:flex-end;border-radius:20px;margin-bottom:5px}
+.trendWeek button:not(.trendMissing) i:after{content:"";width:100%;height:calc(100% * var(--level));min-height:4px;background:linear-gradient(#5c9673,#285844);border-radius:20px;animation:trendIn .33s ease-out;transform-origin:bottom}
+.trendWeek button[aria-pressed=true] i:after{background:linear-gradient(#fa9c5c,#df592d)}
+.trendWeek .trendMissing i{background:transparent;border:1px dashed #c6cfc2}
+.trendMonth button:not(.trendMissing){background:rgba(55,129,83,calc(.12 + .36 * var(--level)))}
+#trendChart.trendMonth .trendMissing{color:#697469;background:#f1f1e9}
+.trendMonth button:not(.trendMissing):after{content:"";position:absolute;bottom:4px;width:5px;height:5px;background:#1e523d;border-radius:50%}
+#trendDetail{min-height:64px;border-radius:17px;background:#e9f1e6;padding:10px 15px;text-align:left}
+#trendDetail small,#trendDetail b{display:block;color:var(--ink)}
+#trendDetail b{font-size:18px}
+#trendDetail span:last-child{font-size:14px;color:#22533b}
+.trendFoot{font-size:12px;color:#626f65;line-height:1.6}
+#trendToday{color:#285942;min-height:36px;padding:0 5px}
+@keyframes trendIn{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+@media(max-width:370px){
+  .sectionHead .journalActions button.soft{padding:0 9px}
+  #trends{gap:8px}.trendDates{font-size:13px}.trendCard{padding:13px 11px}
+  #trendPrevious{padding-left:10px}#trendChart{gap:2px}.trendSpans button{min-width:51px}
+}
+@media(prefers-reduced-motion:reduce){
+  #trendChart button,.trendSpans button{transition:none}
+  #trendChart button:active{transform:none}
+  .trendWeek button:not(.trendMissing) i:after{animation:none}
+}

@@ -90,7 +90,7 @@ function setupMeals(){
   function refreshDay(){
     lastDay=today();
     if(view==='home')dailySummary();
-    if(view==='fitness'){diary();updateGoals()}
+    if(view==='fitness'){diary();updateGoals();drawTrends()}
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
   setInterval(()=>{if(!document.hidden&&lastDay!==today())refreshDay()},30000);

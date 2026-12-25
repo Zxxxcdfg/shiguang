@@ -123,3 +123,63 @@ class MealFlow(unittest.TestCase):
             self.assertEqual(os.getenv("AGNES_API_KEY"), "temporary-value")
             self.assertEqual(os.getenv("ZHIPU_API_KEY"), "another-value")
             self.assertIsNone(os.getenv("MODELSCOPE_API_TOKEN"))
+
+    def test_isolated_workflow(self):
+        import workflow
+        client = TestClient(workflow.app)
+        with patch.dict(os.environ, {"SHIGUANG_WORKFLOW_TOKEN": ""}):
+            self.assertEqual(client.get("/api/v1/foods").status_code, 503)
+        with patch.dict(os.environ, {"SHIGUANG_WORKFLOW_TOKEN": "unit-only"}):
+            self.assertEqual(client.get("/api/v1/foods").status_code, 401)
+            client.headers["Authorization"] = "Bearer wrong"
+            self.assertEqual(client.post("/api/v1/meal", json={"items":[{"food":1,"grams":200}]}).status_code, 401)
+            client.headers["Authorization"] = "Bearer unit-only"
+            foods = client.get("/api/v1/foods").json()
+            self.assertEqual(len(foods), 148)
+            self.assertEqual(foods[1]["fdc_id"], 168878)
+            self.assertEqual(client.get("/api/book").status_code, 404)
+            schema = self.api.get("/api/v1/openapi.json").json()
+            self.assertEqual(set(schema["paths"]), {"/api/v1/foods", "/api/v1/scan", "/api/v1/meal"})
+            self.assertNotIn("unit-only", str(schema))
+            for path, op in schema["paths"].items():
+                self.assertIn("security", next(iter(op.values())))
+
+    def test_workflow_scan(self):
+        names = ["宫保鸡丁", "米饭（熟）", "鸡胸肉（生）", "鸡肉丁", "青豆", "烤蔬菜", "鸡蛋", "胡萝卜丁"]
+        data = {"title": "炒饭", "foods": [{"name": n, "grams": 30} for n in names]}
+        with patch.object(ai, "infer", return_value=data):
+            out = self.api.post("/api/v1/scan", files=self.photo).json()
+        self.assertEqual(out["status"], "needs_review")
+        self.assertEqual([item["food"] for item in out["foods"]], [103, 1, 35, 112, None, None, 34, 62])
+        self.assertEqual(out["foods"][4]["choices"], [46,45])
+
+    def test_workflow_nutrition(self):
+        data = {"items": [{"food": 1, "grams": 200}], "percent": 50}
+        with patch.object(ai, "generate") as model:
+            out = self.api.post("/api/v1/meal", json=data).json()
+            model.assert_not_called()
+            self.assertEqual(out["consumed_g"], 100)
+            self.assertIsNone(out["dish"])
+            self.assertEqual(out["nutrition"], {"kcal":130, "protein_g":2.69, "carbs_g":28.2,
+                             "fat_g":0.28, "fiber_g":0.4, "sodium_mg":1})
+            self.assertIn("2022", out["guidance"]["source"])
+            self.assertIn("全天", out["guidance"]["daily"])
+            model.return_value = {"dish": kitchen.Dish(name="炒饭", servings=1, category="主食", minutes=10,
+                                  ingredients=[{"name": "米饭", "grams": 200}], steps=["炒匀", "盛出"])}
+            result = self.api.post("/api/v1/meal", json={**data, "recipe":True, "preference":"少油"}).json()
+            prompt, frames, provider = model.call_args.args
+            self.assertIn("200.0克", prompt)
+            self.assertIn("少油", prompt)
+            self.assertEqual((frames,provider), ([], "local"))
+            self.assertEqual(result["nutrition"], out["nutrition"])
+            self.assertEqual(result["dish"]["name"], "炒饭")
+
+    def test_workflow_confirmation(self):
+        row = {"food": 1, "grams": 200}
+        for item in [row, {"food":99, "grams": 100}]:
+            data = {"items":[row,item]}
+            self.assertEqual(self.api.post("/api/v1/meal", json=data).status_code, 409)
+            self.assertEqual(self.api.post("/api/v1/meal", json={**data,"separate":True}).status_code, 200)
+        for bad in ({"items":[]}, {"percent":0}, {"recipe":"true"}, {"items":[{"food":148,"grams":50}]},
+                    {"items":[{"food":None,"grams":50}]}, {"items":[{"food":1,"grams":0}]}):
+            self.assertEqual(self.api.post("/api/v1/meal", json={"items":[row],**bad}).status_code, 422)

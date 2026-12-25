@@ -1,6 +1,6 @@
 # 把食光 API 部署到国内 HTTPS 服务
 
-本版附可独立部署的容器配置和 OpenAPI 描述。尚未购买或开通云环境，没有可供远程调用的地址。部署范围仅含 [五个工作流接口](WORKFLOW.md)。APK 不会自动连接该地址。
+本版附可独立部署的容器配置和 OpenAPI 描述。尚未购买或开通云环境，没有可供远程调用的地址。部署范围仅含 [六个工作流接口](WORKFLOW.md)。APK 不会自动连接该地址。
 
 ## 选择服务与费用边界
 
@@ -12,19 +12,19 @@
 
 ## 在本机验证部署包
 
-如已安装 Docker，可解压交付包中的 `ShiGuang-0.4.6-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
+如已安装 Docker，可解压交付包中的 `ShiGuang-0.4.7-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
 
 ~~~powershell
-docker build -t shiguang-api:0.4.6 .
+docker build -t shiguang-api:0.4.7 .
 $env:SHIGUANG_WORKFLOW_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
-docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.4.6
+docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.4.7
 $base = 'http://127.0.0.1:8010'
 $headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
 Invoke-RestMethod "$base/openapi.json" | Select-Object info
 (Invoke-RestMethod "$base/api/v1/foods" -Headers $headers).Count
 ~~~
 
-预期接口版本 1.1.0，共 148 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
+预期接口版本 1.2.0，共 148 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
 
 ## 控制台设置
 
@@ -41,7 +41,7 @@ Invoke-RestMethod "$base/openapi.json" | Select-Object info
 
 | 检查 | 通过条件 |
 | --- | --- |
-| 入口 | GET `/openapi.json` 显示五个路径。无令牌访问 `/api/v1/foods` 返回 401，授权后返回 148 项 |
+| 入口 | GET `/openapi.json` 显示六个路径。无令牌访问 `/api/v1/foods` 返回 401，授权后返回 148 项 |
 | 营养 | 200 g 熟白米饭吃一半返回 100 g 和 130 kcal |
 | 隔离 | 另一用户续聊或删除他人会话返回 404，`/api/book` 和 `/api/tickets` 返回 404 |
 | 恢复 | 记下食材，重启服务，旧会话返回 404。按清单新开会话可以重新确认 |

@@ -43,6 +43,58 @@ function nextMealOptions(pantry,recent,portion,protein){
   }
   return choices.sort((a,b)=>b.matched.length-a.matched.length||a.score-b.score||a.dish.minutes-b.dish.minutes);
 }
+async function readPantry(file){
+  const panel=$('pantryReader'),area=$('lens'),review=$('pantryReview');
+  if(!panel?.open)return;
+  stopScan();clearScanPhoto();
+  const job=scanJob=new AbortController();
+  const buttons=panel.querySelectorAll('.grid2 button');
+  buttons.forEach(b=>b.disabled=true);
+  area.hidden=true;area.replaceChildren();
+  review.textContent='正在核对食材…';
+  try{
+    const photo=await compressPhoto(file);
+    if(job.signal.aborted)return;
+    scanPreview=URL.createObjectURL(photo);
+    area.innerHTML=`<img src="${scanPreview}" alt="待核对的食材">`;
+    area.hidden=false;
+    const data=new FormData();data.append('photo',photo);data.append('model',routes.vision);
+    const result=await api('v1/pantry',{method:'POST',body:data,signal:job.signal});
+    if(job.signal.aborted)return;
+    const group=(title,items,chosen)=>items.length?`<strong>${title}</strong>
+      <div class="pantryChips">${items.map(name=>`<button aria-pressed="${chosen}">${esc(name)}</button>`).join('')}</div>`:'';
+    review.innerHTML=group('请核对',result.items,true)+group('不确定，点选后加入',result.uncertain,false)+
+      '<button id="usePantry" class="primary">确认加入</button>';
+    const chips=[...review.querySelectorAll('.pantryChips button')];
+    const selected=()=>chips.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent);
+    const apply=$('usePantry');
+    apply.disabled=!selected().length;
+    for(const b of chips)b.onclick=()=>{
+      b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+      apply.disabled=!selected().length;
+    };
+    apply.onclick=()=>{
+      const input=$('pantry'),next=pantryItems([input.value,...selected()].join('、')).join('、');
+      if(next.length>input.maxLength)return toast('食材太多，请减少几项再加入。');
+      input.value=next;panel.open=false;
+      input.dispatchEvent(new Event('input'));
+      input.scrollIntoView({block:'nearest'});
+    };
+    review.scrollIntoView({block:'nearest'});
+  }catch(err){
+    if(job.signal.aborted)return;
+    review.textContent=err.message==='Failed to fetch'?'连接中断，请重试或手动填写。':err.message;
+    if(scanPreview){
+      const retry=document.createElement('button');
+      retry.className='soft';retry.textContent='重试';
+      retry.onclick=()=>readPantry(file);
+      review.append(retry);
+    }
+  }finally{
+    if(scanJob===job)scanJob=null;
+    buttons.forEach(b=>b.disabled=false);
+  }
+}
 function coach(initial=''){
   const t=personal(),p=readLocal('profile',null),personalized=!!t?.ok;
   const remain=personalized?Math.max(0,(t.low+t.high)/2-t.eaten):0;
@@ -53,6 +105,13 @@ function coach(initial=''){
     <input id="pantry" maxlength="120" value="${esc(initial)}" placeholder="可不填，多种食材用空格分开" autocomplete="off">
     <div class="pantryChips">${['鸡蛋','米饭','番茄','鸡胸肉','西兰花'].map(name=>
       `<button aria-pressed="false">${name}</button>`).join('')}</div>
+    ${standalone?'':`<details id="pantryReader">
+      <summary>${icon('camera')} 拍照识别食材</summary>
+      <p class="coachCaution">照片发给${routes.vision==='local'?'连接的电脑':esc(routes.vision)}，只核对食材，不记入摄入。</p>
+      <div id="lens" class="lens" hidden></div>
+      <div class="grid2">${btn('camera','打开相机','soft')}${btn('album','从相册选择','soft')}</div>
+      <div id="pantryReview" role="status"></div>
+    </details>`}
     ${personalized?`<div class="coachGoal"><label for="leftMeals">${goalNames[p.aim]} · 今天还吃</label>
       <select id="leftMeals">${[1,2,3,4].map(n=>`<option value="${n}" ${n===meals?'selected':''}>${n} 餐</option>`).join('')}</select>
       <span id="coachBudget"></span></div>`:!p?'<button id="coachProfile">设置个人目标 '+icon('arrow')+'</button>':
@@ -118,6 +177,13 @@ function coach(initial=''){
     }
     show();
   }
+  const reader=$('pantryReader');
+  if(reader)reader.ontoggle=()=>{
+    if(reader.open||!reader.isConnected)return;
+    stopScan();clearScanPhoto();
+    $('lens').hidden=true;$('lens').replaceChildren();
+    $('pantryReview').replaceChildren();
+  };
   if($('coachProfile'))$('coachProfile').onclick=()=>profileForm(()=>coach(input.value));
   if($('leftMeals'))$('leftMeals').onchange=render;
   $('clearPantry').onclick=()=>{input.value='';render()};

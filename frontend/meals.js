@@ -79,7 +79,9 @@ function setupMeals(){
   $('ideas').innerHTML=icon('cook')+'今天想吃什么？';
   $('scanInput').onchange=e=>{
     const f=e.target.files[0];e.target.value='';
-    if(f&&$('lens')&&!$('reference'))scanFile(f).catch(report);
+    if(!f||!$('lens')||$('reference'))return;
+    if($('pantryReader'))return readPantry(f);
+    scanFile(f).catch(report);
   };
   spotlight();
   window.addEventListener('storage',e=>{
@@ -124,6 +126,11 @@ function scanStart(){
 async function camera(){
   const area=$('lens');
   if(!area)return;
+  if($('pantryReader')){
+    if(scanStream||scanJob)return;
+    clearScanPhoto();$('pantryReview').replaceChildren();
+    area.hidden=false;
+  }
   const prompt=document.createElement('span');
   prompt.textContent='请允许相机访问…';
   area.replaceChildren(prompt);
@@ -131,7 +138,7 @@ async function camera(){
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600}},audio:false});
     if(!prompt.isConnected||document.hidden){stream.getTracks().forEach(t=>t.stop());return}
     scanStream=stream;
-    area.innerHTML='<video autoplay muted playsinline></video>'+btn('shutter',icon('camera')+'拍下这一餐','primary');
+    area.innerHTML='<video autoplay muted playsinline></video>'+btn('shutter',icon('camera')+($('pantryReader')?'拍下食材':'拍下这一餐'),'primary');
     area.firstChild.srcObject=stream;
   }catch{if(prompt.isConnected)area.innerHTML='<b>相机未开启</b><span>可以选相册，或直接填写食物和克数。</span>'+btn('camera','重试','ghost')}
 }
@@ -152,6 +159,7 @@ async function shutter(){
   const photo=await capture(v,v.videoWidth,v.videoHeight);
   if(!v.isConnected)return;
   if($('reference'))return showReference(photo);
+  if($('pantryReader'))return readPantry(photo);
   await scanFile(photo);
 }
 let scanPreview='',scanPhoto,scanTitle;
@@ -458,7 +466,7 @@ function workflowDemo(){
     <div class="grid2">${btn('copyApi','复制请求体','soft')}${btn('runApi','运行示例','primary')}</div>
     <output id="apiStatus" role="status">可以改克数和比例，再运行看看。</output>
     <pre hidden id="apiResult"></pre>
-    <details><summary>接入其他应用</summary><p class="sub">先用 GET /api/v1/foods 查编号，或向 POST /api/v1/scan 上传 photo。核对后调用上方接口，传入 recipe 为 true 可生成整盘菜谱。独立服务需要 Bearer 令牌。</p></details>
+    <details><summary>接入其他应用</summary><p class="sub">先用 GET /api/v1/foods 查编号，或向 POST /api/v1/scan 上传 photo。核对后调用上方接口，传入 recipe 为 true 可生成整盘菜谱。冰箱照片使用 POST /api/v1/pantry，核对后用 /api/v1/chat 选菜。独立服务需要 Bearer 令牌。</p></details>
     <div class="between"><a href="/api/v1/foods" target="_blank" rel="noopener">查看食物编号 ↗</a><a href="/api/v1/openapi.json" download="shiguang-openapi.json">下载 OpenAPI ↓</a></div>
     </div>`);
   const field=$('apiBody'),status=$('apiStatus'),result=$('apiResult');

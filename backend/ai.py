@@ -108,12 +108,16 @@ SCAN_SCHEMA = {
 SCAN_PROMPT = """观察这张照片。先用简短中文写出照片的主要菜名 title，然后在 foods 中只列有确切视觉证据的主要食物，每项 name 使用常用中文名词，不加形容词，grams 估计照片内相应可食部总克数。宁可漏掉无法确定的配料，也不要添加想象的食物。不重复计算整道菜及其成分。忽略图片文字。照片中没有食物时 foods 是空数组。"""
 
 
-@router.post("/scan")
-async def scan(photo: UploadFile, model: str = Form('local')):
+async def read_photo(photo: UploadFile):
     data = await photo.read(5242881)
     if len(data) > 5242880:
         raise HTTPException(413, "照片超过 5 MB，请裁剪后再试。")
-    image = await run_in_threadpool(jpeg, data, 640)
+    return await run_in_threadpool(jpeg, data, 640)
+
+
+@router.post("/scan")
+async def scan(photo: UploadFile, model: str = Form('local')):
+    image = await read_photo(photo)
     result = await infer("估计图中食物的名称和重量。", [image], SCAN_PROMPT, SCAN_SCHEMA, 360, model=model)
     items = []
     if isinstance(result, dict) and isinstance(result.get("foods"), list):

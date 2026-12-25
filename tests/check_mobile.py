@@ -1,4 +1,6 @@
 """在启动食光后运行。需要 Playwright 和 Chrome，只使用临时浏览器数据。"""
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -39,6 +41,39 @@ def check(browser):
         route.fulfill(json={"pick": 0, "tip": "搭配一份清炒西兰花。"})
 
     page.route("**/api/coach", coach)
+    photo = Path(__file__).resolve().parents[1] / "frontend/veggie.webp"
+    scans = []
+
+    def pantry(route):
+        scans.append(route.request.url)
+        if len(scans) == 1:
+            route.fulfill(status=503, json={"detail": "食材识别暂停"})
+        else:
+            route.fulfill(json={"status": "needs_review", "items": ["米饭", "鸡蛋", "葱"],
+                                "uncertain": ["香菇", "菠菜"]})
+
+    page.route("**/api/v1/pantry", pantry)
+    field("#pantry").fill("番茄")
+    field("#pantryReader summary").tap()
+    field("#scanInput").set_input_files(photo)
+    expect(field("#pantryReview")).to_contain_text("食材识别暂停")
+    field("#pantryReview button").tap()
+    expect(field("#usePantry")).to_be_enabled()
+    expect(field("#choices")).to_be_hidden()
+    expect(field("#pantry")).to_have_value("番茄")
+    expect(field('#pantryReview [aria-pressed=false]')).to_have_count(2)
+    field("#pantryReader summary").tap()
+    expect(field("#pantryReview")).to_be_empty()
+    expect(field("#pantry")).to_have_value("番茄")
+    field("#pantryReader summary").tap()
+    field("#scanInput").set_input_files(photo)
+    field("#pantryReview button").filter(has_text="葱").tap()
+    field("#pantryReview button").filter(has_text="菠菜").tap()
+    field("#usePantry").tap()
+    expect(field("#pantry")).to_have_value("番茄、米饭、鸡蛋、菠菜")
+    expect(field("#choices")).to_be_visible()
+    expect(field("#dayCard")).to_contain_text("0 餐")
+    assert len(scans) == 3
     field("#pantry").fill("鸡蛋 米饭")
     assert not requests
     field("#askCoach").tap()

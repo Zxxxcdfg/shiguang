@@ -147,11 +147,24 @@ class MealFlow(unittest.TestCase):
             self.assertEqual(foods[1]["fdc_id"], 168878)
             self.assertEqual(client.get("/api/book").status_code, 404)
             schema = self.api.get("/api/v1/openapi.json").json()
-            self.assertEqual(set(schema["paths"]), {"/api/v1/foods", "/api/v1/scan", "/api/v1/meal",
+            self.assertEqual(set(schema["paths"]), {"/api/v1/foods", "/api/v1/scan", "/api/v1/pantry", "/api/v1/meal",
                                                    "/api/v1/chat", "/api/v1/chat/{conversation_id}"})
             self.assertNotIn("unit-only", str(schema))
             for path, op in schema["paths"].items():
                 self.assertIn("security", next(iter(op.values())))
+
+    def test_pantry_review(self):
+        data = {"items": ["西红柿", "番茄", " 鸡蛋 ", "米饭200克", 1], "uncertain": ["番茄", "青椒"]}
+        with patch.object(ai, "infer", return_value=data) as model:
+            res = self.api.post("/api/v1/pantry", files=self.photo)
+            self.assertEqual(res.json(), {"status": "needs_review", "items": ["番茄", "鸡蛋"],
+                                          "uncertain": ["青椒"]})
+            model.return_value = {"items": [], "uncertain": ["香菜"]}
+            self.assertEqual(self.api.post("/api/v1/pantry", files=self.photo).json()["items"], [])
+            model.return_value = {"items": [], "uncertain": []}
+            self.assertEqual(self.api.post("/api/v1/pantry", files=self.photo).status_code, 422)
+            model.return_value = {"items": "米饭"}
+            self.assertEqual(self.api.post("/api/v1/pantry", files=self.photo).status_code, 502)
 
     def test_workflow_scan(self):
         names = ["宫保鸡丁", "米饭（熟）", "鸡胸肉（生）", "鸡肉丁", "青豆", "烤蔬菜", "鸡蛋", "胡萝卜丁"]

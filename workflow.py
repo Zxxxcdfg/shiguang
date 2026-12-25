@@ -1,5 +1,7 @@
-"""食光工作流。独立服务只注册食物查询、识别与核对计算，不加载家庭数据路由。"""
+"""食光工作流。独立服务注册识别、营养、菜谱与对话接口，不加载家庭数据路由。"""
 from ast import literal_eval
+from collections import deque
+from time import monotonic
 from pathlib import Path
 import os
 import re
@@ -7,11 +9,13 @@ import secrets
 import unicodedata
 from typing import Literal
 
-from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, UploadFile, Request
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 import ai
+import conversation
 from kitchen import Dish
 
 router = APIRouter(prefix="/api/v1")
@@ -176,13 +180,39 @@ async def meal(data: Meal) -> Result:
         **dict(zip(Nutrients.model_fields, (round(x, 6) for x in totals)))), dish=dish)
 
 
-def authorize(credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
+request_times = deque()
+
+
+async def authorize(credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
     token = os.getenv("SHIGUANG_WORKFLOW_TOKEN", "").strip()
     if not token:
         raise HTTPException(503, "独立工作流尚未配置访问令牌。")
     if not credentials or not secrets.compare_digest(credentials.credentials.encode(), token.encode()):
         raise HTTPException(401, "请使用食光工作流访问令牌。", headers={"WWW-Authenticate": "Bearer"})
+    now = monotonic()
+    while request_times and request_times[0] <= now - 60:
+        request_times.popleft()
+    if len(request_times) >= 60:
+        raise HTTPException(429, "请求过多，请稍后再试。", headers={"Retry-After": "60"})
+    request_times.append(now)
 
 
-app = FastAPI(title="食光 · 营养与菜谱工作流", version="1.0.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="食光 · 营养与菜谱工作流", version="1.1.0", docs_url=None, redoc_url=None)
+
+
+@app.middleware("http")
+async def limit_body(request: Request, call_next):
+    if request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or len(size) > 12:
+            return JSONResponse({"detail": "需要 Content-Length。"}, status_code=411)
+        limit = 6 * 1024 * 1024 if request.url.path == "/api/v1/scan" else 65536
+        if int(size) > limit:
+            return JSONResponse({"detail": "请求体过大。"}, status_code=413)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 app.include_router(router, dependencies=[Depends(authorize)])
+app.include_router(conversation.router, dependencies=[Depends(authorize)])

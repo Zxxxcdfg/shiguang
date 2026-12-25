@@ -1,12 +1,18 @@
-# 食光 · ShiGuang 0.3
+# 食光 · ShiGuang 0.3.1
 
 给自己记一餐，给家人点道菜。食光把拍照估算、家庭点菜、运动与下一餐建议放进同一个厨房。没有支付和配送。支持 Windows 本机网页、鸿蒙 7 浏览器 USB 联调和 Android 测试版。
 
-[更新日志](CHANGELOG.md) · [课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
+[工作流 API 接入](WORKFLOW.md) · [更新日志](CHANGELOG.md) · [课堂演示与验收](ACCEPTANCE.md) · [鸿蒙 7 真机测试](HARMONY.md) · [安卓部署](ANDROID.md) · [模型选择与隐私](MODELS.md) · [学校工作流](shiguang.yml) · [English](README.en.md)
 
 ![手机端今日摄入、份量调整和我的厨房](mobile-v3.webp)
 
-## 0.3 手机端
+## 0.3.1 从识图到菜谱
+
+- 打开首页，点「用这道菜试试识别」，核对整盘食物和份量。遇到青豆、彩椒等会提供候选。整份炒饭和配料同时出现时，先删掉重叠项或确认相互独立。
+- 点「这道怎么做」，按核对后的整盘清单生成草稿。滑块只影响实际摄入。失败可原地重试，草稿可返回核对。保存菜谱与记入今天分开进行。
+- 页脚「工作流 API」可以直接试算、查看 JSON 和下载 [OpenAPI 描述](http://127.0.0.1:8000/api/v1/openapi.json)。[接入文档](WORKFLOW.md) 包括独立服务、鉴权、Python 示例和错误处理。外部业务服务只开放食物查询、照片识别、营养与做法，不提供家庭数据接口。
+
+## 手机端
 
 手机底栏中间可以从任一页面打开「拍照」，Android 独立模式为「记一餐」。在「我的厨房」查找菜谱本、用餐计划和家庭偏好。电脑端保留原导航。
 
@@ -55,7 +61,9 @@ python -m venv .venv
 
 ## 计算与适用范围
 
-营养数据源为 [USDA FoodData Central SR Legacy](https://fdc.nal.usda.gov/download-datasets)，共 112 条。每项为每 100 克可食部数值 × 克数 ÷ 100，再按份数或吃下的比例换算。未匹配会标记缺项。请主动核对酱料、油盐、可食部和生熟状态。家常菜和数据库参考菜的配方可能不同。数据库不覆盖所有中餐。
+营养数据源为 [USDA FoodData Central SR Legacy](https://fdc.nal.usda.gov/download-datasets)，共 148 条。每项为每 100 克可食部数值 × 克数 ÷ 100，再按份数或吃下的比例换算。未匹配会标记缺项。请主动核对酱料、油盐、可食部和生熟状态。家常菜和数据库参考菜的配方可能不同。数据库不覆盖所有中餐。
+
+一般膳食建议参考中国营养学会发布的 [《中国居民膳食指南（2022）》平衡膳食八准则](http://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html)。截至 2026-12-25，官网仍列出该版，[新一轮修订处于研究阶段](https://www.cnsoc.org/learnnews/422601200.html)。核对页和 API 均给出一般成年人的全天参考。实际用量优先依据称重、包装标签和食谱。指南没有提供单张照片的克数或健身热量缺口。
 
 基础代谢区域用 Mifflin–St Jeor 公式估计静息能量。体重为 kg、身高为 cm，计算 10 × 体重 + 6.25 × 身高 − 5 × 年龄，男性再加 5，女性再减 161。运动净增量按 (MET − 1) × 3.5 × kg × 分钟 ÷ 200 计算。全天维持估算为静息能量 × 日常系数 + 专项运动净增量。日常活动已包含的运动不要重复录入。
 
@@ -69,7 +77,7 @@ python -m venv .venv
 | --- | --- |
 | 首页、菜谱、烹饪 | index.html、app.js、styles.css、recipes.js、voice.js、recorder.js |
 | 拍照、点菜、运动 | meals.js、meals.css、wellness.js、foods.js |
-| 后端和存储 | server.py、kitchen.py、media.py |
+| 后端和存储 | server.py、kitchen.py、media.py、workflow.py、[工作流调用](WORKFLOW.md) |
 | 模型与启动 | ai.py、cloud.py、start.py、run_cloud.py、install_models.py、requirements.txt |
 | Android | MainActivity.java、AndroidManifest.xml、build_android.py |
 | 鸿蒙浏览器联调 | harmony.py、test_harmony.py、[真机指南](HARMONY.md) |

@@ -24,7 +24,23 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #prompt{min-height:0;height:36px;padding:4px 8px;font-size:16px;flex:1}
 .tools{margin:0;gap:18px}.tools .row{gap:16px}.tools .row button{color:#375445}.tools .row span{display:none}.tools .row button.live span{display:none}.tools .row button{width:34px;height:38px;border-radius:12px}.tools .row button:hover{background:#eef4ec}
 .suggestions{margin:12px 2px 0}.suggestions button{background:#f3eee2;border:1px solid #ede7da;font-size:13px;padding:5px 11px}.suggestions span{font-size:13px}
-#tip{gap:16px;margin-top:17px;background:#eef3e8;border-radius:15px;padding:13px 19px;font-size:14px;color:#416044}#tip span{flex:1;line-height:1.6}#tip b{white-space:nowrap}#tip button{height:30px;width:30px;border-radius:50%;background:white}
+#tip{gap:8px;margin-top:17px;background:linear-gradient(115deg,#f0f4e8,#eaf2e7);border:1px solid #e3ebdb;border-radius:18px;padding:4px 8px 4px 12px;color:#36593f}
+#tip .tipRead{flex:1;min-width:0;white-space:normal;text-align:left;justify-content:flex-start;padding:6px 0;min-height:48px;line-height:1.55;font-weight:500;font-size:14px;color:inherit}
+#tip .tipRead svg{flex:none}
+#tip .tipNext{flex:none;width:44px;height:44px;border-radius:50%;background:#ffffffc9;box-shadow:0 2px 4px #142d1b0a;color:inherit}
+.tipTopics{display:grid;grid-template-columns:repeat(4,1fr);background:#e8eee5;border-radius:20px;padding:3px}
+.tipTopics button{min-height:44px;border-radius:17px;font-size:14px}
+.tipTopics [aria-pressed=true]{background:white;box-shadow:0 2px 6px #193e341c}
+.tipCard{background:linear-gradient(130deg,#e9f1e3,#f5f4e9);color:#274934;border-radius:20px;padding:18px;line-height:1.65;font-size:14px}
+.tipCard p:first-child{font-size:17px;font-weight:600}
+.tipCard h3{font-size:14px;margin:16px 0 4px}
+.tipCard a{display:inline-block;font-size:13px;color:#376043;text-decoration:underline;text-underline-offset:3px;padding-top:12px}
+#tipLike[aria-pressed=true] svg{fill:#df562d;color:#df562d}
+#tipFavorites summary{cursor:pointer;padding:10px 0}
+#tipFavorites div{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #e4e8de;font-size:14px}
+#tipFavorites button{flex:none;margin-left:auto;color:#844629;min-height:44px}
+@media(prefers-reduced-motion:no-preference){.tipRead span,.tipCard{animation:tipEnter .25s ease-out}#tipLike[aria-pressed=true] svg{animation:tipEnter .3s ease-out}}
+@keyframes tipEnter{from{opacity:.4;transform:translateY(4px)}}
 .sectionHead{margin:25px 0 16px}
 .quantity{gap:8px;background:#fffcf6;border-radius:30px;z-index:1}.quantity .inc{color:white;background:#306247}.inc:hover{background:#df592d}.card .quantity{position:absolute;bottom:14px;right:12px;box-shadow:0 1px 7px #1d3e3321}
 .card .quantity:has(b){top:12px;bottom:auto;left:10px;right:auto}.info{padding-right:48px}
@@ -136,7 +152,7 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
   #ask{padding:11px 12px;margin-top:14px}#prompt{flex:1 0 100%;order:-1;font-size:15px;padding:3px;height:32px}
   .tools{flex-wrap:wrap;gap:6px}.tools .row{gap:1px;margin-left:auto}.tools .row button{width:32px;height:37px}.tools .row svg.i{width:20px;height:20px}.tools .secondary{min-height:39px;font-size:13px;padding:8px 11px}
   .askLine #assistant{font-size:13px;gap:4px}.suggestions{display:none}
-  #tip{margin-top:13px;padding:11px 12px;gap:9px;font-size:12px}#tip b{font-size:0}#tip b svg{font-size:16px}#tip button{flex:none;width:29px;height:29px}
+  #tip{margin-top:13px;gap:5px}#tip .tipRead{font-size:13px}
   .sectionHead{margin:21px 0 14px}.sectionHead h2{font-size:20px}#random{font-size:13px}.card .quantity{bottom:36px;right:6px}
   .card .quantity:has(b){top:9px;left:6px}.card .info{gap:9px}.card .info b{font-size:14px;max-width:calc(100% - 22px)}#basket{bottom:calc(76px + env(safe-area-inset-bottom));font-size:14px}#basket span{padding:10px 13px}
   #kitchenList{grid-template-columns:1fr}.scanTop{padding:10px 12px;gap:12px}.scanTop img{width:72px;height:72px}#energy b{font-size:23px}.nutriLine b{font-size:20px}

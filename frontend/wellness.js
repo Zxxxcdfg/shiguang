@@ -1,22 +1,4 @@
 'use strict';
-const nuggets=[
-  '蔬菜也想组个彩虹队。今天试着给餐盘多加一种颜色吧。',
-  '酱油里也住着盐。放了酱油，先尝一口，再决定要不要加盐。',
-  '油壶手一抖，照片可看不出来。5 克油就有约 45 千卡，记得补上这一笔。',
-  '鸡胸肉今天想休假？鸡蛋、鱼虾和豆腐也能轮班补蛋白质。',
-  '水果很会伪装，榨成果汁就悄悄丢掉了部分纤维。能嚼的时候不妨直接吃。',
-  '碳水不是反派。训练日留点米饭或土豆，让肌肉有燃料开工。',
-  '西兰花不是健身房门票。换成菠菜、青菜也能给餐盘添点绿。',
-  '白水是饮料界的实力派，补水这件事，不加糖也能做得很好。',
-  '生米和熟饭不是一个重量级。米饭吸了水，算热量时别选错选手。',
-  '坚果个子小，能量可不小。倒进小碟再吃，比直接抱袋子更容易掌握份量。',
-  '晚餐不是考试。偶尔多吃了一点，下一顿照常吃就好，不用罚自己跑圈。'
-];
-function dailyTip(){
-  const tip=different(nuggets,localStorage.getItem('sg-tip'));
-  localStorage.setItem('sg-tip',tip);
-  $('tip').innerHTML=`<b>${icon('leaf')} 饭桌冷知识</b><span aria-live="polite">${tip}</span>${btn('tip',icon('rotate'),'','aria-label="换条知识" title="换一条"')}`;
-}
 // 2024 Adult Compendium，活动代码、说明、标准 MET。
 const activities=[
   ['17170','散步 · 4 km/h',3],['17190','步行 · 4.5–5.5 km/h',3.8],['17200','快走 · 5.6–6.3 km/h',4.8],
@@ -134,6 +116,7 @@ function updateGoals(){
 function wellnessAction(a,b,id){
   switch(a){
     case 'tip':return dailyTip();
+    case 'tipInfo':return tipInfo();
     case 'profile':return profileForm();
     case 'workout':return workout();
     case 'forget':

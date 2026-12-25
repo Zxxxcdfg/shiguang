@@ -67,7 +67,13 @@ public final class Reminders extends BroadcastReceiver {
                 cfg.getInt("quietFrom"), cfg.getInt("quietTo"));
     }
 
+    private static void validateTone(String tone) throws JSONException {
+        if (!"全部".equals(tone) && !"温柔".equals(tone) && !"俏皮".equals(tone) && !"简短".equals(tone))
+            throw new JSONException("tone");
+    }
+
     static void validate(JSONObject cfg) throws JSONException {
+        validateTone(cfg.optString("tone","全部"));
         if (cfg.getJSONArray("slots").length() != TITLES.length) throw new JSONException("slots");
         for (int i = 0; i < TITLES.length; i++) plan(cfg, i);
     }
@@ -89,7 +95,9 @@ public final class Reminders extends BroadcastReceiver {
         refresh(c, false);
     }
 
-    static String phrase(Context c, int pool, boolean preview) throws IOException, JSONException {
+    static String phrase(Context c, int pool, boolean preview, String tone) throws IOException, JSONException {
+        validateTone(tone);
+        if (pool < 0 || pool > 4) throw new JSONException("pool");
         if (lines.isEmpty()) {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                     c.getAssets().open("reminders.txt"), "UTF-8"))) {
@@ -103,20 +111,20 @@ public final class Reminders extends BroadcastReceiver {
                 lines.add(group);
             }
         }
-        List<String> group = lines.get(pool);
-        if (pool == 4 && !preview) {
-            group = new ArrayList<>(lines.get(2));
-            group.addAll(lines.get(4));
-        }
+        boolean mixed = pool == 4 && !preview;
+        List<String> group = new ArrayList<>(lines.get(mixed ? 2 : pool));
+        if (mixed) group.addAll(lines.get(4));
         SharedPreferences p = prefs(c);
-        String key = (preview ? "sample" : "bag") + pool;
+        if (!"全部".equals(tone)) group.removeIf(s -> !s.startsWith(tone + "|"));
+        String key = (preview ? "sample" : "bag") + pool + tone;
         JSONArray queue = new JSONArray(p.getString(key, "[]"));
         if (queue.length() == 0 || queue.optInt(0, -1) >= group.size())
             queue = new JSONArray(ReminderPlan.refill(group.size(), p.getInt(key+"last",-1), RANDOM));
         int index = queue.getInt(0);
         queue.remove(0);
         p.edit().putInt(key+"last",index).putString(key, queue.toString()).apply();
-        return group.get(index);
+        String line = group.get(index);
+        return line.substring(line.indexOf('|') + 1);
     }
 
     private static PendingIntent broadcast(Context c, int id, String action, long time) {
@@ -176,8 +184,9 @@ public final class Reminders extends BroadcastReceiver {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"温馨提醒",NotificationManager.IMPORTANCE_DEFAULT));
         // Cycle through the entire afternoon pool before repeating a line.
-        int pool = id == 2 && config(c).optBoolean("coffee") ? 4 : id;
-        String line = phrase(c,pool,false);
+        JSONObject cfg = config(c);
+        int pool = id == 2 && cfg.optBoolean("coffee") ? 4 : id;
+        String line = phrase(c,pool,false,cfg.optString("tone","全部"));
         Intent open = new Intent(c, MainActivity.class).setAction("meal").putExtra("slot",id)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification.Builder b = new Notification.Builder(c,CHANNEL)

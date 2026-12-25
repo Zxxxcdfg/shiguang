@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
         switch (op) {
             case "state": return Reminders.state(this).toString();
             case "preview":
-                return Reminders.phrase(this,data.getInt("pool"),true);
+                return Reminders.phrase(this,data.getInt("pool"),true,data.optString("tone","全部"));
             case "save":
                 JSONObject config=data.getJSONObject("config");
                 Reminders.validate(config);

@@ -28,11 +28,15 @@ window.MealReminders=(()=>{
   }
   function settings(){
     const state=read(),cfg=state.config.slots?state.config:defaults();
+    const tones=['全部','温柔','俏皮','简短'];
+    cfg.tone=cfg.tone||tones[0];
     let selected=Math.max(0,cfg.slots.findIndex(s=>s.on));
     popup('温馨提醒',`<form id="rmForm">
       <section id="rmSample"><div class="between"><span id="rmName"></span>
         <button id="rmAnother" type="button">${icon('rotate')}换一句</button></div>
         <p id="rmLine" aria-live="polite"></p></section>
+      <div id="rmTone" role="group" aria-label="提醒语气">${tones.map(t=>
+        `<button type="button" aria-pressed="${cfg.tone===t}">${t}</button>`).join('')}</div>
       <div id="rmSlots">${cfg.slots.map((slot,i)=>`<section class="rmSlot" style="--tint:${colors[i]}">
         <div class="rmMain"><button type="button" class="rmRange" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${marks[i]}"/></svg>
@@ -60,7 +64,7 @@ window.MealReminders=(()=>{
       const pool=i===2&&coffee.checked?4:i;
       $('rmName').textContent=(pool===4?'咖啡':names[i])+' · 预览';
       const line=$('rmLine');
-      line.textContent=call('preview',{pool});
+      line.textContent=call('preview',{pool,tone:cfg.tone});
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         line.animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:235});
     }
@@ -98,6 +102,13 @@ window.MealReminders=(()=>{
     for(const b of days)b.onclick=()=>{
       b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');feedback();update();
     };
+    const options=[...$('rmTone').children];
+    options.forEach((b,i)=>b.onclick=()=>{
+      if(cfg.tone===tones[i])return;
+      cfg.tone=tones[i];
+      options.forEach(el=>el.setAttribute('aria-pressed',el===b));
+      feedback();showSample(selected);
+    });
     $('rmAnother').onclick=()=>showSample(selected);
     $('rmSystem').onclick=()=>call('settings');
     $('rmBlocked').hidden=state.allowed||!state.asked;

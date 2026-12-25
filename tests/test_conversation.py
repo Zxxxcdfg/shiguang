@@ -83,7 +83,17 @@ class ConversationTest(unittest.TestCase):
 
     def test_reminder_copy(self):
         groups = (Path(__file__).resolve().parents[1] / "android/reminders.txt").read_text(encoding="utf8").strip().split("\n\n")
-        self.assertEqual([len(g.splitlines()) for g in groups], [60,60,60,60,30])
-        lines = [line.strip() for g in groups for line in g.splitlines()]
-        self.assertEqual(len(set(lines)), 270)
+        self.assertEqual([len(g.splitlines()) for g in groups], [80,80,80,80,40])
+        lines = []
+        for group in groups:
+            tones = {"温柔": 0, "俏皮": 0, "简短": 0}
+            for line in group.splitlines():
+                tone, copy = line.split("|")
+                self.assertTrue(copy.strip())
+                tones[tone] += 1
+                if tone == "简短":
+                    self.assertLessEqual(len(copy), 10)
+                lines.append(copy)
+            self.assertGreaterEqual(min(tones.values()), 10)
+        self.assertEqual(len(set(lines)), 360)
         self.assertNotIn("咖啡", "".join(groups[:4]))

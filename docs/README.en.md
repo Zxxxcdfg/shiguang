@@ -15,7 +15,7 @@ Tap **下一餐** to choose a dish using available ingredients, recent meals and
 
 ## Choose a mode
 
-- **[Android 8.0+](ANDROID.md)** supports manual food logging, a local menu, and optional meal reminders offline. Build the test APK with Python and a JDK. No model or account is required for offline use.
+- **[Android 8.0+](ANDROID.md)** supports manual food logging, local menu sharing, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. No model or account is required for offline use.
 - **Connected mode** uses a computer over USB for shared orders and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its five endpoints require a bearer token. No public server is provided.
 

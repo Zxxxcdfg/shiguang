@@ -25,6 +25,7 @@ def check(browser):
         field = page.locator
         page.clock.set_fixed_time("2026-01-31T12:00:00")
         page.goto("https://appassets.androidplatform.net/")
+        check_tips(page)
         check_local_order(page)
         field(".dayLink").tap()
         expect(field("#askCoach")).to_have_count(0)
@@ -176,6 +177,33 @@ def check(browser):
         assert all(len(entries) == 2 for entries in records())
         check_trends(page)
         assert not errors, errors
+
+
+def check_tips(page):
+    field = page.locator
+    cycle = page.evaluate("""() => Array.from({length:tableTips.length+1},(_,i)=>{
+        if(i)dailyTip();
+        const button=document.querySelector('.tipNext');
+        const card=document.getElementById('tip');
+        if(button.getBoundingClientRect().right>card.getBoundingClientRect().right ||
+           card.scrollWidth>card.clientWidth)throw Error('知识卡片溢出');
+        return currentTip.text;
+    })""")
+    assert len(set(cycle[:-1])) == len(cycle)-1 and cycle[-1] != cycle[-2]
+    field(".tipRead").tap()
+    field(".tipTopics button").last.tap()
+    expect(field(".tipCard a")).to_contain_text("中国居民膳食指南")
+    line = field(".tipCard p").first.inner_text()
+    field("#tipLike").tap()
+    page.reload()
+    field(".tipRead").tap()
+    expect(field(".tipTopics button").last).to_have_attribute("aria-pressed", "true")
+    expect(field("#tipFavorites")).to_contain_text(line)
+    field("#tipHide").tap()
+    assert page.evaluate("tipPrefs.hidden.length===1 && !tipPrefs.hidden.includes(currentTip.id)")
+    field("#tipReset").tap()
+    expect(field("#tipReset")).to_have_count(0)
+    field(".modalhead button").tap()
 
 
 def check_local_order(page):

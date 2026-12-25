@@ -1,0 +1,84 @@
+# 把食光接到其他项目
+
+食光 0.3.1 提供三个 HTTP 接口。电脑程序、其他应用的后端、智能体的 HTTP 节点都能复用。一次请求只处理本次输入，不自动写入菜谱、点单或日记。
+
+## 先用 30 秒试算一次
+
+按 [README](README.md) 启动食光。打开 [本机首页](http://127.0.0.1:8000/)，点页脚「工作流 API → 运行示例」。也可以在另一个 PowerShell 直接运行以下命令，营养计算不需要安装模型。
+
+~~~powershell
+$body = '{"items":[{"food":1,"grams":200}],"percent":50}'
+$result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/meal -ContentType application/json -Body $body
+$result.nutrition
+~~~
+
+整盘 200 g 熟白米饭，吃一半。预期 `consumed_g` 为 100，能量 130 kcal，蛋白质 2.69 g、碳水 28.2 g、脂肪 0.28 g、膳食纤维 0.4 g、钠 1 mg。`guidance` 返回指南版本、原文与全天参考。`dish` 默认是 null。
+
+## 对接外部服务
+
+**8000 仅限本机家庭应用。禁止把该端口或模型端口 18089 对外转发。** 同机脚本可以直接调用 8000，浏览器仅允许本站发起写操作。对接其他应用请另开 8010 独立服务，它只注册以下三个业务接口，要求 Bearer 令牌，不挂载家庭数据库路由。
+
+在项目目录的另一个 PowerShell 窗口中运行以下命令。只计算营养时可以单独启动 8010。需要本机识图或做法时，先启动主程序以加载本机模型。
+
+~~~powershell
+$env:SHIGUANG_WORKFLOW_TOKEN = & .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+$headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
+$api = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','workflow:app','--host','127.0.0.1','--port','8010','--no-access-log' -WindowStyle Hidden -PassThru
+~~~
+
+等待约两秒，在同一窗口运行以下命令。用完后按下文关闭。
+
+~~~powershell
+$body = '{"items":[{"food":1,"grams":200}],"percent":50}'
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8010/api/v1/meal -Headers $headers -ContentType application/json -Body $body
+~~~
+
+[导出独立服务的 OpenAPI](http://127.0.0.1:8000/api/v1/openapi.json) 或读取 [8010 上的相同定义](http://127.0.0.1:8010/openapi.json)。描述文件可公开读取，不含令牌。导入工具后指定目标服务根地址，鉴权选 Bearer，令牌只放服务端环境变量或平台的密钥管理中。与模型平台和学校工作流的密钥分开使用。
+
+`127.0.0.1` 指调用程序所在的机器。学校云端平台无法直连个人电脑的回环地址。跨机器部署还需要受信任的 HTTPS 网关、访问控制、请求大小限制、并发和限流。本版没有发布公网地址。小程序或浏览器前端通过自己的后端转发，避免把令牌放进前端。不要在学校 HTTP 演示页输入令牌或上传私人照片。
+
+## 智能体如何串起三个节点
+
+| 节点 | 调用 | 用法 |
+| --- | --- | --- |
+| 1 查表 | GET `/api/v1/foods` | 返回编号 `food`、中文名 `name`、USDA 编号 `fdc_id`。已有食材编号可跳过 |
+| 2 看图 | POST `/api/v1/scan` | multipart 表单字段 `photo`，单张不超过 5 MB。可选 `model`，默认 local。返回 `needs_review`、`title` 和 `foods`，每项含识别名、估重、编号和候选编号 |
+| 用户核对 | 在调用端展示清单 | 按照片核对名称、生熟、整盘克数和配料。`food` 为 null 时让用户从 `choices` 或完整表中选择。避免同时统计整份炒饭及其中的配料 |
+| 3 计算与做法 | POST `/api/v1/meal` | 仅提取每行 `food` 和 `grams` 放入 `items`。默认计算六项营养，设 `recipe` 为 true 时额外请求文字模型生成 `dish` 草稿 |
+
+`items` 为 1–60 项，每项 0.1–10000 g。`percent` 为 1–100 的整数，默认 100。比例只用于摄入，做法按整盘组织。重复编号或炒饭与其他条目同列时会暂停，确认各项独立后才传 `separate: true`。`title`、`preference`、`model` 可选。模型默认本机，选云端时需在实际运行该服务的进程配置对应平台，见 [模型说明](MODELS.md)。两次请求独立选择模型，步骤 3 只发送核对后的文字，不再上传图片。
+
+以下 Python 示例在同一环境中运行，需要已启动的 8010 和本机模型。示例先展示内置照片的识别候选，再用固定的人工核对样例单独测试做法。接入真实产品时用用户核对后的条目替换样例。
+
+~~~python
+import os
+from pathlib import Path
+import httpx
+
+headers = {"Authorization": "Bearer " + os.environ["SHIGUANG_WORKFLOW_TOKEN"]}
+with httpx.Client(base_url="http://127.0.0.1:8010/api/v1/", headers=headers, timeout=150, trust_env=False) as client:
+    names = {r["food"]: r["name"] for r in client.get("foods").raise_for_status().json()}
+    photo = ("rice.webp", Path("rice.webp").read_bytes(), "image/webp")
+    scan = client.post("scan", files={"photo": photo}).raise_for_status().json()
+    for row in scan["foods"]:
+        print(row["name"], row["grams"], names.get(row["food"]), [names[i] for i in row["choices"]])
+    items = [{"food": 1, "grams": 200}, {"food": 34, "grams": 50}, {"food": 46, "grams": 30}]
+    result = client.post("meal", json={"items": items, "percent": 50, "recipe": True,
+                                       "title": "豌豆蛋炒饭"}).raise_for_status().json()
+    print(result["nutrition"], result["dish"]["steps"])
+~~~
+
+停止独立服务并清除本窗口临时配置。
+
+~~~powershell
+if (!$api.HasExited) { Stop-Process -InputObject $api }
+Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN
+Remove-Variable headers
+~~~
+
+## 出错时如何处理
+
+- 401 检查独立服务令牌。503 检查令牌是否已配置、模型是否启动、平台是否可用。
+- 409 返回核对页，处理重叠食材。413 缩小图片，415 换有效图片，422 检查单位、编号、字段类型或重新拍照。
+- 429、502、504 保留已核对清单，稍后只重试失败步骤。想先拿到营养时传 `recipe: false`，无需重复识图。
+- 食物克数和做法都需人工确认。[中国居民膳食指南（2022）](http://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html)用于一般膳食建议，无法推断照片里的油盐或生熟。六项营养取自食物表，按实际摄入重量估算。

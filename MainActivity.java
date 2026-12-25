@@ -30,6 +30,13 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(Color.rgb(251,250,246));
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.addView(web);
+        // Keep the launch icon visible until the connected or packaged page is ready.
+        android.widget.ImageView splash = new android.widget.ImageView(this);
+        splash.setBackgroundColor(Color.rgb(251,250,246));
+        splash.setImageResource(getApplicationInfo().icon);
+        splash.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        splash.setContentDescription("正在打开食光");
+        frame.addView(splash);
         frame.setBackgroundColor(Color.rgb(251,250,246));
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().getInsetsController().setSystemBarsAppearance(
@@ -54,8 +61,13 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient() {
+            private boolean loadingLocal;
             @Override public void onPageFinished(WebView view, String url) {
                 if (LOCAL.equals(url)) openReminder();
+                if (LOCAL.equals(url) || (PC.equals(url) && !loadingLocal)) {
+                    if (splash.getParent() != null)
+                        splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
@@ -85,6 +97,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame() && request.getUrl().toString().equals(PC)) {
+                    loadingLocal = true;
                     view.loadUrl(LOCAL);
                 }
             }

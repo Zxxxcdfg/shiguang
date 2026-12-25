@@ -34,7 +34,7 @@ python -m venv .venv
 
 Open [the local app](http://127.0.0.1:8000/). The sample under **工作流 API** estimates **130 kcal** for half of a 200 g serving of cooked white rice. Press `Ctrl+C` to stop the service.
 
-For optional local AI, stop the server, run `.\.venv\Scripts\python.exe tools/install_models.py` and restart. This downloads about 3.5 GB. To use a cloud provider instead, start with `.\.venv\Scripts\python.exe -m backend.run_cloud`, enter credentials locally, and select the model in the app. Check pricing and privacy terms first.
+For optional local AI, stop the server and run `.\.venv\Scripts\python.exe tools/install_models.py --voice` for Mandarin speech (43.9 MB). Use `--vision` for local vision (3446.9 MB) or `--all` for both. Restart after installation. No argument lists options. `--check` verifies cached downloads only. To use a cloud provider instead, start with `.\.venv\Scripts\python.exe -m backend.run_cloud`, enter credentials locally, and select the model in the app. Check pricing and privacy terms first.
 
 Keep ports 8000 and 18089 private. For remote integration, follow the [deployment guide](DEPLOY.md). To run the tests, use `.\.venv\Scripts\python.exe -m unittest -v`.
 

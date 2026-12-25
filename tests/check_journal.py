@@ -25,6 +25,7 @@ def check(browser):
         field = page.locator
         page.clock.set_fixed_time("2026-01-31T12:00:00")
         page.goto("https://appassets.androidplatform.net/")
+        check_local_order(page)
         field(".dayLink").tap()
         expect(field("#askCoach")).to_have_count(0)
         field("#pantry").fill("西红柿，米饭")
@@ -175,6 +176,36 @@ def check(browser):
         assert all(len(entries) == 2 for entries in records())
         check_trends(page)
         assert not errors, errors
+
+
+def check_local_order(page):
+    field = page.locator
+    field('[data-action="addHero"]').tap()
+    field("#basket").tap()
+    expect(field("#place")).to_have_text("保存菜单")
+    field("#guest").fill("小禾")
+    field("#requestNote").fill("少放辣")
+    field("#place").tap()
+    expect(field("#syncNote")).to_contain_text("仅保存在本机")
+    expect(field(".ticket")).to_contain_text("待制作")
+    field('[data-action="shareTicket"]').tap()
+    expect(field("#shareText")).to_have_value("食光 · 小禾 的菜单\n" + page.evaluate("menu[featured].name") + " × 1 份\n备注：少放辣")
+    field("#shareText").fill("只分享这句话")
+    sent = []
+
+    def choose(dialog):
+        sent.append((dialog.message, dialog.default_value))
+        dialog.accept("opened")
+
+    page.evaluate("window.shiGuangAndroid=true")
+    page.once("dialog", choose)
+    field("#shareNow").tap()
+    assert sent == [("shiguang:share", "只分享这句话")]
+    assert page.evaluate("readLocal('tickets',[])[0].status") == 0
+    field(".modalhead button").tap()
+    field('[data-action="cancelOrder"]').tap()
+    expect(field('[data-action="shareTicket"]')).to_have_count(0)
+    field('#nav [data-page="home"]').tap()
 
 
 def check_trends(page):

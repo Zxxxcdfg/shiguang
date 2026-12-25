@@ -1,4 +1,5 @@
 """Windows x64 本机模型安装。下载完成后逐项核对 SHA-256。"""
+import argparse
 import hashlib
 import os
 import zipfile
@@ -69,13 +70,53 @@ def download(client, name, url, size, checksum):
     return path
 
 
-if __name__ == "__main__":
+def selected_files(mode):
+    if mode == "voice":
+        return FILES[:1]
+    if mode == "vision":
+        return FILES[1:]
+    return FILES
+
+
+def install(mode, check=False):
+    items = selected_files(mode)
+    print(f"所选组件共 {sum(row[2] for row in items) / 1e6:.1f} MB，已校验的本机文件会复用。")
+    if check:
+        pending = 0
+        for name, _, size, checksum in items:
+            path = (DEST if name.endswith(".zip") else DEST / "qwen35") / name
+            cached = path.is_file() and path.stat().st_size == size and digest(path) == checksum
+            print("缓存有效" if cached else "需要下载", name)
+            if not cached:
+                pending += size
+        print(f"待下载最多 {pending / 1e6:.1f} MB。仅检查缓存，未下载或解压。")
+        return
+
     DEST.mkdir(exist_ok=True)
     with httpx.Client(timeout=120, follow_redirects=True) as client:
-        for item in FILES:
+        for item in items:
             print("检查或下载", item[0], flush=True)
             path = download(client, *item)
             if path.suffix == ".zip":
                 with zipfile.ZipFile(path) as archive:
                     archive.extractall(DEST / "llama" if path.name == "llama.zip" else DEST)
-    print("安装完成。请运行 python -m backend.start。")
+    print("安装完成，请重新启动食光。")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="按需安装食光本机模型。省略组件时只显示选项，不下载。")
+    options = parser.add_mutually_exclusive_group()
+    for mode, label in (("voice", "中文语音"), ("vision", "文字与识图"), ("all", "完整离线模型")):
+        size = sum(row[2] for row in selected_files(mode)) / 1e6
+        options.add_argument("--" + mode, dest="mode", action="store_const", const=mode,
+                             help=f"{label}，约 {size:.1f} MB")
+    parser.add_argument("--check", action="store_true", help="仅核对所选组件的缓存和下载量，默认检查全部")
+    args = parser.parse_args()
+    if not args.mode and not args.check:
+        parser.print_help()
+        return
+    install(args.mode or "all", args.check)
+
+
+if __name__ == "__main__":
+    main()

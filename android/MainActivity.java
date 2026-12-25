@@ -113,6 +113,19 @@ public final class MainActivity extends Activity {
                     result.confirm(requestBackup(data));
                     return true;
                 }
+                if ("shiguang:share".equals(name) && LOCAL.equals(url) && LOCAL.equals(view.getUrl())) {
+                    if (data==null || data.trim().isEmpty() || data.length()>5000) {
+                        result.cancel();
+                        return true;
+                    }
+                    Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT,data);
+                    try {
+                        startActivity(Intent.createChooser(send,"分享菜单"));
+                        result.confirm("opened");
+                    } catch (ActivityNotFoundException e) { result.confirm("error"); }
+                    return true;
+                }
                 if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl()) || !"shiguang:reminder".equals(name)) {
                     result.cancel();
                     return true;

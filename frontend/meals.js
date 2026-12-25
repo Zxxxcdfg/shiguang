@@ -10,7 +10,7 @@ function remember(key,value){
   try{localStorage.setItem(localKey(key),JSON.stringify(value))}
   catch{throw Error('本机空间不足，请缩小封面或清理存储后重试。')}
 }
-const transitions=['等接单','正在做','开饭啦','已完成'];
+const transitions=[standalone?'待制作':'等接单','正在做','开饭啦','已完成'];
 const nextLabel=['我来做','做好了','吃完了'];
 function offlineApi(path,options){
   const data=typeof options.body==='string'?JSON.parse(options.body):null;
@@ -438,9 +438,9 @@ function syncCart(){
 }
 function checkout(){
   if(!cartLines().length)return toast('先选一道想吃的菜吧。');
-  popup('给厨房捎个话',`<div id="review"></div><label>谁想吃？<input id="guest" value="${esc(readLocal('guest','我'))}" maxlength="24" placeholder="家里人怎么叫你？"></label>
+  popup(standalone?'确认本机菜单':'给厨房捎个话',`<div id="review"></div>${standalone?'<p class="hint">仅保存在这台手机，保存后可分享给家人。</p>':''}<label>谁想吃？<input id="guest" value="${esc(readLocal('guest','我'))}" maxlength="24" placeholder="家里人怎么叫你？"></label>
     <label>口味备注<textarea id="requestNote" maxlength="160" rows="2" placeholder="比如少放辣，给妈妈留一份"></textarea></label>
-    <div class="actions">${btn('close','再选几道','soft')}${btn('submitOrder','送到厨房 '+icon('arrow'),'primary','id="place"')}</div>`);
+    <div class="actions">${btn('close','再选几道','soft')}${btn('submitOrder',(standalone?'保存菜单 ':'送到厨房 ')+icon('arrow'),'primary','id="place"')}</div>`);
   renderReview();
 }
 function renderReview(){
@@ -463,8 +463,24 @@ async function sendTicket(){
     await postJson('tickets',payload);
     remember('guest',guest);cart={};cartId=null;remember('cart',cart);
     closeModal();orderTab='厨房';navigate('orders');
-    toast(guest==='我'?'厨房收到啦，等会儿见！':guest+'，厨房收到你的菜单啦！');
+    toast(standalone?'菜单已保存在本机，尚未发送。':guest==='我'?'厨房收到啦，等会儿见！':guest+'，厨房收到你的菜单啦！');
   }finally{b.disabled=false}
+}
+function shareTicket(id){
+  const ticket=tickets.find(row=>row.id===id);
+  if(!standalone||!ticket||ticket.status===-1)return;
+  const lines=['食光 · '+ticket.guest+' 的菜单',...ticket.items.map(i=>i.name+' × '+i.count+' 份')];
+  if(ticket.note)lines.push('备注：'+ticket.note);
+  popup('分享菜单',`<label>发送内容<textarea id="shareText" rows="6" maxlength="5000">${esc(lines.join('\n'))}</textarea></label>
+    <small>确认称呼和备注后再分享。菜单状态只在本机更新。</small>
+    <button id="shareNow" class="primary">选择分享方式</button><p role="status" id="shareStatus" class="sub"></p>`);
+  $('shareNow').onclick=()=>{
+    const field=$('shareText'),text=field.value.trim();
+    if(!text)return toast('请填写要分享的内容');
+    if(text.length>5000)return toast('菜单太长，请精简后再分享');
+    const opened=window.shiGuangAndroid&&prompt('shiguang:share',text)==='opened';
+    if(!opened){field.select();$('shareStatus').textContent='无法打开系统分享，请长按选中的文字复制。'}
+  };
 }
 function postJson(path,obj,method='POST'){
   return api(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
@@ -486,15 +502,16 @@ function showOrders(){
 function paintTickets(){
   if(!$('kitchenList'))return;
   const available=tickets.filter(t=>t.status>=0&&t.status<3);
-  $('syncNote').textContent=(standalone?'本机独立菜单 · ':'')+(available.length?'厨房有 '+available.length+' 份菜单待处理':'点喜欢的菜，口味也可以特别交代。');
+  $('syncNote').textContent=standalone?'仅保存在本机，分享后进度不会同步。':(available.length?'厨房有 '+available.length+' 份菜单待处理':'点喜欢的菜，口味也可以特别交代。');
   if(orderTab!=='厨房')return;
   $('kitchenList').innerHTML=tickets.map(t=>{
     const done=t.status===-1||t.status===3;
-    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)} 的菜单</h3><b>${transitions[t.status]||'已撤回'}</b></div>
+    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)} 的菜单</h3><b>${transitions[t.status]||(standalone?'已取消':'已撤回')}</b></div>
       <small>${esc(t.created.replace('T',' ').slice(0,16))}</small>
       <div>${t.items.map(i=>`<div class="between line">${dishes()[i.dish]?`<button data-open="${i.dish}">${esc(i.name)} ${icon('arrow')}</button>`:esc(i.name)}<b>${i.count} 份</b></div>`).join('')}</div>
       ${t.note?`<p class="warm">${esc(t.note)}</p>`:''}
-      ${done?'':`<div class="row">${t.status===0?btn('cancelOrder','撤回','ghost',`data-id="${t.id}"`):''}
+      ${standalone&&t.status>=0?btn('shareTicket','分享菜单','soft',`data-id="${esc(t.id)}"`):''}
+      ${done?'':`<div class="row">${t.status===0?btn('cancelOrder',standalone?'取消':'撤回','ghost',`data-id="${t.id}"`):''}
       ${btn('advance',nextLabel[t.status],'primary wide',`data-id="${t.id}"`)}</div>`}</article>`
   }).join('')||'<div class="panel empty">还没人点菜，来当第一个吧。<br>'+btn('switchTab','点菜','soft')+'</div>';
 }
@@ -557,6 +574,7 @@ async function mealAction(a,b,id){
     case 'addCurrent':adjust(current.id,1);closeModal();return toast('已加一份，和家人一起吃吧。');
     case 'addDish':case 'subtract':return adjust(id,a==='addDish'?1:-1);
     case 'checkout':return checkout();
+    case 'shareTicket':return shareTicket(id);
     case 'submitOrder':return sendTicket();
     case 'reload':await loadTickets();return toast('厨房进度已更新');
     case 'advance':case 'cancelOrder':{
@@ -566,7 +584,7 @@ async function mealAction(a,b,id){
       const after=a==='advance'?t.status+1:-1;
       try{
         await postJson('tickets/'+id,{before:t.status,after},'PATCH');
-        toast(after===-1?'已撤回菜单。':['','开火啦，先洗手准备食材。','开饭啦！','谢谢掌勺的人，今天辛苦了。'][after]);
+        toast(after===-1?(standalone?'本机菜单已取消。':'已撤回菜单。'):['','开火啦，先洗手准备食材。','开饭啦！','谢谢掌勺的人，今天辛苦了。'][after]);
       }finally{b.disabled=false;await loadTickets()}
       return;
     }

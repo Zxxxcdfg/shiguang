@@ -200,10 +200,10 @@ function fitness(d){
     <div class="panel stack"><div id="calc"></div>${btn('use',icon('star')+'带着清单选菜','primary')}<p class="sub">数据仅供日常参考，无法代替医学建议。</p></div></div>`;
   diary();updateGoals();bindRows(d);$('goal').oninput=calculate;$('other').oninput=calculate;
 }
-function edit(d={},advice='',photo=null,previews=[]){
+function edit(d={},advice='',photo=null,previews=[],back=null){
   const cats=['家常菜','轻食','主食','早餐','汤羹','甜点'];
-  popup(advice?'小食的菜谱草稿':d.id?'编辑菜谱':'录入菜谱',`<form id="editor" class="stack">
-    ${advice?`<div class="summary">${photo&&previewURL?`<img src="${previewURL}" alt="原图">`:plate(d)}<div><h3>${esc(d.name)}</h3><small>${d.minutes} 分钟 · ${d.servings} 人份 · ${d.steps.length} 步</small><p>${esc(d.note)}</p></div></div>
+  popup(advice?'小食的菜谱草稿':d.id?'编辑菜谱':'录入菜谱',`<form id="editor" class="stack">${back?flowSteps(2):''}
+    ${advice?`<div class="summary">${photo&&(back?scanPreview:previewURL)?`<img src="${back?scanPreview:previewURL}" alt="原图">`:plate(d)}<div><h3>${esc(d.name)}</h3><small>${d.minutes} 分钟 · ${d.servings} 人份 · ${d.steps.length} 步</small><p>${esc(d.note)}</p></div></div>
     ${previews.length?`<div class="film">${previews.map((v,j)=>`<img src="data:image/jpeg;base64,${v}" alt="采样画面 ${j+1}">`).join('')}</div>`:'' }
     <div class="warm">${esc(advice)}<br>请核对食材、过敏原、用量与火候。模型可能看错或漏掉细节。</div>`:''}
     <label>菜名<input id="dishName" required maxlength="60" placeholder="给这道菜起个名字" value="${esc(d.name)}"></label>
@@ -216,9 +216,10 @@ function edit(d={},advice='',photo=null,previews=[]){
     <label>烹饪步骤 · 每行一步<textarea id="steps" rows="6" required placeholder="番茄切小块，鸡蛋打散。&#10;锅内热油，倒入蛋液…">${esc(d.steps?.join('\n'))}</textarea></label>
     <label>视频来源（可粘贴抖音分享文案）<input id="source" maxlength="2000" placeholder="收藏链接，供以后跳转查看" value="${esc(d.link)}"></label>
     <label>给家人的一句话<textarea rows="2" id="note" maxlength="300" placeholder="今天的最后一口，留给最喜欢的人。">${esc(d.note)}</textarea></label>
-    <div class="actions">${advice?btn('retry','换个做法','soft'):''}<button class="primary" id="save">${menu[d.id]?'另存为我的菜谱':'保存菜谱'}</button></div>
+    <div class="actions">${back?btn('backToMeal','返回核对','soft'):advice?btn('retry','换个做法','soft'):''}<button class="primary" id="save">${menu[d.id]?'另存为我的菜谱':'保存菜谱'}</button></div>
   </form>`);
   bindRows(d.ingredients?d:{ingredients:[{}]});
+  if(back)modal.querySelector('[data-action="backToMeal"]').onclick=back;
   $('editor').onsubmit=async e=>{
     e.preventDefault();
     const ingredients=entries(),steps=$('steps').value.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -236,7 +237,7 @@ function edit(d={},advice='',photo=null,previews=[]){
         const f=new FileReader();f.onload=()=>resolve(f.result.split(',')[1]);f.onerror=()=>reject(Error('无法读取封面'));f.readAsDataURL(pic)
       });
       await change(b=>{b.dishes={ [id]:dish,...Object.fromEntries(Object.entries(b.dishes).filter(([k])=>k!==id))};b.checked=[]});
-      if(advice){attach(null);draft=null;$('progress').textContent=''}
+      if(advice&&!back){attach(null);draft=null;$('progress').textContent=''}
       refresh();detail(find(id));toast('已存进我的菜谱');
     }catch(err){report(err)}finally{save.disabled=false}
   }
@@ -346,6 +347,16 @@ function showDraft(){
   const {dish,advice,photo,previews}=draft;
   edit(dish,advice,photo,previews);
 }
+function checkDraft(dish,advice){
+  for(const i of dish.ingredients){
+    if(/^鸡蛋/.test(i.name)&&i.grams&&i.grams<10){i.grams=null;advice+=' 鸡蛋请按去壳重量填写。'}
+    if(/^(食用|细|海|食)?盐$/.test(i.name)&&i.grams>dish.servings){
+      i.grams=null;advice+=' 模型建议的盐量偏高，已留空，请自行确认。';
+    }
+  }
+  if(dish.steps.slice(0,-1).some(s=>/即可食用|完成装盘|即可享用|即可上桌/.test(s)))advice+=' 装盘后仍有步骤，请特别检查顺序。';
+  return advice;
+}
 async function suggest(extra=''){
   if(pending)return;
   stopListening();
@@ -364,13 +375,7 @@ async function suggest(extra=''){
   try{
     const {dish,seen,frames,transcript,previews}=await api('suggest',{method:'POST',body:data});
     let advice=(video?`分析了 ${frames} 帧。旁白：${transcript||'未识别到，以下仅按画面推测'}。`:'')+(seen||'根据你的要求整理，可修改后保存。');
-    for(const i of dish.ingredients){
-      if(/^鸡蛋/.test(i.name)&&i.grams&&i.grams<10){i.grams=null;advice+=' 鸡蛋请按去壳重量填写。'}
-      if(/^(食用|细|海|食)?盐$/.test(i.name)&&i.grams>dish.servings){
-        i.grams=null;advice+=' 模型建议的盐量偏高，已留空，请自行确认。';
-      }
-    }
-    if(dish.steps.slice(0,-1).some(s=>/即可食用|完成装盘|即可享用|即可上桌/.test(s)))advice+=' 装盘后仍有步骤，请特别检查顺序。';
+    advice=checkDraft(dish,advice);
     draft={dish,advice,previews,photo:video?null:file};
     $('progress').innerHTML=btn('draft','已生成「'+esc(dish.name)+'」，查看草稿 →');
     if(view==='home'&&!modal.open&&!document.hidden)showDraft();else toast('菜谱已生成，回首页查看。');

@@ -9,11 +9,10 @@ A family meal planner for desktop browsers and Android. Review photo estimates, 
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe install_models.py
 .\.venv\Scripts\python.exe start.py
 ~~~
 
-Open [the local app](http://127.0.0.1:8000). The installer verifies local Qwen3.5-4B, llama.cpp and Vosk downloads. Use run_cloud.py in place of start.py for optional provider credentials. Cloud requests require explicit selection on each page load. Check account pricing first.
+Open [the local app](http://127.0.0.1:8000). For optional local AI, stop the app, run `.\.venv\Scripts\python.exe install_models.py` and restart. The installer verifies local Qwen3.5-4B, llama.cpp and Vosk downloads. Use run_cloud.py in place of start.py for optional provider credentials. Cloud requests require explicit selection on each page load. Check account pricing first.
 
 For HarmonyOS 7, start the desktop service, connect one USB debugging device and run `.\.venv\Scripts\python.exe harmony.py` with HDC on PATH. The phone browser uses the desktop backend via USB. The home page and food image analysis were verified on a physical phone. Use --disconnect when finished.
 

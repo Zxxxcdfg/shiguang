@@ -67,6 +67,70 @@ def check(browser):
     field('#diary [data-action="unlog"]').first.tap()
     field("#nav [data-page=home]").tap()
     expect(field("#dayCard")).to_contain_text("133 kcal")
+    # 固定识别结果，独立检查食材匹配和重复计入提示。
+    scanned = {"title": "炒饭", "foods": [{"name": "熟白米饭", "grams": 200},
+               {"name": "鸡肉丁", "grams": 40}, {"name": "青豆", "grams": 30},
+               {"name": "鸡蛋", "grams": 50}, {"name": "葱花", "grams": 5}]}
+    for item, food in zip(scanned["foods"], [1,112,None,34,113]):
+        item.update(food=food, choices=[] if food is not None else [46,45])
+    page.route("**/api/v1/scan", lambda route: route.fulfill(json=scanned))
+    field('[data-action="quickSample"]').tap()
+    expect(field("#scanRows select")).to_have_count(5)
+    assert field("#scanRows select").evaluate_all("els=>els.map(e=>e.value)") == ["1","112","","34","113"]
+    expect(field("#log")).to_be_disabled()
+    expect(field("#makeRecipe")).to_be_disabled()
+    field('[data-action="reviewFood"]').tap()
+    field(".foodChoices button").filter(has_text="豌豆").tap()
+    expect(field("#energy")).to_contain_text("437 kcal")
+    expect(field(".science").first).to_contain_text("中国居民膳食指南（2022）")
+    requests = []
+
+    def recipe(route):
+        requests.append(route.request.post_data_json)
+        if len(requests) == 1:
+            route.fulfill(status=503, json={"detail": "稍后重试"})
+            return
+        route.fulfill(json={"nutrition": {"kcal": 231.5}, "dish": {
+            "name": "家常炒饭", "servings": 2, "category": "主食", "minutes": 12, "note": "开饭了",
+            "ingredients": [{"name": "米饭", "grams": 220}], "steps": ["炒匀", "盛出"]}})
+
+    page.route("**/api/v1/meal", recipe)
+    field("#scanRows input").first.fill("220")
+    field('[data-frac="0.5"]').tap()
+    field("#makeRecipe").tap()
+    expect(field("#makeRecipe")).to_have_text("重试生成")
+    expect(field("#scanRows input").first).to_have_value("220")
+    field("#makeRecipe").tap()
+    expect(field("#editor")).to_contain_text("232 kcal")
+    assert requests[0] == requests[1]
+    assert requests[0]["items"][0] == {"food": 1, "grams": 220}
+    assert requests[0]["items"][2] == {"food": 46, "grams": 30}
+    assert requests[0]["percent"] == 50 and requests[0]["recipe"] and "photo" not in requests[0]
+    field('[data-action="backToMeal"]').tap()
+    expect(field("#portion")).to_have_value("50")
+    expect(field("#scanRows input").first).to_have_value("220")
+    expect(field("#log")).to_be_enabled()
+    field(".modalhead button").tap()
+    scanned["foods"] = [{"name": "炒饭", "grams": 350, "food": 99}, {"name": "胡萝卜丁", "grams": 30, "food": 62}]
+    field('[data-action="quickSample"]').tap()
+    expect(field("#overlap")).to_be_visible()
+    expect(field("#log")).to_be_disabled()
+    field("#separate").check()
+    expect(field("#log")).to_be_enabled()
+    field("#scanRows input").last.fill("35")
+    expect(field("#log")).to_be_disabled()
+    field('[data-action="scanRemove"]').last.tap()
+    expect(field("#overlap")).to_be_hidden()
+    expect(field("#energy")).to_contain_text("609 kcal")
+    field(".modalhead button").tap()
+    assert page.evaluate("foods.length") == 148
+    field('[data-action="workflowApi"]').tap()
+    for width in (320, 366, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert field("#modal").evaluate("m=>m.scrollWidth<=m.clientWidth"), width
+    field("#apiBody").fill("invalid")
+    field('[data-action="runApi"]').tap()
+    expect(field("#apiStatus")).to_contain_text("JSON")
     assert not errors, errors
     context.close()
 
@@ -75,4 +139,4 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         with playwright.chromium.launch(channel="chrome") as browser:
             check(browser)
-    print("移动端导航、份量、摄入合计、持久化和撤销检查通过")
+    print("移动端导航、记餐、工作流核对、重试和 API 面板检查通过")

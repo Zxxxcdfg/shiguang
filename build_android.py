@@ -24,7 +24,7 @@ PACKAGES = [
 ]
 ASSETS = """index.html styles.css meals.css app.js meals.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
-fruit.webp veggie.webp""".split()
+fruit.webp veggie.webp remind.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
  android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
  <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
@@ -65,9 +65,18 @@ def build(tmp):
     logo = Path("res/drawable/logo.xml")
     logo.parent.mkdir(parents=True)
     logo.write_text(ICON, encoding="utf8")
+    Path("res/drawable/notification.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+ android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+ <path android:fillColor="#ffffffff" android:pathData="M2,10H22Q21,18 14,19V21H10V19Q3,18 2,10M7,8Q4,6 7,2Q6,4 9,6L9,8ZM13,8Q10,6 13,2Q12,4 15,6L15,8ZM18,8Q15,6 18,2Q17,4 20,6L20,8Z"/>
+</vector>""", encoding="utf8")
     Path("assets").mkdir()
     for name in ASSETS:
         shutil.copyfile(ROOT / name, Path("assets") / name)
+    # Only the packaged Android screen loads the native reminder controls.
+    entry = Path("assets/index.html")
+    html = entry.read_text(encoding="utf8").replace('<script defer src="/app.js">',
+        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/app.js">')
+    entry.write_bytes(html.encode("utf8"))
     aapt = BUILD / "aapt2.exe"
     run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
     shutil.copyfile(ROOT / "AndroidManifest.xml", "AndroidManifest.xml")
@@ -75,7 +84,7 @@ def build(tmp):
         "-A", "assets", "resources.zip")
     Path("classes").mkdir()
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", PLATFORM,
-        "-d", "classes", ROOT / "MainActivity.java")
+        "-d", "classes", ROOT / "MainActivity.java", ROOT / "ReminderPlan.java", ROOT / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *Path("classes").rglob("*.class"))
     with zipfile.ZipFile("app.apk","a") as apk:

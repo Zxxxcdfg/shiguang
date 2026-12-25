@@ -139,7 +139,8 @@ class MealFlow(unittest.TestCase):
             self.assertEqual(foods[1]["fdc_id"], 168878)
             self.assertEqual(client.get("/api/book").status_code, 404)
             schema = self.api.get("/api/v1/openapi.json").json()
-            self.assertEqual(set(schema["paths"]), {"/api/v1/foods", "/api/v1/scan", "/api/v1/meal"})
+            self.assertEqual(set(schema["paths"]), {"/api/v1/foods", "/api/v1/scan", "/api/v1/meal",
+                                                   "/api/v1/chat", "/api/v1/chat/{conversation_id}"})
             self.assertNotIn("unit-only", str(schema))
             for path, op in schema["paths"].items():
                 self.assertIn("security", next(iter(op.values())))

@@ -93,7 +93,7 @@ function setupMeals(){
     $('daily').textContent='手机独立模式 · 先点菜，也能手动查营养。';
     $('scan').innerHTML=icon('fit')+'查营养';
     document.querySelector('.askLine').hidden=true;
-    document.querySelector('footer button').hidden=true;
+    document.querySelectorAll('footer button').forEach(b=>b.hidden=true);
   }
   setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
 }
@@ -109,7 +109,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pagehide',stopScan);
 function scanStart(){
   if(standalone)return manualScan();
-  popup('看看这一餐',`<div id="lens" class="lens">
+  popup('看看这一餐',`${flowSteps(0)}<div id="lens" class="lens">
       ${icon('scan')}<strong>让整只餐盘入镜</strong><span>从上方拍，尽量避开阴影和反光</span>
       ${btn('camera',icon('camera')+'打开相机','primary')}</div>
     <div class="grid2">${btn('album','从相册选择','secondary')}${btn('manualScan','手动加食物','soft')}</div>
@@ -147,7 +147,7 @@ async function shutter(){
 let scanPreview='',scanPhoto,scanTitle;
 async function scanFile(f){
   if(scanPreview)URL.revokeObjectURL(scanPreview);
-  popup('正在看这一餐',`<div class="scanner" id="detect"><img alt="待分析的照片"></div>
+  popup('正在看这一餐',`${flowSteps(0)}<div class="scanner" id="detect"><img alt="待分析的照片"></div>
     <div role="status" id="scanStatus">正在准备照片…</div>${btn('close','取消','ghost')}`);
   const job=scanJob=new AbortController();
   try{
@@ -157,11 +157,10 @@ async function scanFile(f){
     $('detect').firstChild.src=scanPreview;
     $('scanStatus').textContent='小食正在认食物、估份量…';
     const data=new FormData();data.append('photo',photo);data.append('model',routes.vision);
-    const result=await api('scan',{method:'POST',body:data,signal:job.signal});
+    const result=await api('v1/scan',{method:'POST',body:data,signal:job.signal});
     if(job.signal.aborted)return;
     scanJob=null;
-    const items=result.foods.map(i=>({...i,food:photoMatch(i.name)}));
-    scanResult(result.title,items);
+    scanResult(result.title,result.foods);
   }catch(e){
     if(job.signal.aborted)return;
     scanJob=null;
@@ -169,13 +168,22 @@ async function scanFile(f){
       <div class="grid2">${btn('scan','重新拍照','primary')}${btn('manualScan','手动加食物','soft')}</div>`);
   }
 }
-function photoMatch(name){
-  const n=name.replace(/[丝片块条丁粒]$/,'');
-  const alias={'米饭':1,'白饭':1,'大米饭':1,'鸡胸肉':0,'鸡胸':0,'烤鸡胸肉':0,'煎鸡胸肉':0,'三文鱼':7,'烤三文鱼':7,'煎三文鱼':7,
-    '西兰花':61,'烤西兰花':61,'胡萝卜':13,'烤胡萝卜':62,'青豆':46,'煮鸡蛋':32,'荷包蛋':33,'煎鸡蛋':33,'吐司':69,'吐司面包':69,
-    '全麦吐司':68,'青椒':58,'烤青椒':58,'红薯':64,'烤南瓜':63,'南瓜':63,'鹰嘴豆':16,'小番茄':4,'圣女果':4,'樱桃番茄':4,
-    '炒饭':99,'蛋炒饭':99,'面包':69,'意面':70,'青酱':111,'意大利面':70,'虾':41,'虾仁':41,'水煮虾':41,'牛排':89,'烤牛排':89,'豆腐':48,'玉米':47,'甜椒':14,'土豆':10,'土豆泥':null};
-  return Object.hasOwn(alias,n)?alias[n]:matchFood(n);
+function flowSteps(active){
+  return `<div class="flowSteps" aria-label="菜谱制作进度">${['看照片','核对份量','菜谱草稿'].map((s,i)=>
+    `<span ${i===active?'aria-current="step"':''} class="${i<active?'done':''}"><b>${i<active?'✓':i+1}</b>${s}</span>`).join('')}</div>`;
+}
+function showFoodChoices(row,choices){
+  const list=row.querySelector('.foodChoices');
+  for(const id of choices){
+    const b=document.createElement('button');
+    b.type='button';b.className='soft';b.textContent=foods[id][0];
+    b.onclick=()=>{
+      const select=row.querySelector('select');
+      select.value=String(id);
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    list.append(b);
+  }
 }
 function manualScan(){
   if(scanPreview)URL.revokeObjectURL(scanPreview);
@@ -183,30 +191,40 @@ function manualScan(){
 }
 function scanResult(title,ingredients){
   scanTitle=title;
-  popup(title,`<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
+  popup(title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
      <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div></div>
      <div class="portionBox">
        <div class="between"><label for="portion">实际吃了多少？</label><output id="portionText" for="portion">100%</output></div>
        <input type="range" min="1" max="100" step="1" value="100" id="portion">
        <div class="fraction">${[.25,.5,.75,1].map((x,i)=>btn('fraction',['¼ 份','半份','¾ 份','全部'][i],'',`data-frac="${x}"`)).join('')}</div>
      </div>
+     <div class="warm" id="overlap" hidden><p id="overlapText"></p>
+       <label class="check"><input id="separate" type="checkbox">已核对，各项份量没有重复</label></div>
      <div id="scanFacts"></div><div id="mealHint" class="mealHint"></div>
+     <details class="science"><summary>不确定油盐和蔬果怎么搭配？</summary>
+       <p>一般成年人全天参考：新鲜蔬菜至少 300 g，深色蔬菜约占一半，鲜果 200–350 g。食盐不超过 5 g，烹调油 25–30 g。酱油等调味品中的盐也要计入。</p>
+       <p>照片看不清的配料，请按实际用量、包装标签或称重补录。不要把全天建议量填进这一餐。</p>
+       <a href="http://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html" target="_blank" rel="noreferrer">《中国居民膳食指南（2022）》平衡膳食八准则 ↗</a></details>
+     ${scanPhoto?`<p class="sub" id="recipeNote">做法按整盘生成。${routes.text==='local'?'由本机整理。':'核对清单、菜名和口味将发往 '+esc(routes.text)+'。'}不会再次上传照片。</p>`:''}
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
      <p class="sub">修改整盘克数或更换食物条目。看不见的油、盐和酱料需要另加。</p>
      <div id="scanRows"></div>
-     <div class="actions">${scanPhoto?btn('scanRecipe','这道怎么做','soft'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
+     <div class="actions mealActions">${scanPhoto?btn('scanRecipe','这道怎么做','soft','id="makeRecipe"'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
   ingredients.forEach(addScanRow);
   $('portion').oninput=updateScan;
-  $('scanRows').oninput=updateScan;
-  $('scanRows').onchange=updateScan;
+  $('separate').onchange=updateScan;
+  $('scanRows').oninput=$('scanRows').onchange=()=>{
+    $('separate').checked=false;updateScan();
+  };
   updateScan();
 }
 function addScanRow(i={}){
   const el=document.createElement('div');el.className='foodLine';
   el.innerHTML=`<div class="between"><b>${esc(i.name||'添加食物')}</b><small></small></div>
-    <div class="row"><select aria-label="匹配食物"><option value="">选择食物 · 未计入</option>${foods.map(([n],x)=>`<option value="${x}" ${x===i.food?'selected':''}>${n}</option>`).join('')}</select>
+    <div class="foodChoices"></div><div class="row"><select aria-label="匹配食物"><option value="">选择食物 · 未计入</option>${foods.map(([n],x)=>`<option value="${x}" ${x===i.food?'selected':''}>${n}</option>`).join('')}</select>
     <label><input type="number" inputmode="decimal" aria-label="整盘克数" min="0.1" max="10000" step="any" placeholder="克" value="${i.grams??''}"> g</label>
     ${btn('scanRemove',icon('close'),'circle','aria-label="删除食物"')}</div>`;
+  if(i.choices?.length)showFoodChoices(el,i.choices);
   $('scanRows').append(el);
 }
 function mealHint(per,missing,ready){
@@ -236,21 +254,111 @@ function updateScan(){
     const [sel,input]=row.querySelectorAll('select,input');
     const food=sel.value===''?null:+sel.value,grams=input.validity.valid&&input.valueAsNumber>0?input.valueAsNumber*fraction:null;
     const name=row.querySelector('b').textContent;
-    row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':'未计入';
+    row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?'请选择食物':'请填写克数';
+    row.classList.toggle('needsReview',!grams||food===null);
+    row.querySelector('.foodChoices').hidden=food!==null;
     return {name,food,grams};
   });
+  // 模型有时会同时返回整份炒饭和其中的配料。保留原行，由用户决定如何拆分。
+  const ids=items.map(i=>i.food).filter(id=>id!==null);
+  const repeated=ids.some((id,i)=>ids.indexOf(id)!==i);
+  const whole=ids.includes(99)&&ids.length>1;
+  const review=$('overlap'),confirm=$('separate');
+  review.hidden=!whole&&!repeated;
+  if(review.hidden)confirm.checked=false;
+  $('overlapText').textContent=whole?'炒饭的参考值已包含米饭和配料。请删掉重复项，只保留单独加的配菜。':'有多项匹配了同一种食物，请检查是否重复。';
+  const pendingCheck=!review.hidden&&!confirm.checked;
   const {per,missing,ready}=estimate({ingredients:items,servings:1});
   const grams=items.reduce((sum,i)=>sum+(i.grams||0),0);
-  $('portionGrams').textContent=grams&&items.every(i=>i.grams)?'实际吃下约 '+(+grams.toFixed(1))+' g':'请补全整盘重量';
+  $('portionGrams').textContent=pendingCheck?'请先确认是否重复':grams&&items.every(i=>i.grams)?'实际吃下约 '+(+grams.toFixed(1))+' g':'请补全整盘重量';
+  $('mealHint').hidden=pendingCheck;
+  $('scanFacts').hidden=pendingCheck;
+  if($('makeRecipe'))$('makeRecipe').disabled=pendingCheck||!ready||missing.length>0;
+  if(pendingCheck){
+    $('energy').textContent='待核对';$('log').disabled=true;
+    return {items,per,ready:false};
+  }
   $('mealHint').textContent=mealHint(per,missing,ready);
   $('energy').innerHTML=`<b>${ready?'约 '+Math.round(per[0]):'—'}</b> kcal ${missing.length?'<small>仅已知项</small>':''}`;
   const fat=per[3],denom=per[1]*4+per[2]*4+fat*9||1;
   $('scanFacts').innerHTML=`<div class="macro">${[1,2,3].map(j=>`<span style="width:${100*per[j]*(j===3?9:4)/denom}%"></span>`).join('')}</div>
     <div class="nutriLine">${['蛋白质','碳水','脂肪'].map((v,j)=>`<div><small>${v}</small><br><b>${ready?per[j+1].toFixed(1):'—'}</b> g</div>`).join('')}</div>
     <div class="sub">膳食纤维 ${ready?per[4].toFixed(1):'—'} g　·　钠 ${ready?Math.round(per[5]):'—'} mg</div>
-    ${missing.length?`<div class="warm">还差 ${missing.length} 项没算进去，请确认食物和克数。</div>`:''}`;
+    ${missing.length?`<div class="warm between">还有 ${missing.length} 项待核对 ${btn('reviewFood','去核对 '+icon('arrow'))}</div>`:''}`;
   $('log').disabled=!ready||missing.length>0;
   return {items,per,ready:ready&&!missing.length};
+}
+async function scanRecipe(){
+  if(scanJob||!updateScan().ready)return;
+  const rows=[...$('scanRows').children].map(row=>({
+    food:+row.querySelector('select').value,grams:row.querySelector('input').valueAsNumber
+  }));
+  const percent=+$('portion').value,separate=$('separate').checked;
+  const job=scanJob=new AbortController();
+  const controls=modal.querySelectorAll('button:not([data-action="close"]),input,select');
+  controls.forEach(el=>el.disabled=true);
+  $('makeRecipe').textContent='整理做法中…';
+  try{
+    const data=await api('v1/meal',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({items:rows,percent,separate,recipe:true,title:scanTitle,preference:book.preference,model:routes.text})});
+    if(job.signal.aborted)return;
+    scanJob=null;
+    const back=()=>{
+      scanResult(scanTitle,rows.map(row=>({...row,name:foods[row.food][0]})));
+      $('portion').value=percent;$('separate').checked=separate;updateScan();
+    };
+    const note=`按整盘整理了做法。你选的 ${percent}% 约 ${Math.round(data.nutrition.kcal)} kcal，尚未记账。草稿中的原料和份数可调整。`;
+    edit(data.dish,checkDraft(data.dish,note),scanPhoto,[],back);
+  }catch(err){
+    if(job.signal.aborted)return;
+    scanJob=null;
+    controls.forEach(el=>el.disabled=false);
+    $('makeRecipe').textContent='重试生成';
+    updateScan();report(err);
+  }
+}
+function workflowDemo(){
+  popup('工作流 API',`<div class="apiBox">
+    <strong>用半份米饭试一次</strong>
+    <p class="sub">只调用营养计算，不使用模型，不写入记录。</p>
+    <label for="apiBody">POST /api/v1/meal</label>
+    <textarea id="apiBody" rows="6" spellcheck="false">{
+  "items": [
+    {"food": 1, "grams": 200}
+  ],
+  "percent": 50
+}</textarea>
+    <div class="grid2">${btn('copyApi','复制请求体','soft')}${btn('runApi','运行示例','primary')}</div>
+    <output id="apiStatus" role="status">可以改克数和比例，再运行看看。</output>
+    <pre hidden id="apiResult"></pre>
+    <details><summary>接入其他应用</summary><p class="sub">先用 GET /api/v1/foods 查编号，或向 POST /api/v1/scan 上传 photo。核对后调用上方接口，传入 recipe 为 true 可生成整盘菜谱。独立服务需要 Bearer 令牌。</p></details>
+    <div class="between"><a href="/api/v1/foods" target="_blank" rel="noopener">查看食物编号 ↗</a><a href="/api/v1/openapi.json" download="shiguang-openapi.json">下载 OpenAPI ↓</a></div>
+    </div>`);
+  const field=$('apiBody'),status=$('apiStatus'),result=$('apiResult');
+  field.oninput=()=>{result.hidden=true;status.textContent='内容已改动，请重新运行。'};
+  modal.querySelector('[data-action="copyApi"]').onclick=async()=>{
+    try{await navigator.clipboard.writeText(field.value);toast('请求体已复制')}
+    catch{field.select();toast('已选中，请手动复制')}
+  };
+  modal.querySelector('[data-action="runApi"]').onclick=async e=>{
+    const run=e.currentTarget;
+    run.disabled=field.disabled=true;
+    result.hidden=true;
+    try{
+      const data=JSON.parse(field.value);
+      if(!data||data.recipe||data.model)throw Error('这里只试算营养，请去拍照入口生成做法。');
+      status.textContent='正在计算…';
+      const res=await fetch('/api/v1/meal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      const value=await res.json();
+      if(!res.ok){
+        status.textContent=res.status+' · '+(typeof value.detail==='string'?value.detail:'请核对食物编号、克数和比例。');
+        result.textContent=JSON.stringify(value,null,2);result.hidden=false;return;
+      }
+      status.textContent=`吃下 ${value.consumed_g} g · 约 ${Math.round(value.nutrition.kcal)} kcal`;
+      result.textContent=JSON.stringify(value,null,2);result.hidden=false;
+    }catch(err){status.textContent=err instanceof SyntaxError?'请检查 JSON 格式。':err.message}
+    finally{run.disabled=field.disabled=false}
+  };
 }
 function todayMeals(){
   return readLocal('diary',[]).filter(item=>item.day===today());
@@ -400,8 +508,15 @@ async function mealAction(a,b,id){
     }
     case 'fraction':
       $('portion').value=+b.dataset.frac*100;return updateScan();
-    case 'scanAdd':addScanRow();updateScan();$('scanRows').lastChild.querySelector('select').focus();return;
-    case 'scanRemove':b.closest('.foodLine').remove();return updateScan();
+    case 'reviewFood':{
+      const row=$('scanRows').querySelector('.needsReview');
+      if(!row)return;
+      const entry=row.querySelector('select');
+      const target=entry.value?row.querySelector('input'):row.querySelector('.foodChoices button')||entry;
+      target.focus({preventScroll:true});row.scrollIntoView({block:'center'});return;
+    }
+    case 'scanAdd':if($('scanRows').children.length>=60)return toast('一餐最多填写 60 项。');$('separate').checked=false;addScanRow();updateScan();$('scanRows').lastChild.querySelector('select').focus();return;
+    case 'scanRemove':$('separate').checked=false;b.closest('.foodLine').remove();return updateScan();
     case 'logMeal':{
       const {items,per,ready}=updateScan();
       if(!ready)return;
@@ -415,7 +530,8 @@ async function mealAction(a,b,id){
       scanPreview='';scanPhoto=null;
       return scanResult(current.name,current.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/current.servings).toFixed(2):null})));
     }
-    case 'scanRecipe':promptFor('教我做照片里的'+scanTitle+'，用家常的方法。');attach(scanPhoto);return suggest();
+    case 'scanRecipe':return scanRecipe();
+    case 'workflowApi':return workflowDemo();
     case 'switchTab':orderTab=b.textContent;return showOrders();
     case 'selectMenu':selection=b.textContent;return showOrders();
     case 'addHero':return adjust(featured,1);

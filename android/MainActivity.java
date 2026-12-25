@@ -13,16 +13,20 @@ import android.view.WindowInsets;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final String PC = "http://127.0.0.1:8000/";
     private static final String LOCAL = "https://appassets.androidplatform.net/";
-    private static final int FILE = 31, MEDIA = 32, NOTICE = 33;
+    private static final int FILE = 31, MEDIA = 32, NOTICE = 33, BACKUP = 34;
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private PermissionRequest pending;
     private String pendingResource;
+    private byte[] pendingBackup;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -65,6 +69,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (LOCAL.equals(url)) openReminder();
                 if (LOCAL.equals(url) || (PC.equals(url) && !loadingLocal)) {
+                    view.evaluateJavascript("window.shiGuangAndroid=true",null);
                     if (splash.getParent() != null)
                         splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
                 }
@@ -104,6 +109,10 @@ public final class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsPrompt(WebView view,String url,String name,String data,JsPromptResult result) {
+                if ("shiguang:backup".equals(name) && (LOCAL.equals(url) || PC.equals(url)) && url.equals(view.getUrl())) {
+                    result.confirm(requestBackup(data));
+                    return true;
+                }
                 if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl()) || !"shiguang:reminder".equals(name)) {
                     result.cancel();
                     return true;
@@ -117,7 +126,8 @@ public final class MainActivity extends Activity {
                 picker=cb;
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
                 String[] types=params.getAcceptTypes();
-                intent.setType(types.length>0 && types[0].startsWith("video/") ? "video/*" : "image/*");
+                String type=types.length>0 ? types[0] : "";
+                intent.setType("application/json".equals(type) ? type : type.startsWith("video/") ? "video/*" : "image/*");
                 try { startActivityForResult(intent, FILE); }
                 catch (ActivityNotFoundException e) { picker.onReceiveValue(null); picker=null; message("找不到文件选择器"); }
                 return true;
@@ -207,8 +217,44 @@ public final class MainActivity extends Activity {
             pending=null;
         }
     }
+    private String requestBackup(String data) {
+        if (data==null || pendingBackup!=null) return "error";
+        byte[] bytes=data.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length>8*1024*1024) return "error";
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE,"ShiGuang-"+LocalDate.now()+".json");
+        try {
+            startActivityForResult(intent,BACKUP);
+            pendingBackup=bytes;
+            return "saving";
+        } catch (ActivityNotFoundException e) { return "error"; }
+    }
+    private void backupStatus(String text) {
+        if (isDestroyed()) return;
+        message(text);
+        web.evaluateJavascript("(()=>{const el=document.getElementById('backupStatus');if(el)el.textContent="
+                +JSONObject.quote(text)+"})()",null);
+    }
+    private void writeBackup(Uri uri,byte[] bytes) {
+        try (OutputStream stream=getContentResolver().openOutputStream(uri,"wt")) {
+            if (stream==null) throw new IOException();
+            stream.write(bytes);
+        } catch (IOException | RuntimeException e) {
+            runOnUiThread(() -> backupStatus("未能保存，请检查可用空间或更换位置。"));
+            return;
+        }
+        runOnUiThread(() -> backupStatus("备份已保存。"));
+    }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if (code==BACKUP) {
+            byte[] bytes=pendingBackup;
+            pendingBackup=null;
+            Uri uri=data!=null ? data.getData() : null;
+            if (result!=RESULT_OK) backupStatus("已取消导出。");
+            else if (bytes==null || uri==null || !"content".equals(uri.getScheme())) backupStatus("未能保存，请重新导出。");
+            else new Thread(() -> writeBackup(uri,bytes)).start();
+        }
         if (code==FILE && picker!=null) {
             Uri u=result==RESULT_OK && data!=null ? data.getData() : null;
             picker.onReceiveValue(u!=null && "content".equals(u.getScheme()) ? new Uri[]{u} : null);

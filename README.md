@@ -12,14 +12,14 @@
 
 ![左起为连接电脑时的首页、份量核对，以及 Android 独立模式的温馨提醒](docs/images/mobile-v4.webp)
 
-## 试用 0.4.0
+## 试用 0.4.1
 
 - **[Android 独立模式](docs/ANDROID.md)**　Android 8.0 及以上可手动记餐、查营养、在本机点菜和设置用餐提醒。无需账号或模型。
 - **[手机连接电脑](docs/README.md#连接手机)**　家人可共用厨房。配置视觉模型后可拍照识别、整理菜谱。安装中文语音模型后可语音跟做。
 - **[工作流 API](docs/WORKFLOW.md)**　自行运行独立服务，让其他应用查食物、算营养、核对食材、换菜和逐步跟做。
 
-> [!WARNING]
-> 次日新增饮食或运动记录时，0.4.0 可能覆盖同类历史数据。重要记录请另行保存。[查看修复计划](docs/ROADMAP.md)
+> [!TIP]
+> 在「营养健身」按日期查看、补记或修改饮食和运动。换机或卸载前，请先[导出个人记录](docs/README.md#记录与备份)。
 
 ## 快速开始
 
@@ -39,6 +39,5 @@ python -m venv .venv
 
 - **使用食光** · [家庭点菜与用餐计划](docs/README.md#家庭点菜与用餐计划) · [营养计算与适用范围](docs/NUTRITION.md) · [鸿蒙 7 浏览器联调](docs/HARMONY.md)
 - **开发接入** · [代码目录](docs/README.md#代码目录) · [模型与隐私](docs/MODELS.md) · [HTTPS 部署](docs/DEPLOY.md)
-- **演示与验收** · [三分钟演示](docs/ACCEPTANCE.md#三分钟课堂演示) · [验收记录](docs/ACCEPTANCE.md) · [学校工作流](docs/shiguang.yml) · [更新日志](CHANGELOG.md) · [路线图](docs/ROADMAP.md)
 
 代码采用 [MIT 许可证](LICENSE)。营养结果仅供估算，请核对重量、配料和过敏原。[图片来源](docs/ACCEPTANCE.md#图片来源)

@@ -31,11 +31,15 @@ function burn(weight,index,mins){
   const met=activities[index][2],base=3.5*weight*mins/200;
   return {gross:base*met,net:base*(met-1)};
 }
-function todayWork(){return readLocal('work',[]).filter(w=>w.day===today())}
+// 0.4.0 used the profile weight when rendering a workout.
+function workWithWeight(weight){
+  return readLocal('work',[]).map(w=>w.weight||!weight?w:{...w,weight});
+}
+function todayWork(){return entriesFor('work',today())}
 function totals(profile,logs,work){
   const {age,sex,weight,height,factor,aim,train}=profile;
   const rest=10*weight+6.25*height-5*age+(sex==='m'?5:-161);
-  const extra=work.reduce((s,w)=>s+burn(weight,w.index,w.mins).net,0);
+  const extra=work.reduce((s,w)=>s+burn(w.weight||weight,w.index,w.mins).net,0);
   const tdee=rest*factor+extra,bmi=weight/((height/100)**2);
   const ok=age>=19&&age<=59&&bmi>=18.5&&bmi<30&&!(aim===1&&bmi<20)&&!profile.special&&rest>0;
   const multiplier=[[.97,1.03],[.85,.9],[1.05,1.1]][aim];
@@ -77,25 +81,32 @@ function profileForm(){
     e.preventDefault();const vals=new FormData(e.target);
     const profile={sex:vals.get('sex'),train:vals.has('train'),special:vals.has('special')};
     for(const k of ['age','weight','height','factor','aim'])profile[k]=+vals.get(k);
-    remember('profile',profile);closeModal();updateGoals();toast('已按今天的活动重新估算。');
+    try{
+      if(p.weight&&p.weight!==profile.weight&&readLocal('work',[]).some(w=>!w.weight))
+        remember('work',workWithWeight(p.weight));
+      remember('profile',profile);closeModal();diary();updateGoals();toast('已按今天的活动重新估算。');
+    }catch(err){report(err)}
   };
 }
-function workout(){
-  const p=readLocal('profile',null);
-  if(!p)return profileForm();
-  popup('运动多消耗了多少？',`<label>运动项目<select id="sport">${activities.map(([,n],i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>
-    <label>活动时长（分钟）<input id="minutesActive" type="number" value="30" min="1" max="480" required></label>
+function workout(entry=null){
+  const weight=entry?.weight??readLocal('profile',null)?.weight;
+  popup(entry?'编辑运动':'记录运动',`${dateField(entry?.day||journalDay(),'workDay')}
+    <label>运动项目<select id="sport">${activities.map(([,n],i)=>`<option value="${i}" ${entry?.index===i?'selected':''}>${n}</option>`).join('')}</select></label>
+    <div class="grid2"><label>时长（分钟）<input id="minutesActive" type="number" min="1" max="480" required value="${entry?.mins??30}"></label>
+    <label>当时体重（kg）<input id="workWeight" type="number" min="30" max="300" step="0.1" required value="${weight??''}"></label></div>
     <div id="burn" class="hint" aria-live="polite"></div>
-    <p class="sub">只记今天额外完成的运动。休息时间较长时，按实际活动时长估算。</p>${explain()}
-    ${btn('saveWork','记入今天','primary','id="workSave"')}`);
+    <p class="sub">只记额外运动，不重复计入日常活动。</p>${explain()}
+    ${btn('saveWork','保存','primary',`id="workSave" data-id="${esc(entry?.id||'')}"`)}`);
   const calc=()=>{
-    const index=+$('sport').value;
-    $('workSave').disabled=!$('minutesActive').validity.valid;
-    if($('workSave').disabled){$('burn').textContent='请填写 1 至 480 分钟。';return}
-    const {gross,net}=burn(p.weight,index,+$('minutesActive').value);
-    $('burn').innerHTML=`<h3>额外约 ${Math.round(net)} kcal</h3>总消耗约 ${Math.round(gross)} kcal，扣除同期静息消耗。<br>${p.weight} kg · ${activities[index][2]} MET · 活动编号 ${activities[index][0]}`;
+    const index=+$('sport').value,kg=+$('workWeight').value;
+    const valid=$('minutesActive').validity.valid&&$('workWeight').validity.valid;
+    $('workSave').disabled=!valid||!validDay($('workDay').value);
+    $('workSave').textContent=entry?'保存修改':$('workDay').value===today()?'记入今天':'保存补录';
+    if(!valid)return $('burn').textContent='请填写 1–480 分钟和 30–300 kg 以内的体重。';
+    const {gross,net}=burn(kg,index,+$('minutesActive').value);
+    $('burn').innerHTML=`<h3>额外约 ${Math.round(net)} kcal</h3>总消耗约 ${Math.round(gross)} kcal，扣除同期静息消耗。<br>${kg} kg · ${activities[index][2]} MET · 活动编号 ${activities[index][0]}`;
   };
-  $('sport').onchange=calc;$('minutesActive').oninput=calc;calc();
+  $('sport').onchange=$('workDay').onchange=$('workWeight').oninput=$('minutesActive').oninput=calc;calc();
 }
 function updateGoals(){
   if(view==='home')return dailySummary();
@@ -117,8 +128,7 @@ function updateGoals(){
        已记 ${t.eaten} kcal · ${t.eaten<t.low?'距参考区间约 '+(t.low-t.eaten)+'–'+left+' kcal':left>=0?'已到参考范围':'今天略高于参考值，不必靠挨饿或加练补偿。'}<br>
        蛋白质 ${t.protein.toFixed(1)} g / ${t.pLow}–${t.pHigh} g</div>
        <p class="sub">${msg}</p>`:'<div class="warm">通用公式不适合直接给你定饮食目标。建议和医生或注册营养师一起确定合适的饮食量。</div>'}
-    ${todayWork().map(w=>`<div class="between line"><small>${activities[w.index][1]} · ${w.mins} 分钟</small>${btn('removeWork','撤销','',`data-id="${w.id}"`)}</div>`).join('')}
-    <div class="row wrapline">${btn('workout',icon('plus')+'记运动','soft')}${t.ok?btn('coach',icon('star')+'下一餐怎么吃','secondary'):''}</div>
+    ${t.ok?btn('coach',icon('star')+'下一餐怎么吃','secondary'):''}
     ${explain()}`;
 }
 function coach(){
@@ -160,12 +170,20 @@ function wellnessAction(a,b,id){
     case 'profile':return profileForm();
     case 'workout':return workout();
     case 'forget':
-      localStorage.removeItem(localKey('profile'));remember('work',[]);closeModal();return updateGoals();
-    case 'saveWork':
-      remember('work',[...todayWork(),{day:today(),id:newId(),mins:+$('minutesActive').value,index:+$('sport').value}]);
-      closeModal();updateGoals();return toast('只加了额外消耗，静息部分没有重复算。');
-    case 'removeWork':remember('work',todayWork().filter(w=>w.id!==id));return updateGoals();
+      popup('清除资料与全部运动？',`<p>个人目标和所有日期的运动记录都会删除，饮食记录保留。</p>
+        <div class="grid2">${btn('close','取消','ghost')}${btn('confirmForget','确认清除','danger')}</div>`);
+      return;
+    case 'confirmForget':
+      localStorage.removeItem(localKey('profile'));localStorage.removeItem(localKey('work'));
+      closeModal();diary();return updateGoals();
+    case 'saveWork':{
+      if($('workSave').disabled)return;
+      const day=$('workDay').value;
+      saveEntry('work',id,{day,mins:+$('minutesActive').value,index:+$('sport').value,weight:+$('workWeight').value});
+      return savedEntry(day,id?'运动已更新':'已记录额外运动消耗');
+    }
     case 'coach':return coach();
     case 'chooseCoach':return detail(find(id));
+    default:return journalAction(a,id);
   }
 }

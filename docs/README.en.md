@@ -17,8 +17,8 @@
 - **Connected mode** uses a computer over USB for shared orders and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its five endpoints require a bearer token. No public server is provided.
 
-> [!WARNING]
-> In 0.4.0, adding a meal or workout on a new day can overwrite older entries of the same type. Keep important records separately.
+> [!TIP]
+> Version 0.4.1 keeps meals and workouts across days. Open **营养健身 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
 
 ## Run locally
 

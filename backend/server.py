@@ -36,7 +36,7 @@ async def local_only(request: Request, call_next):
 
 @app.get("/{filename}")
 def asset(filename: str):
-    if filename not in {"foods.js", "wellness.js", "meals.js", "meals.css", "app.js", "styles.css", "recipes.js", "voice.js", "recorder.js",
+    if filename not in {"foods.js", "wellness.js", "journal.js", "journal.css", "meals.js", "meals.css", "app.js", "styles.css", "recipes.js", "voice.js", "recorder.js",
                         "bowl.webp", "salmon.webp", "rice.webp", "egg.webp", "chicken.webp", "tomato.webp", "fruit.webp", "veggie.webp"}:
         raise HTTPException(404)
     return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / filename)

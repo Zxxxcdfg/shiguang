@@ -125,7 +125,7 @@ function navigate(key){
     <div class="stack"><div class="tabs">${cats.map(c=>btn('filter',esc(c),filter===c?'active':'')).join('')}</div><div class="cards" id="list"></div></div>`;
     $('search').oninput=refresh;
   }
-  if(key==='fitness')fitness(menu.chicken);
+  if(key==='fitness'){selectedDay='';fitness(menu.chicken)}
   refresh();window.scrollTo(0,0);
 }
 function detail(d){
@@ -189,8 +189,8 @@ function bindRows(d){
   calculate();
 }
 function fitness(d){
-  page.innerHTML=`<div class="sectionHead between"><h2>营养健身</h2>${btn('scan',icon('scan')+(standalone?'手动记录':'拍照看营养'),'primary')}</div>
-    <section class="split health"><div id="goals" class="panel stack"></div><div id="diary" class="panel stack"></div></section>
+  page.innerHTML=`<div class="sectionHead between"><h2>营养健身</h2>${btn('backup',icon('book')+'数据备份','soft')}</div>
+    <section class="split health"><div id="diary" class="panel stack"></div><div id="goals" class="panel stack"></div></section>
     <div class="between sectionHead" id="calculator"><h2>营养分析</h2>${btn('sample','载入示例','ghost')}</div>
     <div class="split"><div class="panel stack"><h3>${esc(d.name)}</h3>
     <div class="grid2"><label>均分份数<input type="number" id="servings" min="1" max="30" value="${d.servings}"></label>

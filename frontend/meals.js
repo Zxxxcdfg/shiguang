@@ -84,11 +84,16 @@ function setupMeals(){
   spotlight();
   window.addEventListener('storage',e=>{
     if(e.key===localKey('cart')){cart=readLocal('cart',{});syncCart()}
-    if(view==='home'&&['profile','work','diary'].some(key=>e.key===localKey(key)))dailySummary();
+    if(['profile','work','diary'].some(key=>e.key===localKey(key)))refreshDay();
   });
-  document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&view==='home')dailySummary();
-  });
+  let lastDay=today();
+  function refreshDay(){
+    lastDay=today();
+    if(view==='home')dailySummary();
+    if(view==='fitness'){diary();updateGoals()}
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
+  setInterval(()=>{if(!document.hidden&&lastDay!==today())refreshDay()},30000);
   if(standalone){
     $('daily').textContent='手机独立模式 · 先点菜，也能手动查营养。';
     $('scan').innerHTML=icon('fit')+'查营养';
@@ -185,14 +190,20 @@ function showFoodChoices(row,choices){
     list.append(b);
   }
 }
-function manualScan(){
+function manualScan(day=today(),entry=null){
   if(scanPreview)URL.revokeObjectURL(scanPreview);
-  scanPreview='';scanPhoto=null;scanResult('手动记一餐',[{}]);
+  scanPreview='';scanPhoto=null;
+  // Stored grams are the amount eaten. Restore whole-plate weights for editing.
+  const percent=entry?.percent??100;
+  const rows=entry?entry.items.map(i=>({food:i.food,name:foods[i.food][0],
+    grams:i.whole??+(i.grams*100/percent).toPrecision(14)})):[{}];
+  scanResult(entry?.title||'手动记一餐',rows,entry?.day||day,entry);
 }
-function scanResult(title,ingredients){
+function scanResult(title,ingredients,day=today(),entry=null){
   scanTitle=title;
-  popup(title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
+  popup(entry?'编辑饮食':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
      <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div></div>
+     ${dateField(day,'mealDay')}
      <div class="portionBox">
        <div class="between"><label for="portion">实际吃了多少？</label><output id="portionText" for="portion">100%</output></div>
        <input type="range" min="1" max="100" step="1" value="100" id="portion">
@@ -209,9 +220,13 @@ function scanResult(title,ingredients){
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
      <p class="sub">修改整盘克数或更换食物条目。看不见的油、盐和酱料需要另加。</p>
      <div id="scanRows"></div>
-     <div class="actions mealActions">${scanPhoto?btn('scanRecipe','这道怎么做','soft','id="makeRecipe"'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
+     <label>餐食名称<input type="text" id="mealTitle" maxlength="80" placeholder="可选，默认按食物命名" value="${esc(title==='手动记一餐'?'':title)}"></label>
+     <div class="actions mealActions">${scanPhoto?btn('scanRecipe','这道怎么做','soft','id="makeRecipe"'):''}${btn('logMeal','保存','primary',`id="log" data-id="${esc(entry?.id||'')}"`)}</div>`);
   ingredients.forEach(addScanRow);
-  window.MealReminders?.addMealChoice();
+  $('portion').value=entry?.percent??100;
+  if(entry)$('separate').checked=true;
+  else window.MealReminders?.addMealChoice();
+  $('mealDay').onchange=updateScan;
   $('portion').oninput=updateScan;
   $('separate').onchange=updateScan;
   $('scanRows').oninput=$('scanRows').onchange=()=>{
@@ -229,9 +244,13 @@ function addScanRow(i={}){
   $('scanRows').append(el);
 }
 function mealHint(per,missing,ready){
-  if(!ready||missing.length)return '选好每种食物，补上整盘克数，才能记入今天。';
-  const logs=todayMeals(),t=personal(logs);
+  if(!ready||missing.length)return '选好每种食物，补上整盘克数，就可以保存了。';
+  const day=$('mealDay').value,id=$('log').dataset.id;
+  if(!validDay(day))return '请选择今天或更早的日期。';
+  const logs=entriesFor('diary',day).filter(m=>m.id!==id);
   const after=Math.round(mealTotals(logs)[0]+per[0]);
+  if(day!==today())return '保存后这天共约 '+after+' kcal。';
+  const t=personal(logs);
   if(t?.ok){
     const gap=t.pLow-t.protein-per[1];
     const note=after>t.high?'已高于参考区间，下一餐按饥饿感正常吃就好。':
@@ -243,6 +262,9 @@ function mealHint(per,missing,ready){
   return '记入后今天约 '+after+' kcal。'+note;
 }
 function updateScan(){
+  const day=$('mealDay').value;
+  $('log').textContent=$('log').dataset.id?'保存修改':day===today()?'记入今天':'保存补录';
+  if($('rmMeal'))$('rmMeal').closest('label').hidden=day!==today();
   const percent=+$('portion').value,fraction=percent/100;
   $('portion').setAttribute('aria-valuetext',percent+'%');
   $('portionText').textContent=percent+'%';
@@ -258,7 +280,7 @@ function updateScan(){
     row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?'请选择食物':'请填写克数';
     row.classList.toggle('needsReview',!grams||food===null);
     row.querySelector('.foodChoices').hidden=food!==null;
-    return {name,food,grams};
+    return {name,food,grams,whole:input.valueAsNumber};
   });
   // 模型有时会同时返回整份炒饭和其中的配料。保留原行，由用户决定如何拆分。
   const ids=items.map(i=>i.food).filter(id=>id!==null);
@@ -286,7 +308,7 @@ function updateScan(){
     <div class="nutriLine">${['蛋白质','碳水','脂肪'].map((v,j)=>`<div><small>${v}</small><br><b>${ready?per[j+1].toFixed(1):'—'}</b> g</div>`).join('')}</div>
     <div class="sub">膳食纤维 ${ready?per[4].toFixed(1):'—'} g　·　钠 ${ready?Math.round(per[5]):'—'} mg</div>
     ${missing.length?`<div class="warm between">还有 ${missing.length} 项待核对 ${btn('reviewFood','去核对 '+icon('arrow'))}</div>`:''}`;
-  $('log').disabled=!ready||missing.length>0;
+  $('log').disabled=!ready||missing.length>0||!validDay(day);
   return {items,per,ready:ready&&!missing.length};
 }
 async function scanRecipe(){
@@ -295,6 +317,7 @@ async function scanRecipe(){
     food:+row.querySelector('select').value,grams:row.querySelector('input').valueAsNumber
   }));
   const percent=+$('portion').value,separate=$('separate').checked;
+  const day=$('mealDay').value,title=$('mealTitle').value;
   const job=scanJob=new AbortController();
   const controls=modal.querySelectorAll('button:not([data-action="close"]),input,select');
   controls.forEach(el=>el.disabled=true);
@@ -305,7 +328,8 @@ async function scanRecipe(){
     if(job.signal.aborted)return;
     scanJob=null;
     const back=()=>{
-      scanResult(scanTitle,rows.map(row=>({...row,name:foods[row.food][0]})));
+      scanResult(scanTitle,rows.map(row=>({...row,name:foods[row.food][0]})),day);
+      $('mealTitle').value=title;
       $('portion').value=percent;$('separate').checked=separate;updateScan();
     };
     const note=`按整盘整理了做法。你选的 ${percent}% 约 ${Math.round(data.nutrition.kcal)} kcal，尚未记账。草稿中的原料和份数可调整。`;
@@ -362,7 +386,7 @@ function workflowDemo(){
   };
 }
 function todayMeals(){
-  return readLocal('diary',[]).filter(item=>item.day===today());
+  return entriesFor('diary',today());
 }
 function mealTotals(logs){
   return [0,1,2,3].map(j=>logs.reduce((sum,m)=>sum+m.per[j],0));
@@ -388,15 +412,6 @@ function kitchenMenu(){
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
     </div>`);
   window.MealReminders?.addEntry(modal.querySelector('.kitchenLinks'));
-}
-function diary(){
-  const logs=todayMeals();
-  const target=$('diary');
-  if(!target)return;
-  const sums=mealTotals(logs);
-  target.innerHTML=`<div class="between"><h3>今天吃了什么</h3>${btn('scan',icon('plus')+'记一餐','soft')}</div>
-    ${logs.length?`<p>已记 ${logs.length} 餐 · 约 <b>${Math.round(sums[0])} kcal</b></p><small>蛋白质 ${sums[1].toFixed(1)} g　碳水 ${sums[2].toFixed(1)} g　脂肪 ${sums[3].toFixed(1)} g</small>
-    ${logs.map(m=>`<details><summary>${esc(m.title)}${m.percent&&m.percent<100?' · '+esc(m.percent)+'%':''} · ${Math.round(m.per[0])} kcal</summary><p class="sub">${m.items.map(i=>esc(foods[i.food][0])+' '+(+i.grams.toFixed(1))+' g').join('、')}</p>${btn('unlog','撤销这笔','danger',`data-id="${m.id}"`)}</details>`).join('')}`:'<p class="sub">拍一张照片，或手动记下今天的第一餐。记录只保存在这台设备上。</p>'}`;
 }
 function adjust(id,delta){
   const quantity=(cart[id]||0)+delta;
@@ -522,12 +537,12 @@ async function mealAction(a,b,id){
     case 'logMeal':{
       const {items,per,ready}=updateScan();
       if(!ready)return;
-      const logs=todayMeals();
-      remember('diary',[{title:scanTitle,day:today(),id:newId(),items,per,percent:+$('portion').value},...logs]);
-      window.MealReminders?.onLogged();
-      closeModal();navigate('fitness');return toast('已经记好了，今天也在认真照顾自己。');
+      const day=$('mealDay').value;
+      const title=$('mealTitle').value.trim()||items.slice(0,3).map(i=>foods[i.food][0]).join('、');
+      saveEntry('diary',id,{title,day,items,per,percent:+$('portion').value});
+      if(!id&&day===today())window.MealReminders?.onLogged();
+      return savedEntry(day,id?'餐食已更新':day===today()?'已经记好了，今天也在认真照顾自己。':'已补记这一天的餐食');
     }
-    case 'unlog':remember('diary',readLocal('diary',[]).filter(i=>i.id!==id));diary();return updateGoals();
     case 'logDish':{
       if(scanPreview)URL.revokeObjectURL(scanPreview);
       scanPreview='';scanPhoto=null;

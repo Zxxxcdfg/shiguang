@@ -65,6 +65,7 @@ def check(browser):
     expect(field("#diary")).to_be_visible()
     field("#diary summary").first.tap()
     field('#diary [data-action="unlog"]').first.tap()
+    field("#confirmDelete").tap()
     field("#nav [data-page=home]").tap()
     expect(field("#dayCard")).to_contain_text("133 kcal")
     # 固定识别结果，独立检查食材匹配和重复计入提示。

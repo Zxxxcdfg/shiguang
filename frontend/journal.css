@@ -1,0 +1,28 @@
+.health.pastDay{grid-template-columns:minmax(0,1fr);max-width:680px;margin-inline:auto}
+.health #diary{background:linear-gradient(150deg,#fff,#f7f8ef);gap:13px;min-width:0}
+.journalDate,.journalWeek,.journalSummary,.journalTools{display:grid;gap:6px;align-items:center}
+.journalDate{grid-template-columns:36px minmax(0,1fr) 36px auto}
+.journalDate input{min-width:0;min-height:44px;border:0;background:transparent;padding:0;text-align:center;font-weight:650;font-size:16px}
+.journalDate button{min-height:44px;border-radius:14px;color:var(--green)}
+.journalDate button:first-child .i{transform:rotate(180deg)}
+.journalDate .todayBtn{padding:0 9px;background:var(--soft);font-size:14px}
+.journalWeek{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.journalWeek button{position:relative;min-height:66px;flex-direction:column;gap:2px;border-radius:18px;color:var(--ink);padding:5px 0 12px;transition:background .2s,transform .24s cubic-bezier(.2,1.4,.35,1)}
+.journalWeek button small{color:inherit;opacity:.8;font-size:12px}
+.journalWeek button b{font-size:17px;font-variant-numeric:tabular-nums}
+.journalWeek .marked:after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:#ea743e}
+.journalWeek button[aria-pressed=true]{background:#24563f;color:white;box-shadow:0 3px 10px #23463527,inset 0 1px 0 #ffffff55}
+.journalWeek button[aria-pressed=true]:after{background:#ffbd88}
+.journalWeek button:active{transform:scale(.92)}
+.journalSummary{grid-template-columns:repeat(2,minmax(0,1fr));background:#e8f1e6;border:1px solid #fff;border-radius:18px;box-shadow:inset 0 1px 4px #3867440b;padding:15px;gap:11px}
+.journalSummary small,.journalSummary strong{display:block;color:var(--ink)}
+.journalSummary small{margin-bottom:3px;font-weight:500}
+.journalSummary strong{font-variant-numeric:tabular-nums;font-size:clamp(16px,4.8vw,21px)}
+.journalMacros{grid-column:1/-1;line-height:1.65;font-size:13px;color:#466654;border-top:1px solid #cedecd;padding-top:9px}
+.journalRow{padding:0 3px;overflow-wrap:anywhere}
+.journalRow summary{padding:10px 0;cursor:pointer;font-weight:600;min-height:44px}
+.journalTools{grid-template-columns:1fr 1fr;margin:12px 0 5px}
+.entryDate{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.entryDate input{width:auto;max-width:72%;min-height:44px}
+@media(max-width:370px){.journalDate{grid-template-columns:28px minmax(0,1fr) 28px auto;gap:2px}.journalDate input{font-size:14px}.journalSummary{padding:11px}.journalDate .todayBtn{padding:0 5px}}
+@media(prefers-reduced-motion:reduce){.journalWeek button{transition:none}.journalWeek button:active{transform:none}}

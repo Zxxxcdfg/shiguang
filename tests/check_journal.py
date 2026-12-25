@@ -1,0 +1,159 @@
+"""用独立浏览器数据验证跨天保存，无需服务器、设备或模型。"""
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright, expect
+
+
+def check(browser):
+    root = Path(__file__).resolve().parents[1] / "frontend"
+    with browser.new_context(viewport={"width": 375, "height": 812}, has_touch=True) as ctx:
+        def serve(route):
+            url = urlsplit(route.request.url)
+            file = root / (url.path[1:] or "index.html")
+            if url.hostname == "appassets.androidplatform.net" and file.parent == root and file.is_file():
+                route.fulfill(path=file)
+            else:
+                route.abort()
+
+        ctx.route("**/*", serve)
+        page = ctx.new_page()
+        page.set_default_timeout(4000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        field = page.locator
+        page.clock.set_fixed_time("2026-01-31T12:00:00")
+        page.goto("https://appassets.androidplatform.net/")
+        field(".dayLink").tap()
+        for name, value in (("age", "25"), ("weight", "70"), ("height", "175")):
+            field(f'[name="{name}"]').fill(value)
+        field('[name="sex"]').select_option("m")
+        field("#profileForm button.primary").tap()
+
+        def records():
+            return page.evaluate("['diary','work'].map(key=>readLocal(key,[]))")
+
+        def log_pair(grams, minutes):
+            field(".navScan").tap()
+            field("#scanRows select").select_option("1")
+            field("#scanRows input").fill(str(grams))
+            field('[data-frac="0.5"]').tap()
+            field("#log").tap()
+            field('[data-action="workout"]').first.tap()
+            field("#minutesActive").fill(str(minutes))
+            field("#workSave").tap()
+
+        log_pair(200, 30)
+        # 0.4.0 stored only the eaten amount and had no workout weight snapshot.
+        page.evaluate("""() => {
+          const meals = readLocal('diary', []), work = readLocal('work', []);
+          delete meals[0].items[0].whole;
+          delete work[0].weight;
+          remember('diary', meals); remember('work', work);
+        }""")
+        first = records()
+        assert first[0][0]["per"][0] == 130 and first[1][0]["mins"] == 30
+        field('[data-action="profile"]').tap()
+        field('[name="weight"]').fill("72")
+        field("#profileForm button.primary").tap()
+        page.clock.set_fixed_time("2026-02-01T12:00:00")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(field("#journalDay")).to_have_value("2026-02-01")
+        expect(field("#diary")).to_contain_text("饮食 · 0 餐")
+        page.reload()
+        log_pair(300, 15)
+        page.reload()
+        for entries in records():
+            dates = sorted(row["day"] for row in entries)
+            assert dates == ["2026-01-31", "2026-02-01"], dates
+        expect(field("#dayCard")).to_contain_text("195 kcal")
+        field('#nav [data-page="fitness"]').tap()
+        field('[data-action="prevDay"]').tap()
+        expect(field("#goals")).to_be_hidden()
+        expect(field(".journalSummary")).to_contain_text("130 kcal")
+        field("#diary summary").first.tap()
+        field('[data-action="editMeal"]').tap()
+        expect(field("#scanRows input")).to_have_value("200")
+        expect(field("#portion")).to_have_value("50")
+        expect(field("#mealHint")).to_contain_text("130 kcal")
+        field("#scanRows input").fill("240")
+        field("#mealTitle").fill("午餐")
+        field("#log").tap()
+        expect(field(".journalSummary")).to_contain_text("156 kcal")
+        field("#diary summary").last.tap()
+        field('[data-action="editWork"]').tap()
+        field("#minutesActive").fill("45")
+        field("#workSave").tap()
+        assert records()[1][1]["mins"] == 45
+        assert records()[0][1]["id"] == first[0][0]["id"]
+        field("#journalDay").fill("2025-12-31")
+        field('[data-action="addPastMeal"]').tap()
+        expect(field("#mealDay")).to_have_value("2025-12-31")
+        field("#scanRows select").select_option("1")
+        field("#scanRows input").fill("100")
+        field("#log").tap()
+        field('[data-action="workout"]').tap()
+        field("#workSave").tap()
+        assert all(len(entries) == 3 for entries in records())
+        for action in ("unlog", "removeWork"):
+            field("#diary summary").first.tap()
+            field(f'[data-action="{action}"]').tap()
+            field("#confirmDelete").tap()
+        field('[data-action="goToday"]').tap()
+        expect(field(".journalSummary")).to_contain_text("195 kcal")
+        expect(field("#diary")).to_contain_text("15 分钟")
+
+        def export():
+            with page.expect_download() as download:
+                field("#exportJournal").tap()
+            return json.loads(download.value.path().read_bytes())
+
+        def load(data):
+            field("#backupFile").set_input_files({
+                "name": "test.json", "mimeType": "application/json", "buffer": json.dumps(data).encode()
+            })
+
+        field('[data-action="backup"]').tap()
+        assert set(export()) == {"app", "version", "diary", "work"}
+        field("#includeProfile").check()
+        backup = export()
+        assert [row["weight"] for row in backup["work"]] == [72, 70]
+        load(backup)
+        expect(field("#backupStatus")).to_contain_text("没有可新增")
+        # Simulate an empty device in the disposable browser context.
+        page.evaluate("localStorage.clear()")
+        page.reload()
+        field('#nav [data-page="fitness"]').tap()
+        field('[data-action="backup"]').tap()
+        load({**backup, "work": [{**backup["work"][0], "day": "2026-02-30"}]})
+        expect(field("#backupStatus")).to_contain_text("未更改")
+        backup["diary"][0]["per"][0] = 99999
+        load(backup)
+        expect(field("#backupStatus")).to_contain_text("2 餐、2 次运动")
+        assert records() == [[], []]
+        field("#restoreProfile").check()
+        page.evaluate("""() => {
+          const save = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === localKey('work')) { Storage.prototype.setItem = save; throw Error('quota'); }
+            save.call(this, key, value);
+          };
+        }""")
+        field("#confirmRestore").tap()
+        expect(field("#toast")).to_contain_text("已保留原记录")
+        assert records() == [[], []]
+        field("#confirmRestore").tap()
+        page.reload()
+        expect(field("#dayCard")).to_contain_text("195 kcal")
+        assert page.evaluate("readLocal('profile',null).weight") == 72
+        assert records()[0][1]["per"][0] == 156
+        assert all(len(entries) == 2 for entries in records())
+        assert not errors, errors
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        with playwright.chromium.launch(channel="chrome") as chrome:
+            check(chrome)
+    print("饮食和运动记录检查通过")

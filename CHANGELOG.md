@@ -2,6 +2,14 @@
 
 按时间倒序记录。快速入口：[项目说明](README.md) · [验收记录](docs/ACCEPTANCE.md) · [鸿蒙实测](docs/HARMONY.md) · [安卓部署](docs/ANDROID.md) · [模型接入](docs/MODELS.md)
 
+## 2026-12-25 · 0.4.0 · GitHub 首页与文档导航
+
+食光已有 Android 独立记餐、家庭点菜、温馨提醒与对话 API。本轮整理 [GitHub 首页](https://github.com/Zxxxcdfg/shiguang)，区分独立模式、连接电脑和 API 接入。新增[使用指南](docs/README.md)和[营养计算依据](docs/NUTRITION.md)，同步精简英文入口，并在首页说明跨天记录的限制。
+
+仅调整 Markdown、WebP 配图和 GitHub 仓库信息。Java、WebView、FastAPI、依赖及数据格式不变。已在 Windows 上用 Chrome 预览 320、375 和 840 像素布局，检查本地文档链接、章节和图片。本轮未重跑应用测试或真机验收。
+
+跨天覆盖问题仍待修复。后续验收应连续两天记录饮食与运动，重启后可按日查看，修改当天数据不会影响前一天。交付包为 `ShiGuang-0.4.0-GitHub.zip`，含源码、文档和本日志。
+
 ## 2026-12-25 · 0.4.0 · GitHub 目录整理
 
 保留 Gitee 提交历史，按 Android、共享界面、后端、文档、测试与工具分类。Python 服务改用模块方式启动，静态资源、测试样例和 Android 构建改为读取对应目录。依赖和数据格式沿用原版。请从[仓库根目录](README.md)运行新命令。Gitee 版沿用原目录与命令。

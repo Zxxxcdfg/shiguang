@@ -1,27 +1,43 @@
-# ShiGuang · 食光
+# ![ShiGuang · 食光](images/cover.webp)
 
-A family meal planner for desktop browsers and Android. Review photo estimates, log portions, place home meal orders, track kitchen progress and compare activity with today's intake.
+<p align="center">
+  <a href="../README.md">简体中文</a> ·
+  <a href="ANDROID.md">Android</a> ·
+  <a href="WORKFLOW.md">API</a> ·
+  <a href="../CHANGELOG.md">Updates</a>
+</p>
 
-[Chinese guide](../README.md) · [HarmonyOS 7](HARMONY.md) · [Android](ANDROID.md) · [Model options](MODELS.md) · [Acceptance checklist](ACCEPTANCE.md)
+**ShiGuang** helps people plan meals together. Review a photo estimate, adjust your portion, and log six nutrients. Family members can pick dishes from a shared menu, accept requests in the kitchen, and follow a recipe step by step.
 
-## Windows x64, Python 3.12
+![Connected home screen and portion review, followed by offline Android reminders](images/mobile-v4.webp)
 
-~~~powershell
+## Choose a mode
+
+- **[Android 8.0+](ANDROID.md)** supports manual food logging, a local menu, and optional meal reminders offline. Build the test APK with Python and a JDK. No model or account is required for offline use.
+- **Connected mode** uses a computer over USB for shared orders and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
+- **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its five endpoints require a bearer token. No public server is provided.
+
+> [!WARNING]
+> In 0.4.0, adding a meal or workout on a new day can overwrite older entries of the same type. Keep important records separately.
+
+## Run locally
+
+Use PowerShell on Windows x64 with Python 3.12. Run these commands from the repository root.
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m backend.start
-~~~
+```
 
-Open [the local app](http://127.0.0.1:8000). For optional local AI, stop the app, run `.\.venv\Scripts\python.exe tools/install_models.py` and restart. The installer verifies local Qwen3.5-4B, llama.cpp and Vosk downloads. Use python -m backend.run_cloud in place of python -m backend.start for optional provider credentials. Cloud requests require explicit selection on each page load. Check account pricing first.
+Open [the local app](http://127.0.0.1:8000/). The sample under **工作流 API** estimates **130 kcal** for half of a 200 g serving of cooked white rice. Press `Ctrl+C` to stop the service.
 
-For HarmonyOS 7, start the desktop service, connect one USB debugging device and run `.\.venv\Scripts\python.exe tools/harmony.py` with HDC on PATH. The phone browser uses the desktop backend via USB. The home page and food image analysis were verified on a physical phone. Use --disconnect when finished.
+For optional local AI, stop the server, run `.\.venv\Scripts\python.exe tools/install_models.py` and restart. This downloads about 3.5 GB. To use a cloud provider instead, start with `.\.venv\Scripts\python.exe -m backend.run_cloud`, enter credentials locally, and select the model in the app. Check pricing and privacy terms first.
 
-Version 0.4.0 adds opt-in offline reminders with 270 messages and a conversational cooking API. See the [deployment guide](DEPLOY.md) for HTTPS hosting. No public backend is configured.
+Keep ports 8000 and 18089 private. For remote integration, follow the [deployment guide](DEPLOY.md). To run the tests, use `.\.venv\Scripts\python.exe -m unittest -v`.
 
-The Android debug APK supports a separate offline menu and a connected mode via ADB reverse. The service is loopback only. Never publish credentials, personal photos, model caches or the SQLite database.
+## Further reading
 
-[Workflow API](WORKFLOW.md) documents the isolated Bearer-protected service for food lookup, photo review and nutrition with optional recipe generation. Try the sample in the web footer. Only the reviewed ingredients, whole-plate weights, title and preferences go into recipe generation. Portion size affects the estimated intake.
+The detailed guides are in Chinese. See [usage and storage](README.md), [models and privacy](MODELS.md), [nutrition calculations](NUTRITION.md), and [verification notes](ACCEPTANCE.md). Nutrition estimates are based on 148 USDA entries. Verify weights, ingredients and allergens before relying on a result.
 
-Nutrition uses 148 USDA entries and editable estimates. Adult energy goals use the Mifflin–St Jeor equation and activity METs. Review ingredients, allergens, weights and food safety. This tool is for general information only.
-
-Run tests with `.\.venv\Scripts\python.exe -m unittest -v`.
+[MIT license](../LICENSE) · [Image credits](ACCEPTANCE.md#图片来源)

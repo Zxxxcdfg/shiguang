@@ -49,7 +49,7 @@ function popup(title,body){
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
-function closeModal(){stopListening();stopTimer();stopScan();document.body.append($('toast'));modal.close();modal.innerHTML=''}
+function closeModal(){stopListening();stopTimer();stopScan();clearScanPhoto();document.body.append($('toast'));modal.close();modal.innerHTML=''}
 modal.oncancel=e=>{e.preventDefault();closeModal()};
 function estimate(d){
   const sums=[0,0,0,0,0,0],missing=[],refs=new Set();
@@ -466,7 +466,7 @@ async function action(b){
 }
 async function status(){
   if(standalone){$('model').textContent='手机独立模式 · 数据仅存本机';return}
-  const s=await api('status');providers=s.providers||[];$('modelsBtn').disabled=false;
+  const s=await api('status');providers=s.providers||[];voiceReady=s.voice;$('modelsBtn').disabled=false;
   $('model').classList.toggle('on',s.model);
   $('model').textContent=(s.model?'本机 Qwen 在线':'本机模型未就绪')+(s.voice?' · 中文语音可用':' · 未装语音模型');
   if(!s.model)setTimeout(()=>status().catch(report),12000);

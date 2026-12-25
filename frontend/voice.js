@@ -1,5 +1,5 @@
 'use strict';
-let listening=null;
+let listening=null,voiceReady=false,voiceConfirmed=false;
 function stopListening(){
   const session=listening;if(!session)return;
   listening=null;
@@ -22,7 +22,21 @@ function command(text){
 }
 async function microphone(button,feedback,mode){
   if(listening){stopListening();return}
-  if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)return toast('请用最新版 Chrome 或 Edge，通过本机地址打开食光。');
+  const fallback=mode==='cook'?'可用按钮翻步。':'可以继续打字。';
+  if(!voiceReady)return toast('电脑语音服务未就绪，'+fallback);
+  if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)return toast('当前设备无法录音，'+fallback);
+  if(!voiceConfirmed){
+    const hint=document.createElement('div');
+    hint.className='voiceConsent';
+    hint.innerHTML='<p>麦克风用于转写和翻步。语音只交给连接的电脑识别。再次点按可停止。</p>'+
+      '<div class="grid2"><button type="button" class="soft">暂不开启</button><button type="button" class="primary">使用麦克风</button></div>';
+    const [cancel,allow]=hint.querySelectorAll('button');
+    cancel.onclick=()=>{hint.remove();button.focus()};
+    allow.onclick=()=>{voiceConfirmed=true;hint.remove();microphone(button,feedback,mode)};
+    feedback.replaceChildren(hint);
+    hint.scrollIntoView({block:'nearest'});
+    return;
+  }
   const session={button,feedback,label:button.innerHTML};
   listening=session;feedback.textContent='请允许使用麦克风…';
   try{
@@ -72,7 +86,7 @@ async function microphone(button,feedback,mode){
       finally{sending=false}
     };
   }catch(err){
-    if(listening===session){stopListening();toast(err.name==='NotAllowedError'?'未获得麦克风权限，可以继续打字或点按钮。':'麦克风不可用，请检查设备和浏览器。')}
+    if(listening===session){stopListening();toast(err.name==='NotAllowedError'?'未获得麦克风权限，'+fallback:'麦克风不可用，'+fallback)}
   }
 }
 addEventListener('pagehide',stopListening);

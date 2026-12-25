@@ -147,13 +147,14 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPermissionRequest(PermissionRequest request) {
                 Uri origin=request.getOrigin();
-                if (!"http".equals(origin.getScheme()) || !"127.0.0.1".equals(origin.getHost()) ||
-                        origin.getPort()!=8000 || request.getResources().length!=1 || pending!=null) {
+                boolean local = LOCAL.equals(origin.toString()) && LOCAL.equals(web.getUrl());
+                boolean connected = PC.equals(origin.toString()) && PC.equals(web.getUrl());
+                if ((!local && !connected) || request.getResources().length!=1 || pending!=null) {
                     request.deny(); return;
                 }
                 String res=request.getResources()[0],permission;
                 if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) permission=Manifest.permission.CAMERA;
-                else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) permission=Manifest.permission.RECORD_AUDIO;
+                else if (connected && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) permission=Manifest.permission.RECORD_AUDIO;
                 else { request.deny(); return; }
                 if (checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED) {
                     request.grant(new String[]{res}); return;
@@ -224,7 +225,8 @@ public final class MainActivity extends Activity {
             if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("MealReminders.permissionChanged()",null);
         }
         if (code==MEDIA && pending!=null) {
-            if (results.length==1 && results[0]==PackageManager.PERMISSION_GRANTED)
+            if (results.length==1 && results[0]==PackageManager.PERMISSION_GRANTED &&
+                    pending.getOrigin().toString().equals(web.getUrl()))
                 pending.grant(new String[]{pendingResource});
             else pending.deny();
             pending=null;

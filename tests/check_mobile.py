@@ -57,6 +57,23 @@ def check(browser):
     field(".modalhead button").tap()
     expect(field(".dayLink")).to_have_text("下一餐")
 
+    field("#prompt").fill("想吃鸡蛋")
+    page.evaluate("""() => {
+      window.requestsForMic=0;
+      navigator.mediaDevices.getUserMedia=async()=>{
+        requestsForMic++;
+        throw new DOMException('denied','NotAllowedError');
+      };
+    }""")
+    field('[data-action="mic"]').tap()
+    expect(field("#toast")).to_contain_text("语音服务未就绪")
+    page.evaluate("voiceReady=true")
+    field('[data-action="mic"]').tap()
+    assert page.evaluate("requestsForMic") == 0
+    field(".voiceConsent .primary").tap()
+    expect(field("#toast")).to_contain_text("未获得麦克风权限")
+    expect(field("#prompt")).to_have_value("想吃鸡蛋")
+    assert page.evaluate("requestsForMic===1 && !listening")
     for index in range(2):
         field(".navScan").tap()
         field('[data-action="manualScan"]').tap()
@@ -93,9 +110,25 @@ def check(browser):
                {"name": "鸡蛋", "grams": 50}, {"name": "葱花", "grams": 5}]}
     for item, food in zip(scanned["foods"], [1,112,None,34,113]):
         item.update(food=food, choices=[] if food is not None else [46,45])
-    page.route("**/api/v1/scan", lambda route: route.fulfill(json=scanned))
+    images = []
+
+    def identify(route):
+        images.append(route.request.post_data_buffer.split(b"image/jpeg")[1].split(b"\r\n--")[0])
+        if len(images) < 3:
+            route.fulfill(status=503, json={"detail": "服务暂停"})
+        else:
+            route.fulfill(json=scanned)
+
+    page.route("**/api/v1/scan", identify)
     field('[data-action="quickSample"]').tap()
+    field('[data-action="manualScan"]').tap()
+    expect(field("#lens img")).to_be_visible()
+    expect(field("#makeRecipe")).to_have_count(0)
+    field(".modalhead button").tap()
+    field('[data-action="quickSample"]').tap()
+    field('[data-action="retryPhoto"]').tap()
     expect(field("#scanRows select")).to_have_count(5)
+    assert len(images) == 3 and images[1] == images[2]
     assert field("#scanRows select").evaluate_all("els=>els.map(e=>e.value)") == ["1","112","","34","113"]
     expect(field("#log")).to_be_disabled()
     expect(field("#makeRecipe")).to_be_disabled()

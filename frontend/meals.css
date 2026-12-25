@@ -48,6 +48,19 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #basket span{margin-left:auto;background:#ffca81;color:#282619;display:flex;align-items:center;padding:12px 18px;border-radius:14px;gap:5px}.basketOpen main{padding-bottom:90px}
 #kitchenList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .ticket .between h3{overflow-wrap:anywhere}.ticket .between>b{white-space:nowrap;color:var(--orange)}.ticket.closed{background:#f3f4ec}.ticket.closed .between>b{color:#637165}
+.voiceConsent{padding:12px;border-radius:16px;background:#edf3e8;color:var(--ink);text-align:left;font-size:14px}
+.voiceConsent p{margin-bottom:10px}
+.voiceConsent button{min-height:44px}
+#reference{background:#eef3eb;border-radius:17px;padding:0 14px}
+#reference summary{padding:12px 0;min-height:44px;font-weight:600;font-size:14px;color:var(--green);cursor:pointer}
+#reference summary svg{vertical-align:middle}
+#reference[open]{padding-bottom:12px}
+#reference .grid2{margin-top:10px}
+#reference button{min-height:44px;background:white}
+#reference #clearRef{margin-top:8px;width:100%;border-radius:15px}
+#reference .lens{min-height:160px;margin-top:10px}
+#reference .lens button{color:var(--ink)}
+#reference img,.retryImage{display:block;width:100%;max-height:30dvh;object-fit:contain;border-radius:16px}
 .lens,.scanner{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;min-height:260px;border-radius:20px;overflow:hidden;background:#193e30;color:#fff9ea;gap:13px;text-align:center}
 .lens>svg{width:58px;height:58px;color:#ffcd85}.lens span{color:#e0eddc;font-size:14px}
 .lens video,.scanner img{max-height:45dvh;display:block;width:100%;object-fit:contain}.lens video+button{position:absolute;bottom:15px}
@@ -90,6 +103,8 @@ dialog:has(.portionBox) .modalhead{margin-bottom:12px}
 .macro{height:9px;overflow:hidden;border-radius:10px;background:#e3e3d8}.macro span{height:100%;transition:width .25s}.macro span:first-child{background:#478461}.macro span:nth-child(2){background:#efa453}.macro span:nth-child(3){background:#bc8aa3}
 #scanFacts .nutriLine small:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#478461}
 #scanFacts .nutriLine div:nth-child(2) small:before{background:#efa453}#scanFacts .nutriLine div:nth-child(3) small:before{background:#bc8aa3}
+#foodResults{max-height:27dvh;overflow:auto;font-size:14px}
+#foodResults button.soft{min-height:44px}
 .foodChoices:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .foodChoices button.soft{padding:6px 10px;min-height:36px;font-size:13px;white-space:normal}
 .needsReview small{font-weight:600;color:#a4471a}

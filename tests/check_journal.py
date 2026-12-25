@@ -25,6 +25,7 @@ def check(browser):
         field = page.locator
         page.clock.set_fixed_time("2026-01-31T12:00:00")
         page.goto("https://appassets.androidplatform.net/")
+        check_reference(page, root)
         check_tips(page)
         check_local_order(page)
         field(".dayLink").tap()
@@ -177,6 +178,27 @@ def check(browser):
         assert all(len(entries) == 2 for entries in records())
         check_trends(page)
         assert not errors, errors
+
+
+def check_reference(page, root):
+    field = page.locator
+    field(".navScan").tap()
+    field("#foodSearch").fill("米饭 200克")
+    field("#foodResults button").filter(has_text="熟白长粒米").first.tap()
+    field('[data-frac="0.5"]').tap()
+    expect(field("#energy")).to_contain_text("130 kcal")
+    field("#reference summary").tap()
+    field("#refInput").set_input_files(root / "veggie.webp")
+    expect(field("#lens img")).to_be_visible()
+    expect(field("#makeRecipe")).to_have_count(0)
+    expect(field("#scanRows input")).to_have_value("200")
+    expect(field("#energy")).to_contain_text("130 kcal")
+    field("#clearRef").tap()
+    expect(field("#lens img")).to_have_count(0)
+    field("#refInput").set_input_files(root / "veggie.webp")
+    expect(field("#lens img")).to_be_visible()
+    field(".modalhead button").tap()
+    assert page.evaluate("!scanPreview && !scanPhoto && !scanStream && !readLocal('diary',[]).length")
 
 
 def check_tips(page):

@@ -211,6 +211,7 @@ function scanResult(title,ingredients){
      <div id="scanRows"></div>
      <div class="actions mealActions">${scanPhoto?btn('scanRecipe','这道怎么做','soft','id="makeRecipe"'):''}${btn('logMeal','记入今天','primary','id="log"')}</div>`);
   ingredients.forEach(addScanRow);
+  window.MealReminders?.addMealChoice();
   $('portion').oninput=updateScan;
   $('separate').onchange=updateScan;
   $('scanRows').oninput=$('scanRows').onchange=()=>{
@@ -386,6 +387,7 @@ function kitchenMenu(){
     ${[['library','book','菜谱本','收藏、搜索和编辑菜谱'],['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
     </div>`);
+  window.MealReminders?.addEntry(modal.querySelector('.kitchenLinks'));
 }
 function diary(){
   const logs=todayMeals();
@@ -522,6 +524,7 @@ async function mealAction(a,b,id){
       if(!ready)return;
       const logs=todayMeals();
       remember('diary',[{title:scanTitle,day:today(),id:newId(),items,per,percent:+$('portion').value},...logs]);
+      window.MealReminders?.onLogged();
       closeModal();navigate('fitness');return toast('已经记好了，今天也在认真照顾自己。');
     }
     case 'unlog':remember('diary',readLocal('diary',[]).filter(i=>i.id!==id));diary();return updateGoals();

@@ -10,12 +10,19 @@ from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi import Request
 import kitchen
 import ai
+import workflow
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(kitchen.router)
 app.include_router(ai.router)
+app.include_router(workflow.router)
+
+
+@app.get("/api/v1/openapi.json")
+def workflow_spec():
+    return workflow.app.openapi()
 
 
 @app.middleware("http")

@@ -404,12 +404,13 @@ function dailySummary(){
       <div class="dayNote">${hint}</div>
     </div>
     <button class="dayDetail" data-page="fitness" aria-label="查看今日饮食和运动明细">${icon('arrow')}</button>
-    ${!p?btn('profile','设目标','dayLink'):t.ok?btn('coach','下一餐','dayLink'):''}`;
+    ${btn('coach','下一餐','dayLink')}`;
 }
 function kitchenMenu(){
   popup('我的厨房',`<div class="kitchenLinks">
     ${[['library','book','菜谱本','收藏、搜索和编辑菜谱'],['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
+    <button data-action="backup">${icon('book')}<span>数据备份<small>导出或恢复个人记录</small></span>${icon('arrow')}</button>
     </div>`);
   window.MealReminders?.addEntry(modal.querySelector('.kitchenLinks'));
 }

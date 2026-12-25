@@ -11,6 +11,8 @@
 
 ![Connected home screen and portion review, followed by offline Android reminders](images/mobile-v4.webp)
 
+Tap **下一餐** to choose a dish using available ingredients, recent meals and optional goals. No account or profile is required.
+
 ## Choose a mode
 
 - **[Android 8.0+](ANDROID.md)** supports manual food logging, a local menu, and optional meal reminders offline. Build the test APK with Python and a JDK. No model or account is required for offline use.
@@ -18,7 +20,7 @@
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its five endpoints require a bearer token. No public server is provided.
 
 > [!TIP]
-> Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **营养健身 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
+> Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的厨房 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
 
 ## Run locally
 

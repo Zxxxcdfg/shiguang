@@ -100,6 +100,14 @@ class MealFlow(unittest.TestCase):
             for value in fake.values():
                 self.assertNotIn(value, status)
 
+    def test_guest_coach(self):
+        with patch.object(ai, "infer", return_value={"pick": 0, "tip": "可以配些青菜。"}) as model:
+            response = self.api.post("/api/coach", json={
+                "goal": None, "portion": None, "protein": None,
+                "candidates": [{"name": "炒饭", "kcal": 400, "protein": 12, "matched": 2}]})
+            self.assertEqual(response.status_code, 200)
+            self.assertIsNone(json.loads(model.call_args.args[0])["goal"])
+
     def test_cloud_limit(self):
         with patch.dict(os.environ, {"ZHIPU_API_KEY": "local-test"}), patch.object(
                 httpx.AsyncClient, "post", return_value=httpx.Response(429)) as call:

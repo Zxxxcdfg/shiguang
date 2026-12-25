@@ -190,7 +190,7 @@ function bindRows(d){
 }
 function fitness(d){
   page.innerHTML=`<div class="sectionHead between"><h2>营养健身</h2><div class="journalActions">
-    ${btn('trends',icon('fit')+'趋势','soft')}${btn('backup',icon('book')+'数据备份','soft')}</div></div>
+    ${btn('trends',icon('fit')+'趋势','soft')}${btn('coach',icon('star')+'下一餐','soft')}</div></div>
     <section class="split health"><div id="diary" class="panel stack"></div><div id="goals" class="panel stack"></div></section>
     <div class="between sectionHead" id="calculator"><h2>营养分析</h2>${btn('sample','载入示例','ghost')}</div>
     <div class="split"><div class="panel stack"><h3>${esc(d.name)}</h3>

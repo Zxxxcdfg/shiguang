@@ -26,10 +26,25 @@ def check(browser):
         page.clock.set_fixed_time("2026-01-31T12:00:00")
         page.goto("https://appassets.androidplatform.net/")
         field(".dayLink").tap()
+        expect(field("#askCoach")).to_have_count(0)
+        field("#pantry").fill("西红柿，米饭")
+        expect(field(".coachDish")).to_contain_text("烤时蔬鹰嘴豆饭")
+        field("#pantry").fill("白米饭 鸡蛋 米饭")
+        expect(field(".coachDish")).to_contain_text("金黄蔬菜蛋炒饭")
+        field("#swapCoach").tap()
+        assert "金黄蔬菜蛋炒饭" not in field(".coachDish").inner_text()
+        field("#pantry").fill("青柠叶")
+        expect(field("#choices")).to_contain_text("暂时没找到")
+        field("#clearPantry").tap()
+        field(".pantryChips button").first.tap()
+        field("#coachProfile").tap()
         for name, value in (("age", "25"), ("weight", "70"), ("height", "175")):
             field(f'[name="{name}"]').fill(value)
         field('[name="sex"]').select_option("m")
         field("#profileForm button.primary").tap()
+        expect(field("#pantry")).to_have_value("鸡蛋")
+        expect(field("#coachBudget")).to_contain_text("kcal")
+        field(".modalhead button").tap()
 
         def records():
             return page.evaluate("['diary','work'].map(key=>readLocal(key,[]))")
@@ -114,6 +129,7 @@ def check(browser):
                 "name": "test.json", "mimeType": "application/json", "buffer": json.dumps(data).encode()
             })
 
+        field(".navMine").tap()
         field('[data-action="backup"]').tap()
         assert set(export()) == {"app", "version", "diary", "work"}
         field("#includeProfile").check()
@@ -125,6 +141,7 @@ def check(browser):
         page.evaluate("localStorage.clear()")
         page.reload()
         field('#nav [data-page="fitness"]').tap()
+        field(".navMine").tap()
         field('[data-action="backup"]').tap()
         load({**backup, "work": [{**backup["work"][0], "day": "2026-02-30"}]})
         expect(field("#backupStatus")).to_contain_text("未更改")
@@ -148,6 +165,13 @@ def check(browser):
         expect(field("#dayCard")).to_contain_text("195 kcal")
         assert page.evaluate("readLocal('profile',null).weight") == 72
         assert records()[0][1]["per"][0] == 156
+        assert all(len(entries) == 2 for entries in records())
+        field(".dayLink").tap()
+        field("#pantry").fill("鸡蛋 米饭")
+        expect(field(".coachReason")).to_contain_text("2 天记过米饭")
+        field('[data-open="rice"]:visible').last.tap()
+        expect(field("#title")).to_have_text("金黄蔬菜蛋炒饭")
+        field(".modalhead button").tap()
         assert all(len(entries) == 2 for entries in records())
         check_trends(page)
         assert not errors, errors

@@ -32,10 +32,29 @@ def check(browser):
         expect(field(selector).first).to_be_visible()
     field("#nav [data-page=home]").tap()
     field(".dayLink").tap()
+    requests = []
+
+    def coach(route):
+        requests.append(route.request.post_data_json)
+        route.fulfill(json={"pick": 0, "tip": "搭配一份清炒西兰花。"})
+
+    page.route("**/api/coach", coach)
+    field("#pantry").fill("鸡蛋 米饭")
+    assert not requests
+    field("#askCoach").tap()
+    expect(field("#advice")).to_contain_text("西兰花")
+    assert requests[0]["goal"] is None and requests[0]["candidates"][0]["matched"] == 2
+    assert not {"diary", "work", "weight", "pantry", "profile"}.intersection(requests[0])
+    field("#coachProfile").tap()
     for name, value in (("age", "25"), ("weight", "70"), ("height", "175")):
         field(f'[name="{name}"]').fill(value)
     field('[name="sex"]').select_option("m")
     field("#profileForm button.primary").tap()
+    field("#leftMeals").select_option("3")
+    field("#askCoach").tap()
+    expect(field("#advice")).to_contain_text("西兰花")
+    assert requests[-1]["goal"] == "维持" and requests[-1]["portion"] > 0
+    field(".modalhead button").tap()
     expect(field(".dayLink")).to_have_text("下一餐")
 
     for index in range(2):

@@ -60,7 +60,7 @@ function explain(){
   <p>只适合 19–59 岁一般健康成人。体重偏低、BMI ≥ 30、BMI 低于 20 想减脂、孕哺期、进食障碍、需要医疗饮食或热量过低时不显示目标。请向专业人员咨询。</p>
   <p><a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noreferrer">静息代谢</a> · <a href="https://pacompendium.com/adult-compendium/" target="_blank" rel="noreferrer">2024 MET</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/28642676/" target="_blank" rel="noreferrer">运动蛋白质</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/28630601/" target="_blank" rel="noreferrer">体成分与饮食</a></p></details>`;
 }
-function profileForm(){
+function profileForm(afterSave=null){
   const p=readLocal('profile',{aim:0,factor:1.2});
   popup('算算我的一天',`<form id="profileForm" class="stack">
     <p class="sub">只保存在本设备。适合 19–59 岁的健康成年人。未成年人请按生长需要进食。</p>
@@ -84,7 +84,8 @@ function profileForm(){
     try{
       if(p.weight&&p.weight!==profile.weight&&readLocal('work',[]).some(w=>!w.weight))
         remember('work',workWithWeight(p.weight));
-      remember('profile',profile);closeModal();diary();updateGoals();toast('已按今天的活动重新估算。');
+      remember('profile',profile);closeModal();diary();updateGoals();
+      if(afterSave)afterSave();else toast('已按今天的活动重新估算。');
     }catch(err){report(err)}
   };
 }
@@ -128,41 +129,7 @@ function updateGoals(){
        已记 ${t.eaten} kcal · ${t.eaten<t.low?'距参考区间约 '+(t.low-t.eaten)+'–'+left+' kcal':left>=0?'已到参考范围':'今天略高于参考值，不必靠挨饿或加练补偿。'}<br>
        蛋白质 ${t.protein.toFixed(1)} g / ${t.pLow}–${t.pHigh} g</div>
        <p class="sub">${msg}</p>`:'<div class="warm">通用公式不适合直接给你定饮食目标。建议和医生或注册营养师一起确定合适的饮食量。</div>'}
-    ${t.ok?btn('coach',icon('star')+'下一餐怎么吃','secondary'):''}
     ${explain()}`;
-}
-function coach(){
-  const t=personal(),p=readLocal('profile',null);
-  if(!t?.ok)return;
-  const remain=Math.max(0,(t.low+t.high)/2-t.eaten);
-  const need=Math.max(0,t.pLow-t.protein);
-  popup('下一餐怎么吃',`<div class="hint">${goalNames[p.aim]}参考 · 今天已记 ${t.eaten} kcal，蛋白质 ${t.protein.toFixed(1)} g。只统计你记下的餐食。</div>
-    <label>今天还有几餐（含下一餐）<select id="leftMeals">${[1,2,3,4].map(n=>`<option ${n===(remain>1300?3:remain>750?2:1)?'selected':''}>${n}</option>`).join('')}</select></label>
-    <div id="choices" class="stack"></div><p class="sub">按已知营养筛选，示例菜一份可能只是这餐的一部分。请自行检查过敏原和忌口。</p>`);
-  const render=()=>{
-    const n=+$('leftMeals').value,amount=Math.round(remain/n),protein=Math.round(need/n);
-    const candidates=Object.keys(dishes()).map(id=>{
-      const d=find(id),{per,missing,ready}=estimate(d);
-      if(!ready||missing.length)return null;
-      const score=Math.abs(per[0]-amount)+Math.max(0,protein-per[1])*6;
-      return {id,name:d.name,kcal:Math.round(per[0]),protein:+per[1].toFixed(1),score};
-    }).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,3);
-    $('choices').innerHTML=`<p>${amount>=300?'按剩余参考量均分，每餐约 '+amount+' kcal。'+(protein?'蛋白质可参考 '+protein+' g。':'蛋白质已达参考下限。'):'今天记录的能量已经接近或达到参考范围。饿了仍可以正常吃饭，不建议跳餐。'}</p>
-      ${candidates.map(d=>`<div class="between line"><button data-open="${d.id}">${esc(d.name)} ${icon('arrow')}</button><small>${d.kcal} kcal · 蛋白质 ${d.protein} g</small></div>`).join('')}
-      ${standalone?'':'<button id="askCoach" class="secondary">让小食帮我挑一挑</button><div role="status" id="advice"></div>'}`;
-    if(!$('askCoach'))return;
-    $('askCoach').onclick=async e=>{
-      const out=$('advice');e.target.disabled=true;out.textContent='小食正在比较营养和家里的口味…';
-      try{
-        const result=await postJson('coach',{model:routes.text,goal:goalNames[p.aim],portion:amount>=300?amount:null,protein,preference:book.preference,
-          candidates:candidates.map(({name,kcal,protein})=>({name,kcal,protein}))});
-        const chosen=candidates[result.pick];
-        out.innerHTML=`<div class="hint"><strong>${esc(chosen.name)}</strong><br>${esc(result.tip)}</div>`+btn('chooseCoach','查看这道菜','soft',`data-id="${chosen.id}"`);
-      }catch(err){out.textContent=err.message+' 仍可按热量和蛋白质比较上面的菜。'}
-      finally{e.target.disabled=false}
-    };
-  };
-  $('leftMeals').onchange=render;render();
 }
 function wellnessAction(a,b,id){
   switch(a){
@@ -183,7 +150,6 @@ function wellnessAction(a,b,id){
       return savedEntry(day,id?'运动已更新':'已记录额外运动消耗');
     }
     case 'coach':return coach();
-    case 'chooseCoach':return detail(find(id));
     default:return journalAction(a,id);
   }
 }

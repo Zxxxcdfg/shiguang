@@ -23,7 +23,7 @@ PACKAGES = [
     ("build-tools_r35_windows.zip", BUILD, "5753c679a1b90bcf6fbc9945a2ce39dfb9e74f1df0831a1e1866ae5b594326f0"),
     ("platform-tools-latest-windows.zip", SDK / "platform-tools", "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d")
 ]
-ASSETS = """index.html journal.js journal.css trends.js trends.css styles.css meals.css app.js meals.js wellness.js recipes.js foods.js
+ASSETS = """index.html journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
 fruit.webp veggie.webp remind.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"

@@ -1,0 +1,35 @@
+dialog:has(#coachPanel){width:min(94vw,520px)}
+dialog:has(#coachPanel) .modalhead{margin-bottom:10px}
+#coachPanel,#choices,.coachCard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#coachPanel{gap:10px}
+#coachPanel label{font-size:15px;font-weight:600;color:var(--ink)}
+#clearPantry,#coachProfile,#askCoach{color:var(--green);font-size:14px;min-height:36px}
+#clearPantry{padding:0 6px}
+#pantry{border-radius:15px;font-size:16px;min-height:46px}
+.pantryChips{display:flex;flex-wrap:wrap;gap:6px}
+.pantryChips button{background:#edf2e9;color:#355d47;font-weight:550;border:1px solid #e3eadf;padding:0 11px;min-height:38px;border-radius:21px;font-size:14px}
+.pantryChips button[aria-pressed=true]{background:#275a40;color:white;border-color:#275a40;box-shadow:0 3px 8px #28594222}
+.pantryChips button:active{transform:scale(.93)}
+#coachProfile{justify-self:start}
+.coachGoal{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coachGoal select{width:auto;margin-left:auto;min-height:40px;font-size:14px;padding:6px 10px}
+#coachBudget{width:100%;text-wrap:balance;font-size:13px;line-height:1.6;color:#486456}
+.coachCard{background:linear-gradient(145deg,#fff,#f4f8ec);padding:15px;border-radius:22px;border:1px solid #e1e7db;box-shadow:0 9px 30px #35563e0a;overflow-wrap:anywhere}
+.coachDish{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:13px}
+.coachDish img,.coachDish .plate{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:19px;background:#edf0e2;animation:coachIn .24s ease-out}
+.coachDish h3{margin:3px 0;line-height:1.4;font-size:18px}
+.coachDish p,.coachDish small,.coachItems,.coachReason{font-size:13px;line-height:1.65}
+.coachItems{border-top:1px solid #dbe5d7;padding-top:10px}
+.coachItems b{display:inline-block;margin-right:9px;color:#426749}
+.coachReason{display:flex;align-items:center;gap:7px;color:#45614c}
+.coachButtons{display:flex;gap:8px}
+.coachButtons button{flex:1;min-height:44px;font-size:14px;padding:8px 10px}
+#askCoach{min-height:44px}
+#choices #advice:empty{display:none}
+.coachPrivacy,.coachCaution,#choices #advice{font-size:13px;line-height:1.6;color:#616e62;overflow-wrap:anywhere}
+.coachPrivacy{margin-top:-12px}
+@keyframes coachIn{from{opacity:.5;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:700px){.desktopKitchen{display:none}}
+@media(max-width:400px){.pantryChips{gap:5px}.pantryChips button{font-size:13px;padding:0 8px}.coachCard{padding:12px}.coachDish h3{font-size:17px}}
+@media(max-width:340px){.pantryChips button{padding:0 6px;font-size:12px}.coachDish{gap:9px}.coachButtons button{padding:6px}}
+@media(prefers-reduced-motion:reduce){.coachDish img,.coachDish .plate{animation:none}.pantryChips button{transition:none}.pantryChips button:active{transform:none}}

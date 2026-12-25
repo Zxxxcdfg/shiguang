@@ -9,10 +9,10 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from PIL import Image
 
-import ai
-import kitchen
-import media
-from server import app
+from backend import ai
+from backend import kitchen
+from backend import media
+from backend.server import app
 
 
 class KitchenTest(unittest.TestCase):

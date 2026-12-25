@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-import harmony
+from tools import harmony
 
 
 class HarmonyTest(unittest.TestCase):
@@ -13,10 +13,10 @@ class HarmonyTest(unittest.TestCase):
         output = patch("builtins.print")
         output.start()
         self.addCleanup(output.stop)
-        mock = patch("harmony.hdc")
+        mock = patch("tools.harmony.hdc")
         self.hdc = mock.start()
         self.addCleanup(mock.stop)
-        web = patch("harmony.httpx.Client")
+        web = patch("tools.harmony.httpx.Client")
         self.client = web.start().return_value.__enter__.return_value
         self.addCleanup(web.stop)
         self.client.get.return_value.status_code = 200

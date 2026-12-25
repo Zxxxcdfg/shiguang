@@ -14,14 +14,14 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
-import ai
-import conversation
-from kitchen import Dish
+from backend import ai
+from backend import conversation
+from backend.kitchen import Dish
 
 router = APIRouter(prefix="/api/v1")
 # 安卓离线页和服务端共用同一份静态表，每行是一个数组，保留旧编号。
 FOODS = [literal_eval(line.strip().rstrip(",")) for line in
-         Path(__file__).with_name("foods.js").read_text(encoding="utf-8").splitlines()
+         (Path(__file__).resolve().parents[1] / "frontend/foods.js").read_text(encoding="utf-8").splitlines()
          if line.lstrip().startswith("[")]
 
 

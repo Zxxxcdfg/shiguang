@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
-import server
+from backend import server
 
 
 class Integration(unittest.TestCase):

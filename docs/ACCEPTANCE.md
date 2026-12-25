@@ -36,7 +36,7 @@ Windows、Python 3.12 全部 26 项 unittest 通过。check_mobile.py 使用 Chr
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m pip install playwright
-.\.venv\Scripts\python.exe check_mobile.py
+.\.venv\Scripts\python.exe tests/check_mobile.py
 ~~~
 
 ## 三分钟课堂演示

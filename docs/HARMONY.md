@@ -4,15 +4,15 @@
 
 ## 首次连接
 
-1. 按 [README](README.md) 启动电脑服务。电脑浏览器打开首页，确认能看到「食光」。
+1. 按 [README](../README.md) 启动电脑服务。电脑浏览器打开首页，确认能看到「食光」。
 2. 电脑安装华为 [DevEco Studio](https://developer.huawei.com/consumer/cn/deveco-studio/) 或 HarmonyOS SDK 中的 HDC。已安装的可直接使用。打开 PowerShell，在项目目录运行下方命令。若 HDC 未加入 PATH，给脚本传入实际的 hdc.exe 完整路径。
 3. 手机设置中进入「关于手机」，连续点版本号 7 次，按系统提示开启开发者模式。若提示重启，重启后在设置中搜索「开发人员选项」，开启 USB 调试。菜单位置因系统版本而异。
 4. 用能传数据的 USB 线连接，保持手机解锁，按需选「传输文件」。只允许自己的测试电脑调试。连接时只保留一台已授权的鸿蒙测试手机。
 
 ~~~powershell
-.\.venv\Scripts\python.exe harmony.py
+.\.venv\Scripts\python.exe tools/harmony.py
 # 如果找不到 HDC，改用以下形式，路径换成本机实际位置
-.\.venv\Scripts\python.exe harmony.py --hdc "C:\你的SDK路径\toolchains\hdc.exe"
+.\.venv\Scripts\python.exe tools/harmony.py --hdc "C:\你的SDK路径\toolchains\hdc.exe"
 ~~~
 
 脚本检查电脑版和 USB 授权，建立手机 8000 到电脑 8000 的反向转发，确认后请求系统打开浏览器。若没有自动跳转，在华为浏览器地址栏输入完整的 http://127.0.0.1:8000/ 。保持电脑运行、数据线连接。重新插线后再运行脚本。
@@ -32,8 +32,8 @@
 ## 检查与结束
 
 ~~~powershell
-.\.venv\Scripts\python.exe harmony.py --check
-.\.venv\Scripts\python.exe harmony.py --disconnect
+.\.venv\Scripts\python.exe tools/harmony.py --check
+.\.venv\Scripts\python.exe tools/harmony.py --disconnect
 ~~~
 
 第一条只检查连接和服务。第二条移除匹配的 8000 反向转发，不停止电脑端。若之前指定了 --hdc，请给这两条命令也加上同样的参数。完成后拔线并按需关闭 USB 调试、撤销电脑授权。

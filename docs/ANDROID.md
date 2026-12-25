@@ -27,7 +27,7 @@
 推荐 Windows x64、Python 3.12、JDK 16 或 17，确保 java、javac 和 keytool 可用。Android 8.0 以上，目标 Android 15 / API 35。先按 README 安装 Python 依赖。在项目根目录运行以下命令。
 
 ~~~powershell
-.\.venv\Scripts\python.exe build_android.py
+.\.venv\Scripts\python.exe android/build_android.py
 .\.runtime\android\sdk\platform-tools\adb.exe devices
 ~~~
 
@@ -36,7 +36,7 @@
 只在自己的测试设备上开启 USB 调试，核对授权电脑。将下例设备编号换成 adb devices 中要使用的序列号。
 
 ~~~powershell
-.\.venv\Scripts\python.exe build_android.py --install emulator-5564
+.\.venv\Scripts\python.exe android/build_android.py --install emulator-5564
 ~~~
 
 如果已安装同一构建的 APK，只需要连接服务，则执行以下命令。数据线断开或手机重启后需重新转发。

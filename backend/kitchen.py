@@ -1,7 +1,7 @@
 """本机家庭菜谱与用餐记录。"""
 import base64
 import json
-from media import jpeg
+from backend.media import jpeg
 import sqlite3
 from contextlib import closing
 from datetime import date
@@ -14,7 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 router = APIRouter(prefix="/api")
-DB = Path(__file__).with_name("data") / "kitchen.sqlite3"
+DB = (Path(__file__).resolve().parents[1] / "data") / "kitchen.sqlite3"
 
 
 class Ingredient(BaseModel):

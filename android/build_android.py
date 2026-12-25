@@ -10,7 +10,8 @@ from pathlib import Path
 
 import httpx
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = ROOT / "android"
 WORK = ROOT / ".runtime" / "android"
 SDK = WORK / "sdk"
 BUILD = SDK / "build-tools/35.0.0"
@@ -71,7 +72,8 @@ def build(tmp):
 </vector>""", encoding="utf8")
     Path("assets").mkdir()
     for name in ASSETS:
-        shutil.copyfile(ROOT / name, Path("assets") / name)
+        folder = ANDROID if name.startswith("remind") else ROOT / "frontend"
+        shutil.copyfile(folder / name, Path("assets") / name)
     # Only the packaged Android screen loads the native reminder controls.
     entry = Path("assets/index.html")
     html = entry.read_text(encoding="utf8").replace('<script defer src="/app.js">',
@@ -79,12 +81,12 @@ def build(tmp):
     entry.write_bytes(html.encode("utf8"))
     aapt = BUILD / "aapt2.exe"
     run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
-    shutil.copyfile(ROOT / "AndroidManifest.xml", "AndroidManifest.xml")
+    shutil.copyfile(ANDROID / "AndroidManifest.xml", "AndroidManifest.xml")
     run(aapt, "link", "-o", "app.apk", "-I", os.path.relpath(PLATFORM), "--manifest", "AndroidManifest.xml",
         "-A", "assets", "resources.zip")
     Path("classes").mkdir()
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", PLATFORM,
-        "-d", "classes", ROOT / "MainActivity.java", ROOT / "ReminderPlan.java", ROOT / "Reminders.java")
+        "-d", "classes", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *Path("classes").rglob("*.class"))
     with zipfile.ZipFile("app.apk","a") as apk:

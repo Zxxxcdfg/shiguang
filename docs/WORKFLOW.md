@@ -4,7 +4,7 @@
 
 ## 先用 30 秒试算一次
 
-按 [README](README.md) 启动食光。打开 [本机首页](http://127.0.0.1:8000/)，点页脚「工作流 API → 运行示例」。也可以在另一个 PowerShell 直接运行以下命令，营养计算不需要安装模型。
+按 [README](../README.md) 启动食光。打开 [本机首页](http://127.0.0.1:8000/)，点页脚「工作流 API → 运行示例」。也可以在另一个 PowerShell 直接运行以下命令，营养计算不需要安装模型。
 
 ~~~powershell
 $body = '{"items":[{"food":1,"grams":200}],"percent":50}'
@@ -23,7 +23,7 @@ $result.nutrition
 ~~~powershell
 $env:SHIGUANG_WORKFLOW_TOKEN = & .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
 $headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
-$api = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','workflow:app','--host','127.0.0.1','--port','8010','--no-access-log' -WindowStyle Hidden -PassThru
+$api = Start-Process -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','backend.workflow:app','--host','127.0.0.1','--port','8010','--no-access-log' -WindowStyle Hidden -PassThru
 ~~~
 
 等待约两秒，在同一窗口运行以下命令。用完后按下文关闭。
@@ -86,7 +86,7 @@ import httpx
 headers = {"Authorization": "Bearer " + os.environ["SHIGUANG_WORKFLOW_TOKEN"]}
 with httpx.Client(base_url="http://127.0.0.1:8010/api/v1/", headers=headers, timeout=150, trust_env=False) as client:
     names = {r["food"]: r["name"] for r in client.get("foods").raise_for_status().json()}
-    photo = ("rice.webp", Path("rice.webp").read_bytes(), "image/webp")
+    photo = ("rice.webp", Path("frontend/rice.webp").read_bytes(), "image/webp")
     scan = client.post("scan", files={"photo": photo}).raise_for_status().json()
     for row in scan["foods"]:
         print(row["name"], row["grams"], names.get(row["food"]), [names[i] for i in row["choices"]])

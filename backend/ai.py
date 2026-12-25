@@ -8,9 +8,9 @@ import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-import cloud
-from kitchen import Dish
-from media import VOICE, jpeg, recognize, video_extract
+from backend import cloud
+from backend.kitchen import Dish
+from backend.media import VOICE, jpeg, recognize, video_extract
 
 router = APIRouter(prefix="/api")
 MODEL = "http://127.0.0.1:18089"
@@ -77,7 +77,7 @@ async def infer(prompt, frames, system, schema, tokens, think=False, model="loca
             raise ValueError
         return json.loads(message.strip().removeprefix('```json').removesuffix('```').strip())
     except httpx.ConnectError:
-        raise HTTPException(503, "本地图文模型尚未启动，请先运行 start.py，或直接选一道家常菜。") from None
+        raise HTTPException(503, "本地图文模型尚未启动，请先运行 python -m backend.start，或直接选一道家常菜。") from None
     except httpx.TimeoutException:
         raise HTTPException(504, "小食等待超时，请稍后再试。") from None
     except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):

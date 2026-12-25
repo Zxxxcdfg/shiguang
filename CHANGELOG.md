@@ -1,6 +1,12 @@
 # 食光更新日志
 
-按时间倒序记录。快速入口：[项目说明](README.md) · [验收记录](ACCEPTANCE.md) · [鸿蒙实测](HARMONY.md) · [安卓部署](ANDROID.md) · [模型接入](MODELS.md)
+按时间倒序记录。快速入口：[项目说明](README.md) · [验收记录](docs/ACCEPTANCE.md) · [鸿蒙实测](docs/HARMONY.md) · [安卓部署](docs/ANDROID.md) · [模型接入](docs/MODELS.md)
+
+## 2026-12-25 · 0.4.0 · GitHub 目录整理
+
+保留 Gitee 提交历史，按 Android、共享界面、后端、文档、测试与工具分类。Python 服务改用模块方式启动，静态资源、测试样例和 Android 构建改为读取对应目录。依赖和数据格式沿用原版。请从[仓库根目录](README.md)运行新命令。Gitee 版沿用原目录与命令。
+
+已核对相对链接、单元测试、两个 HTTP 服务与 APK 构建。公网部署、实体 Android 设备和跨设备家庭权限仍需另行验证。下一步先完成[独立服务远程验收](docs/DEPLOY.md)。
 
 ## 2026-12-25 · 0.4.0 · Android 温馨提醒与连续菜谱对话
 
@@ -18,11 +24,11 @@
 
 **下一步**　未开通云资源，未验证 Docker 实际构建、学校远程调用或实体手机。先核实托管范围和费用，在授权后用外网重跑五个接口。再用实体 Android 手机验证后台、节电、跨日和重启。家庭账号隔离、免配置云端识图、全套界面改版、小程序与鸿蒙 HAP 仍待完成。
 
-[提醒设置](ANDROID.md) · [对话示例](WORKFLOW.md) · [公网部署](DEPLOY.md) · [验收结果](ACCEPTANCE.md) · [待办](ROADMAP.md)。组内包「食光-0.4.0-组内演示包.zip」含源码、调试 APK、独立部署包、OpenAPI、说明、截图和 SHA-256 清单。
+[提醒设置](docs/ANDROID.md) · [对话示例](docs/WORKFLOW.md) · [公网部署](docs/DEPLOY.md) · [验收结果](docs/ACCEPTANCE.md) · [待办](docs/ROADMAP.md)。组内包「食光-0.4.0-组内演示包.zip」含源码、调试 APK、独立部署包、OpenAPI、说明、截图和 SHA-256 清单。
 
 ## 2026-12-25 · 0.3.1 · 补充手机端路线与验收待办
 
-新增 [手机端待办](ROADMAP.md) 及首页入口。现有拍照记餐、家庭点单、语音跟做与工作流 API 不变。先做 Android 免配置联网、温馨提醒和对话改菜，再接微信小程序，后续做鸿蒙 HAP。
+新增 [手机端待办](docs/ROADMAP.md) 及首页入口。现有拍照记餐、家庭点单、语音跟做与工作流 API 不变。先做 Android 免配置联网、温馨提醒和对话改菜，再接微信小程序，后续做鸿蒙 HAP。
 
 仅改 Markdown，沿用 FastAPI、SQLite 和 Java WebView，无依赖、权限或数据变化。已核对学校对话流、Android 与微信文档，检查链接、源码和组内包 SHA-256。解压复测 25 项通过，缺 Vosk 模型跳过 1 项。未接通学校对话服务、部署公网或复测真机。
 
@@ -51,7 +57,7 @@ Windows Python 3.12 的 26 项测试全部通过。Chrome 模拟触控、真实�
 
 先在鸿蒙 7 通过 USB 打开新版，检查真实相册照片和相机取景。验收时把青豆改为豌豆，调整米饭到 220 g 并选半份，生成后返回核对，确认用量保留、没有重复记账。后续用称重样本验证份量误差。跨设备调用前还需独立 HTTPS 入口、限流和访问控制。
 
-[接入文档](WORKFLOW.md) · [验收记录](ACCEPTANCE.md) · [启动说明](README.md) · [Android](ANDROID.md)。组内包为「食光-0.3.1-组内演示包.zip」，含源码、APK、OpenAPI、截图和本日志。
+[接入文档](docs/WORKFLOW.md) · [验收记录](docs/ACCEPTANCE.md) · [启动说明](README.md) · [Android](docs/ANDROID.md)。组内包为「食光-0.3.1-组内演示包.zip」，含源码、APK、OpenAPI、截图和本日志。
 
 ## 2026-12-24 · 0.3 · 补充项目更新日志
 
@@ -110,7 +116,7 @@ Windows Python 3.12 的 26 项测试全部通过。Chrome 模拟触控、真实�
 
 后续还计划评估冰箱食材识别、食品营养标签、视频平台分享链接解析和鸿蒙原生应用。当前分享链接只能收藏和跳转，解析短视频需上传有权处理的文件。
 
-**交付**　[Gitee 提交历史](https://gitee.com/linging-ml/shiguang/commits/master) 中的 0.3 版本基线为 `e0500eb`。组内演示包包含源码、调试 APK、使用说明和截图。可查看[界面预览](mobile-v3.webp)和[验收步骤](ACCEPTANCE.md)。
+**交付**　[Gitee 提交历史](https://gitee.com/linging-ml/shiguang/commits/master) 中的 0.3 版本基线为 `e0500eb`。组内演示包包含源码、调试 APK、使用说明和截图。可查看[界面预览](docs/images/mobile-v3.webp)和[验收步骤](docs/ACCEPTANCE.md)。
 
 ## 2026-12-24 · 0.2 · 家庭点菜、营养与移动端联调
 
@@ -120,4 +126,4 @@ Windows Python 3.12 的 26 项测试全部通过。Chrome 模拟触控、真实�
 - **技术栈**　采用原生网页、FastAPI、SQLite、本机 Qwen 和 Vosk，接入可选云端平台。使用 Android WebView、ADB 和 HDC 做移动端联调。
 - **验证**　21 项自动化测试通过。鸿蒙 7 真机验证相机预览、语音翻步、手机下单和电脑接单。Android 15 模拟器完成安装和独立、连接两种模式检查。
 - **当时未完成**　任意份量和首页摄入概览在 0.3 补齐。现场拍摄后完整识图、语音稳定性和脱离电脑联网仍待验证或开发。
-- **交付**　0.2 版本基线为 `9660d7f`。可查看[鸿蒙实测过程](HARMONY.md)。
+- **交付**　0.2 版本基线为 `9660d7f`。可查看[鸿蒙实测过程](docs/HARMONY.md)。

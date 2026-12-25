@@ -8,3 +8,8 @@ uploads/
 *.log
 .runtime/
 data/
+
+API.txt
+*.keystore
+*.jks
+*.apk

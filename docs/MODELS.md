@@ -11,8 +11,8 @@
 在项目根目录运行下面其中一条，避免重复占用 8000 端口。第一条交互输入，第二条读取上一层目录中用户自行管理的 UTF-8 文本。不要把配置文件放进仓库。
 
 ~~~powershell
-.\.venv\Scripts\python.exe run_cloud.py
-.\.venv\Scripts\python.exe run_cloud.py --config ..\API.txt
+.\.venv\Scripts\python.exe -m backend.run_cloud
+.\.venv\Scripts\python.exe -m backend.run_cloud --config ..\API.txt
 ~~~
 
 文本每段第一行用「智谱」「Agnes」或「魔搭社区」，下一行用「密钥：」加该平台凭证，文本中的网址不会作为请求目标。也可在启动前由受信任环境设置 ZHIPU_API_KEY、AGNES_API_KEY、MODELSCOPE_API_TOKEN。后端只访问程序固定的官方 HTTPS 地址，不跟随重定向。更新配置后重启服务。

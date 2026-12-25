@@ -4,9 +4,9 @@ import subprocess
 from pathlib import Path
 
 import uvicorn
-from cloud import SERVICES
+from backend.cloud import SERVICES
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / ".runtime"
 LLAMA = RUNTIME / "llama" / "llama-server.exe"
 MODEL = RUNTIME / "Qwen3-VL-2B-Instruct-Q4_K_M.gguf"
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     os.chdir(ROOT)
     model = launch()
     try:
-        uvicorn.run("server:app", host="127.0.0.1", port=8000, access_log=False)
+        uvicorn.run("backend.server:app", host="127.0.0.1", port=8000, access_log=False)
     finally:
         if model is not None:
             model.terminate()

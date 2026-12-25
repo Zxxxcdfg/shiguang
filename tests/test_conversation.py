@@ -6,9 +6,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-import ai
-import conversation
-import workflow
+from backend import ai
+from backend import conversation
+from backend import workflow
 
 
 class ConversationTest(unittest.TestCase):
@@ -82,7 +82,7 @@ class ConversationTest(unittest.TestCase):
         self.message("番茄", 429)
 
     def test_reminder_copy(self):
-        groups = Path(__file__).with_name("reminders.txt").read_text(encoding="utf8").strip().split("\n\n")
+        groups = (Path(__file__).resolve().parents[1] / "android/reminders.txt").read_text(encoding="utf8").strip().split("\n\n")
         self.assertEqual([len(g.splitlines()) for g in groups], [60,60,60,60,30])
         lines = [line.strip() for g in groups for line in g.splitlines()]
         self.assertEqual(len(set(lines)), 270)

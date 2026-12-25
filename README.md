@@ -2,7 +2,7 @@
 
 给自己记一餐，给家人点道菜。食光支持拍照估算营养、家庭点菜、运动记录和逐步跟做。家里人可以互相点菜和接单，无需付款。
 
-[Android 安装](ANDROID.md) · [工作流 API](WORKFLOW.md) · [HTTPS 部署](DEPLOY.md) · [更新日志](CHANGELOG.md) · [验收记录](ACCEPTANCE.md) · [手机端计划](ROADMAP.md) · [English](README.en.md)
+[Android 安装](docs/ANDROID.md) · [工作流 API](docs/WORKFLOW.md) · [HTTPS 部署](docs/DEPLOY.md) · [更新日志](CHANGELOG.md) · [验收记录](docs/ACCEPTANCE.md) · [手机端计划](docs/ROADMAP.md) · [English](docs/README.en.md)
 
 ## 0.4.0 有什么新功能
 
@@ -12,7 +12,7 @@
 | 把食光接入其他项目 | 用独立服务 `POST /api/v1/chat`，从「我有番茄、鸡蛋和土豆」开始，试试「去掉鸡蛋，确认」「换一道」「开始做菜」 |
 | 不下载模型也能演示 | 直接用 APK 手动记餐、点菜或设置提醒。部署包能独立查表、计算营养、演示四道内置菜。拍照识别和更多做法需要另配模型 |
 
-![连接模式的首页与份量核对，Android 独立模式的温馨提醒](mobile-v4.webp)
+![连接模式的首页与份量核对，Android 独立模式的温馨提醒](docs/images/mobile-v4.webp)
 
 0.4.0 尚未部署公网服务。Android 拍照识别仍需连接运行模型的电脑。鸿蒙 7 目前通过浏览器联调，原生 HAP 和微信小程序在计划中。
 
@@ -20,7 +20,7 @@
 
 - 打开首页，点「用这道菜试试识别」，核对整盘食物和份量。遇到青豆、彩椒等会提供候选。整份炒饭和配料同时出现时，先删掉重叠项或确认相互独立。
 - 点「这道怎么做」，按核对后的整盘清单生成草稿。滑块只影响实际摄入。失败可原地重试，草稿可返回核对。保存菜谱与记入今天分开进行。
-- 页脚「工作流 API」可以直接试算、查看 JSON 和下载 [OpenAPI 描述](http://127.0.0.1:8000/api/v1/openapi.json)。[接入文档](WORKFLOW.md) 包括独立服务、鉴权、Python 示例和错误处理。独立服务另提供对话和清除会话，不开放家庭数据接口。
+- 页脚「工作流 API」可以直接试算、查看 JSON 和下载 [OpenAPI 描述](http://127.0.0.1:8000/api/v1/openapi.json)。[接入文档](docs/WORKFLOW.md) 包括独立服务、鉴权、Python 示例和错误处理。独立服务另提供对话和清除会话，不开放家庭数据接口。
 
 ## 手机端
 
@@ -37,7 +37,7 @@
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe start.py
+.\.venv\Scripts\python.exe -m backend.start
 ~~~
 
 打开 [食光本机网页](http://127.0.0.1:8000)。页脚显示「本机 Qwen 在线」后可以识图。以后只执行最后一行。按 Ctrl+C 停止。不能直接双击 HTML 或换成静态文件服务器。
@@ -45,24 +45,24 @@ python -m venv .venv
 **可选安装本机 AI**　要用本机识图与语音，先停服务，再运行下方命令，完成后重新启动。模型与运行库首次下载约 3.5 GB，建议预留至少 8 GB。安装脚本检查 SHA-256。点菜、手动营养、健身计算和已有菜谱均无需本机模型。中文语音需要 Vosk。
 
 ~~~powershell
-.\.venv\Scripts\python.exe install_models.py
+.\.venv\Scripts\python.exe tools/install_models.py
 ~~~
 
-要使用智谱、Agnes 或魔搭，先停掉原服务，用以下命令替换最后一行。在终端按提示输入凭证，可跳过不用的平台。也可用 [仓库外的配置文件](MODELS.md)。选择模型前先核实账号额度。
+要使用智谱、Agnes 或魔搭，先停掉原服务，用以下命令替换最后一行。在终端按提示输入凭证，可跳过不用的平台。也可用 [仓库外的配置文件](docs/MODELS.md)。选择模型前先核实账号额度。
 
 ~~~powershell
-.\.venv\Scripts\python.exe run_cloud.py
+.\.venv\Scripts\python.exe -m backend.run_cloud
 ~~~
 
 ## 在鸿蒙 7 手机上体验
 
-先启动电脑版，用 USB 数据线连接一台已授权调试的鸿蒙手机。在项目目录另开 PowerShell，运行以下命令。HDC 路径、授权和断开操作见 [鸿蒙 7 真机指南](HARMONY.md)。
+先启动电脑版，用 USB 数据线连接一台已授权调试的鸿蒙手机。在项目目录另开 PowerShell，运行以下命令。HDC 路径、授权和断开操作见 [鸿蒙 7 真机指南](docs/HARMONY.md)。
 
 ~~~powershell
-.\.venv\Scripts\python.exe harmony.py
+.\.venv\Scripts\python.exe tools/harmony.py
 ~~~
 
-手机浏览器打开 http://127.0.0.1:8000/ 。鸿蒙 7 真机已验证相机预览、示例图识别、语音翻步、手机点菜与电脑接单。详见 [真机测试记录与限制](HARMONY.md)。此方式依赖电脑服务，使用时请保持 USB 连接，无须安装 APK。
+手机浏览器打开 http://127.0.0.1:8000/ 。鸿蒙 7 真机已验证相机预览、示例图识别、语音翻步、手机点菜与电脑接单。详见 [真机测试记录与限制](docs/HARMONY.md)。此方式依赖电脑服务，使用时请保持 USB 连接，无须安装 APK。
 
 ## 从首页开始
 
@@ -86,17 +86,17 @@ python -m venv .venv
 
 ## 项目导航
 
-| 区域 | 文件与用途 |
+| 目录 | 内容 |
 | --- | --- |
-| 首页、菜谱、烹饪 | index.html、app.js、styles.css、recipes.js、voice.js、recorder.js |
-| 拍照、点菜、运动 | meals.js、meals.css、wellness.js、foods.js |
-| 后端和存储 | server.py、kitchen.py、media.py、workflow.py、conversation.py、[工作流调用](WORKFLOW.md) |
-| 模型与启动 | ai.py、cloud.py、start.py、run_cloud.py、install_models.py、requirements.txt |
-| Android | MainActivity.java、ReminderPlan.java、Reminders.java、remind.js、remind.css、reminders.txt、AndroidManifest.xml、build_android.py |
-| 鸿蒙浏览器联调 | harmony.py、test_harmony.py、[真机指南](HARMONY.md) |
-| 验证 | test_server.py、test_kitchen.py、test_meals.py、test_conversation.py、test_harmony.py、check_mobile.py、[验收说明](ACCEPTANCE.md) |
-| 运行时文件 | .runtime 下存工具、权重、日志和调试签名，.venv 为 Python 环境，data 为家庭数据。均不提交。 |
+| [android](android/) | Android 原生入口、通知调度、提醒文案与 APK 构建 |
+| [frontend](frontend/) | 手机和本机共用的界面、菜谱、图片与营养表 |
+| [backend](backend/) | 家庭服务、AI 模型适配和独立对话工作流 |
+| [docs](docs/) | [课堂验收](docs/ACCEPTANCE.md)、[学校工作流](docs/shiguang.yml)、[部署指南](docs/DEPLOY.md)与截图 |
+| [tests](tests/) | Python 单元测试和手机尺寸的浏览器检查 |
+| [tools](tools/) | 可选模型下载工具与鸿蒙 USB 联调脚本 |
+
+在仓库根目录运行 `.\.venv\Scripts\python.exe -m unittest -v`。首次运行可跳过本地模型。工具和模型放在 .runtime，Python 环境放在 .venv，家庭数据放在 data。三者均不提交。
 
 SQLite 数据库 data/kitchen.sqlite3 保存共享的家庭菜谱、封面、计划、点菜单和记忆。停止服务后再备份。购物篮、今日记录、运动和个人目标存于当前浏览器或手机的本地存储，不跨设备合并。清除应用或站点数据会删除这些本地记录。
 
-家庭应用仅监听本机，不要对外开放端口。[学校工作流文件](shiguang.yml)可供课程导入。学校 [演示工作流](http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX) 使用 HTTP，只试非敏感示例。公开仓库前请审查学校链接、工作流权限和历史提交。
+家庭应用仅监听本机，不要对外开放端口。[学校工作流文件](docs/shiguang.yml)可供课程导入。学校 [演示工作流](http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX) 使用 HTTP，只试非敏感示例。公开仓库前请审查学校链接、工作流权限和历史提交。

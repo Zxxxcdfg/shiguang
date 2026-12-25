@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 
-DEST = Path(__file__).resolve().parent / ".runtime"
+DEST = Path(__file__).resolve().parents[1] / ".runtime"
 BASE = "https://www.modelscope.cn/models/unsloth/Qwen3.5-4B-GGUF/resolve/master/"
 FILES = [
     ("vosk.zip", "https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip",
@@ -78,4 +78,4 @@ if __name__ == "__main__":
             if path.suffix == ".zip":
                 with zipfile.ZipFile(path) as archive:
                     archive.extractall(DEST / "llama" if path.name == "llama.zip" else DEST)
-    print("安装完成。请运行 python start.py。")
+    print("安装完成。请运行 python -m backend.start。")

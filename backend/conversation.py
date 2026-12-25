@@ -8,8 +8,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-import ai
-from kitchen import Dish
+from backend import ai
+from backend.kitchen import Dish
 
 router = APIRouter(prefix="/api/v1")
 TTL = 1800

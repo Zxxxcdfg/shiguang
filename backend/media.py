@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
-RUNTIME = Path(__file__).with_name(".runtime")
+RUNTIME = (Path(__file__).resolve().parents[1] / ".runtime")
 VOICE = RUNTIME / "vosk-model-small-cn-0.22"
 
 

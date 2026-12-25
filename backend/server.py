@@ -8,9 +8,9 @@ import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi import Request
-import kitchen
-import ai
-import workflow
+from backend import kitchen
+from backend import ai
+from backend import workflow
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -39,7 +39,7 @@ def asset(filename: str):
     if filename not in {"foods.js", "wellness.js", "meals.js", "meals.css", "app.js", "styles.css", "recipes.js", "voice.js", "recorder.js",
                         "bowl.webp", "salmon.webp", "rice.webp", "egg.webp", "chicken.webp", "tomato.webp", "fruit.webp", "veggie.webp"}:
         raise HTTPException(404)
-    return FileResponse(Path(__file__).with_name(filename))
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / filename)
 
 
 BASE = os.getenv("SHIGUANG_API_BASE", "").strip().rstrip("/")
@@ -53,7 +53,7 @@ if (BASE or KEY) and not (BASE and KEY and endpoint.scheme == "https" and
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    html = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[1] / "frontend/index.html").read_text(encoding="utf-8")
     return html.replace('data-api="off"', 'data-api="on"') if KEY else html
 
 

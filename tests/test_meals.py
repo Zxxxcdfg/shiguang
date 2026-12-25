@@ -9,10 +9,10 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
-import ai
-import cloud
-import kitchen
-from server import app
+from backend import ai
+from backend import cloud
+from backend import kitchen
+from backend.server import app
 
 
 class MealFlow(unittest.TestCase):
@@ -24,7 +24,7 @@ class MealFlow(unittest.TestCase):
         self.key = "d" * 32
         self.ticket = {"id": self.key, "guest": "圆圆", "note": "少盐",
                        "items": [{"dish": "rice", "name": "炒饭", "count": 2}]}
-        self.photo = {"photo": ("test.webp", Path(__file__).with_name("rice.webp").read_bytes(), "image/webp")}
+        self.photo = {"photo": ("test.webp", (Path(__file__).resolve().parents[1] / "frontend/rice.webp").read_bytes(), "image/webp")}
 
     def test_ticket_replay(self):
         for _ in range(2):
@@ -115,7 +115,7 @@ class MealFlow(unittest.TestCase):
             self.assertIn("1305", response.json()["detail"])
 
     def test_external_settings(self):
-        from run_cloud import configure
+        from backend.run_cloud import configure
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True):
             conf = Path(tmp)/"settings.txt"
             conf.write_text("Agnes：\n密钥：temporary-value\n智谱\n密钥：another-value\n", encoding="utf-8")
@@ -125,7 +125,7 @@ class MealFlow(unittest.TestCase):
             self.assertIsNone(os.getenv("MODELSCOPE_API_TOKEN"))
 
     def test_isolated_workflow(self):
-        import workflow
+        from backend import workflow
         client = TestClient(workflow.app)
         with patch.dict(os.environ, {"SHIGUANG_WORKFLOW_TOKEN": ""}):
             self.assertEqual(client.get("/api/v1/foods").status_code, 503)

@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import runpy
 
-from cloud import SERVICES
+from backend.cloud import SERVICES
 
 
 def configure(path):
@@ -39,4 +39,4 @@ if __name__ == "__main__":
                 if value:
                     os.environ[variable] = value
     print("已读取的平台", [p for p, (_, name) in SERVICES.items() if os.getenv(name)], flush=True)
-    runpy.run_path(str(Path(__file__).with_name("start.py")), run_name="__main__")
+    runpy.run_module("backend.start", run_name="__main__")

@@ -49,6 +49,16 @@ class KitchenTest(unittest.TestCase):
         self.assertEqual(reopened.put("/api/book", json={"version": 1}).status_code, 200)
         self.assertEqual(self.client.get(photo).status_code, 404)
 
+    def test_food_catalog_boundary(self):
+        ingredient = self.dish["ingredients"][0]
+        ingredient.update(name="木耳（干）", food=147)
+        saved = self.client.put("/api/book", json=self.book)
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(self.client.get("/api/book").json()["dishes"][self.key]["ingredients"][0], ingredient)
+        self.book["version"] = 1
+        ingredient["food"] = 148
+        self.assertEqual(self.client.put("/api/book", json=self.book).status_code, 422)
+
     def test_input_errors(self):
         for key, value in [("servings", 0), ("steps", ["   "]), ("link", "javascript:void(0)"),
                            ("image", "https://example.invalid/a.webp"), ("ingredients", []),

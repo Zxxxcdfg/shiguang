@@ -27,7 +27,10 @@ async function api(path,options={}){
   if(standalone)return offlineApi(path,options);
   const res=await fetch('/api/'+path,options);
   const obj=await res.json();
-  if(!res.ok)throw Error(typeof obj.detail==='string'?obj.detail:'请核对填写的名称、步骤、用量和链接。');
+  if(!res.ok){
+    const err=Error(typeof obj.detail==='string'?obj.detail:'请核对填写的名称、步骤、用量和链接。');
+    err.status=res.status;throw err;
+  }
   return obj;
 }
 function toast(msg){

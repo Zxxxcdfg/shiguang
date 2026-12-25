@@ -22,6 +22,8 @@ Tap **下一餐** to choose a dish using available ingredients, recent meals and
 > [!TIP]
 > With a connected vision model, open **下一餐 → 拍照识别食材** to review ingredients before adding them. The new `POST /api/v1/pantry` endpoint returns names only. It does not log a meal.
 
+> A connected kitchen now shows the cook’s chosen name and an optional thank-you message. Anyone connected to that kitchen can update the shared order. There are no user accounts yet.
+
 > Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的厨房 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
 
 ## Run locally

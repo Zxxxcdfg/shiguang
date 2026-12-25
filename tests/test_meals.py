@@ -1,4 +1,5 @@
 """照片、家庭点菜和模型路由的回归测试，不会消耗云端额度。"""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import tempfile
@@ -46,6 +47,29 @@ class MealFlow(unittest.TestCase):
         self.assertEqual(progress(1, 2), 200)
         self.assertEqual(progress(2, 3), 200)
         self.assertEqual(self.api.get("/api/tickets").json()[0]["status"], 3)
+
+    def test_only_one_cook_can_claim(self):
+        self.api.post("/api/tickets", json=self.ticket)
+        path = "/api/tickets/" + self.key
+
+        def claim(name):
+            return self.api.patch(path, json={"before": 0, "after": 1, "cook": name}).status_code
+
+        names = ["小米", "阿禾"]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(claim, names))
+        self.assertEqual(sorted(results), [200, 409])
+        winner = names[results.index(200)]
+        self.assertEqual(self.api.get("/api/tickets").json()[0]["cook"], winner)
+        # 原请求重发不会修改接单人，也不会生成重复菜单。
+        self.assertEqual(self.api.post("/api/tickets", json=self.ticket).status_code, 200)
+        self.assertEqual(self.api.patch(path, json={"before": 1, "after": 2, "cook": "抢单"}).status_code, 422)
+        self.assertEqual(self.api.patch(path, json={"before": 1, "after": 2}).status_code, 200)
+        finish = {"before": 2, "after": 3, "thanks": "  今天我洗碗！ "}
+        self.assertEqual(self.api.patch(path, json=finish).status_code, 200)
+        self.assertEqual(self.api.patch(path, json={**finish, "thanks": "替换"}).status_code, 409)
+        ticket, = self.api.get("/api/tickets").json()
+        self.assertEqual((ticket["cook"], ticket["thanks"]), (winner, "今天我洗碗！"))
 
     def test_withdraw(self):
         self.api.post("/api/tickets", json=self.ticket)

@@ -70,6 +70,8 @@ def connect():
     db.execute("INSERT OR IGNORE INTO book VALUES (1, 0, '{}')")
     db.execute("""CREATE TABLE IF NOT EXISTS tickets (
         id TEXT PRIMARY KEY, created TEXT, status INTEGER, payload TEXT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS ticket_details (
+        ticket_id TEXT PRIMARY KEY, cook TEXT DEFAULT '', thanks TEXT DEFAULT '')""")
     db.commit()
     return db
 
@@ -138,11 +140,13 @@ class Ticket(BaseModel):
 @router.get("/tickets")
 def tickets():
     with closing(connect()) as db:
-        rows = db.execute("""SELECT created,status,payload FROM tickets
-            WHERE status IN (0,1,2) OR date(created) = date('now','localtime')
-            ORDER BY rowid DESC""")
-        return [{**json.loads(data), "created": created, "status": status}
-                for created, status, data in rows]
+        rows = db.execute("""SELECT t.created,t.status,t.payload,d.cook,d.thanks FROM tickets t
+            LEFT JOIN ticket_details d ON t.id=d.ticket_id
+            WHERE t.status IN (0,1,2) OR date(t.created) = date('now','localtime')
+            ORDER BY t.rowid DESC""")
+        return [{**json.loads(data), "created": created, "status": status,
+                 "cook": cook or "", "thanks": thanks or ""}
+                for created, status, data, cook, thanks in rows]
 
 
 @router.post("/tickets")
@@ -157,12 +161,17 @@ def place_order(ticket: Ticket):
 
 
 class Transition(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     before: int = Field(ge=0, le=2)
     after: int = Field(ge=-1, le=3)
+    cook: str = Field(default="", max_length=24)
+    thanks: str = Field(default="", max_length=100)
 
 
 @router.patch("/tickets/{key}")
 def advance(key: str, update: Transition):
+    if (update.cook and update.after != 1) or (update.thanks and update.after != 3):
+        raise HTTPException(422, "接单时填掌勺人，用餐后再留言。")
     if update.after != update.before + 1 and (update.before, update.after) != (0, -1):
         raise HTTPException(422, "这一步还不能进行，请先查看厨房进度。")
     with closing(connect()) as db, db:
@@ -170,4 +179,9 @@ def advance(key: str, update: Transition):
                              (update.after, key, update.before))
         if not changed.rowcount:
             raise HTTPException(409, "家人刚更新了进度，请查看最新状态。")
+        if update.cook:
+            db.execute("INSERT INTO ticket_details (ticket_id, cook) VALUES (?, ?)", (key, update.cook))
+        if update.thanks:
+            db.execute("""INSERT INTO ticket_details (ticket_id, thanks) VALUES (?, ?)
+                ON CONFLICT(ticket_id) DO UPDATE SET thanks=excluded.thanks""", (key, update.thanks))
     return {"status": update.after}

@@ -102,7 +102,7 @@ function setupMeals(){
     document.querySelector('.askLine').hidden=true;
     document.querySelectorAll('footer button').forEach(b=>b.hidden=true);
   }
-  setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
+  setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{if($('syncNote'))$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
 }
 function stopScan(){
   if(scanStream)scanStream.getTracks().forEach(track=>track.stop());
@@ -595,6 +595,47 @@ function shareTicket(id){
 function postJson(path,obj,method='POST'){
   return api(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
 }
+function kitchenStep(ticket){
+  const step=ticket.status,who=ticket.cook||'掌勺人';
+  const title=['谁来掌勺？','做好了吗？','给'+who+'留句话'][step];
+  const action=['确认接单','喊家人开饭','完成用餐'][step];
+  const dishes=ticket.items.map(i=>i.name+' × '+i.count).join('、');
+  popup(title,`<form id="ticketStep" class="stack">
+    <div class="ticketSummary"><strong>${esc(ticket.guest)}的菜单</strong><p>${esc(dishes)}</p>
+      ${ticket.note?`<p>${esc(ticket.note)}</p>`:''}</div>
+    ${step===0?`<label>你的称呼<input id="cookName" required maxlength="24" placeholder="家人怎么称呼你？" value="${esc(sessionStorage.getItem('sg-cook')||'')}"></label>`:
+      step===1?`<p class="sub">确认后，共用厨房会显示「开饭啦」。</p>`:
+      `<label>留言（可选）<textarea id="thankYou" maxlength="100" rows="2" placeholder="哪一口最好吃？"></textarea></label>
+       <div class="thanksIdeas">${['辛苦啦，我来洗碗！','今天这顿真香！','下次换我来做。'].map(s=>`<button type="button">${s}</button>`).join('')}</div>`}
+    ${step!==1?'<p class="sub">共用这间厨房的家人都能看到。</p>':''}
+    <div class="actions">${btn('close','返回','ghost')}<button type="submit" class="primary">${action}</button></div>
+  </form>`);
+  const form=$('ticketStep');
+  for(const b of form.querySelectorAll('.thanksIdeas button'))b.onclick=()=>{$('thankYou').value=b.textContent};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const submit=form.querySelector('[type="submit"]');
+    if(submit.disabled)return;
+    const data={before:step,after:step+1};
+    if(step===0){
+      data.cook=$('cookName').value.trim();
+      if(!data.cook)return toast('请填写称呼');
+    }
+    if(step===2)data.thanks=$('thankYou').value.trim();
+    submit.disabled=true;
+    try{
+      await postJson('tickets/'+ticket.id,data,'PATCH');
+      if(form.isConnected)closeModal();
+      if(data.cook)sessionStorage.setItem('sg-cook',data.cook);
+      toast(['接单成功，开火吧！','开饭啦！',data.thanks?'留言已送到厨房。':'用餐已完成。'][step]);
+    }catch(err){
+      if(err.status!==409){submit.disabled=false;report(err);return}
+      if(form.isConnected)closeModal();
+      toast('家人刚更新了这份菜单，请看最新进度。');
+    }
+    loadTickets().catch(report);
+  };
+}
 function showOrders(){
   const kitchen=orderTab==='厨房';
   page.innerHTML=`<div class="between sectionHead"><h2>家人点菜</h2><div class="tabs">${['点菜','厨房'].map(t=>btn('switchTab',t,t===orderTab?'active':'')).join('')}</div></div>
@@ -616,13 +657,15 @@ function paintTickets(){
   if(orderTab!=='厨房')return;
   $('kitchenList').innerHTML=tickets.map(t=>{
     const done=t.status===-1||t.status===3;
-    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)} 的菜单</h3><b>${transitions[t.status]||(standalone?'已取消':'已撤回')}</b></div>
+    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)}的菜单</h3><b>${transitions[t.status]||(standalone?'已取消':'已撤回')}</b></div>
+      ${t.cook?`<p class="ticketCook">${icon('cook')}${esc(t.cook)}掌勺</p>`:''}
       <small>${esc(t.created.replace('T',' ').slice(0,16))}</small>
       <div>${t.items.map(i=>`<div class="between line">${dishes()[i.dish]?`<button data-open="${i.dish}">${esc(i.name)} ${icon('arrow')}</button>`:esc(i.name)}<b>${i.count} 份</b></div>`).join('')}</div>
       ${t.note?`<p class="warm">${esc(t.note)}</p>`:''}
+      ${t.thanks?`<p class="ticketThanks">${icon('heart')}${esc(t.thanks)}</p>`:''}
       ${standalone&&t.status>=0?btn('shareTicket','分享菜单','soft',`data-id="${esc(t.id)}"`):''}
       ${done?'':`<div class="row">${t.status===0?btn('cancelOrder',standalone?'取消':'撤回','ghost',`data-id="${t.id}"`):''}
-      ${btn('advance',nextLabel[t.status],'primary wide',`data-id="${t.id}"`)}</div>`}</article>`
+      ${btn('advance',nextLabel[t.status],'primary wide',`data-id="${t.id}" data-before="${t.status}"`)}</div>`}</article>`
   }).join('')||'<div class="panel empty">还没人点菜，来当第一个吧。<br>'+btn('switchTab','点菜','soft')+'</div>';
 }
 let ticketSeq=0;
@@ -633,6 +676,7 @@ async function loadTickets(){
   const prev=tickets;
   tickets=result;paintTickets();
   if(result.some(t=>t.status===2&&prev.some(o=>o.id===t.id&&o.status===1)))toast('菜做好啦，趁热吃！');
+  else if(result.some(t=>t.thanks&&prev.some(o=>o.id===t.id&&!o.thanks)))toast('厨房收到了一句感谢。');
 }
 async function mealAction(a,b,id){
   switch(a){
@@ -689,7 +733,8 @@ async function mealAction(a,b,id){
     case 'reload':await loadTickets();return toast('厨房进度已更新');
     case 'advance':case 'cancelOrder':{
       const t=tickets.find(o=>o.id===id);
-      if(!t)return loadTickets();
+      if(!t||t.status!==(a==='advance'?+b.dataset.before:0))return loadTickets();
+      if(!standalone&&a==='advance')return kitchenStep(t);
       b.disabled=true;
       const after=a==='advance'?t.status+1:-1;
       try{

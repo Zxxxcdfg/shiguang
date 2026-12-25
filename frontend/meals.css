@@ -47,6 +47,14 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #basket{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:min(440px,92%);border-radius:22px;background:#173f32;box-shadow:0 8px 36px #1231264a;color:white;padding:11px 12px 11px 21px;gap:10px;z-index:7}
 #basket span{margin-left:auto;background:#ffca81;color:#282619;display:flex;align-items:center;padding:12px 18px;border-radius:14px;gap:5px}.basketOpen main{padding-bottom:90px}
 #kitchenList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.ticketCook,.ticketThanks{display:flex;align-items:center;gap:8px;color:var(--green);font-size:14px;overflow-wrap:anywhere}
+.ticketCook .i,.ticketThanks .i{flex:none}
+.ticketThanks,.ticketSummary{background:#ffefdd;color:#814221;border-radius:16px;padding:13px;line-height:1.6;white-space:pre-wrap}
+.ticketSummary{background:#ecf2e7;color:#264e3b;overflow-wrap:anywhere;white-space:normal}
+.ticketSummary p{margin:5px 0 0;white-space:pre-wrap}
+#modal:has(#ticketStep) h2{overflow-wrap:anywhere}
+.thanksIdeas{display:flex;flex-wrap:wrap;gap:6px}
+.thanksIdeas button{border-radius:16px;padding:0 12px;min-height:44px;font-size:14px;color:#31533e;background:#ebf1e7}
 .ticket .between h3{overflow-wrap:anywhere}.ticket .between>b{white-space:nowrap;color:var(--orange)}.ticket.closed{background:#f3f4ec}.ticket.closed .between>b{color:#637165}
 .voiceConsent{padding:12px;border-radius:16px;background:#edf3e8;color:var(--ink);text-align:left;font-size:14px}
 .voiceConsent p{margin-bottom:10px}

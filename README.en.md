@@ -17,6 +17,8 @@ Open [the local app](http://127.0.0.1:8000). The installer verifies local Qwen3.
 
 For HarmonyOS 7, start the desktop service, connect one USB debugging device and run `.\.venv\Scripts\python.exe harmony.py` with HDC on PATH. The phone browser uses the desktop backend via USB. The home page and food image analysis were verified on a physical phone. Use --disconnect when finished.
 
+Version 0.4.0 adds opt-in offline reminders with 270 messages and a conversational cooking API. See the [deployment guide](DEPLOY.md) for HTTPS hosting. No public backend is configured.
+
 The Android debug APK supports a separate offline menu and a connected mode via ADB reverse. The service is loopback only. Never publish credentials, personal photos, model caches or the SQLite database.
 
 [Workflow API](WORKFLOW.md) documents the isolated Bearer-protected service for food lookup, photo review and nutrition with optional recipe generation. Try the sample in the web footer. Only the reviewed ingredients, whole-plate weights, title and preferences go into recipe generation. Portion size affects the estimated intake.

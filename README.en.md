@@ -19,6 +19,8 @@ For HarmonyOS 7, start the desktop service, connect one USB debugging device and
 
 The Android debug APK supports a separate offline menu and a connected mode via ADB reverse. The service is loopback only. Never publish credentials, personal photos, model caches or the SQLite database.
 
-Nutrition uses 112 USDA entries and editable estimates. Adult energy goals use the Mifflin–St Jeor equation and activity METs. Review ingredients, allergens, weights and food safety. This tool is for general information only.
+[Workflow API](WORKFLOW.md) documents the isolated Bearer-protected service for food lookup, photo review and nutrition with optional recipe generation. Try the sample in the web footer. Only the reviewed ingredients, whole-plate weights, title and preferences go into recipe generation. Portion size affects the estimated intake.
+
+Nutrition uses 148 USDA entries and editable estimates. Adult energy goals use the Mifflin–St Jeor equation and activity METs. Review ingredients, allergens, weights and food safety. This tool is for general information only.
 
 Run tests with `.\.venv\Scripts\python.exe -m unittest -v`.

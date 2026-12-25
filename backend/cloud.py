@@ -4,6 +4,9 @@ import os
 
 import httpx
 from fastapi import HTTPException
+from starlette.concurrency import run_in_threadpool
+
+from backend import access
 
 SERVICES = {
     "智谱": ("https://open.bigmodel.cn/api/paas/v4/chat/completions", "ZHIPU_API_KEY"),
@@ -30,6 +33,7 @@ def options():
 
 
 async def complete(model, system, content, schema, tokens, think):
+    access.check_model(model)
     if model not in MODELS:
         raise HTTPException(422, "没有这个模型，请重新选择。")
     provider, vision = MODELS[model]
@@ -52,6 +56,7 @@ async def complete(model, system, content, schema, tokens, think):
         body["messages"] = [{"role": "user", "content": [*content[:-1], text] if len(content)>1 else text["text"]}]
     if model in ("glm-4.7-flash", "glm-4.6v-flash"):
         body["thinking"] = {"type": "enabled" if think else "disabled"}
+    await run_in_threadpool(access.reserve_call)
     try:
         async with httpx.AsyncClient(timeout=100, trust_env=False, follow_redirects=False) as client:
             r = await client.post(url, json=body, headers={"Authorization": "Bearer " + token})

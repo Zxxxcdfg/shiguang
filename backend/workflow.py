@@ -3,9 +3,7 @@ from ast import literal_eval
 from collections import deque
 from time import monotonic
 from pathlib import Path
-import os
 import re
-import secrets
 import unicodedata
 from typing import Literal
 
@@ -14,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend import access
 from backend import ai
 from backend import conversation
 from backend.kitchen import Dish
@@ -220,20 +219,21 @@ request_times = deque()
 
 
 async def authorize(credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
-    token = os.getenv("SHIGUANG_WORKFLOW_TOKEN", "").strip()
-    if not token:
-        raise HTTPException(503, "独立工作流尚未配置访问令牌。")
-    if not credentials or not secrets.compare_digest(credentials.credentials.encode(), token.encode()):
-        raise HTTPException(401, "请使用食光工作流访问令牌。", headers={"WWW-Authenticate": "Bearer"})
+    client = access.identify(credentials.credentials if credentials else "")
     now = monotonic()
     while request_times and request_times[0] <= now - 60:
         request_times.popleft()
     if len(request_times) >= 60:
         raise HTTPException(429, "请求过多，请稍后再试。", headers={"Retry-After": "60"})
     request_times.append(now)
+    token = access.caller.set(client)
+    try:
+        yield
+    finally:
+        access.caller.reset(token)
 
 
-app = FastAPI(title="食光 · 营养与菜谱工作流", version="1.2.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="食光 · 营养与菜谱工作流", version="1.3.0", docs_url=None, redoc_url=None)
 
 
 @app.middleware("http")

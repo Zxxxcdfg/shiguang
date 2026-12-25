@@ -12,19 +12,19 @@
 
 ## 在本机验证部署包
 
-如已安装 Docker，可解压交付包中的 `ShiGuang-0.4.7-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
+如已安装 Docker，可解压交付包中的 `ShiGuang-0.4.8-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
 
 ~~~powershell
-docker build -t shiguang-api:0.4.7 .
+docker build -t shiguang-api:0.4.8 .
 $env:SHIGUANG_WORKFLOW_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
-docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.4.7
+docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.4.8
 $base = 'http://127.0.0.1:8010'
 $headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
 Invoke-RestMethod "$base/openapi.json" | Select-Object info
 (Invoke-RestMethod "$base/api/v1/foods" -Headers $headers).Count
 ~~~
 
-预期接口版本 1.2.0，共 148 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
+预期接口版本 1.3.0，共 148 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
 
 ## 控制台设置
 
@@ -32,8 +32,23 @@ Invoke-RestMethod "$base/openapi.json" | Select-Object info
 2. 监听端口填 8080，健康检查选 TCP 8080 或 GET `/openapi.json`。保留镜像启动命令和单进程，最多一个实例。缩容至零、更新版本和重启都会清空短会话。客户端应保留确认过的食材并在 404 时重建会话。
 3. 在平台的密钥管理里单独生成至少 32 字节随机凭证，注入 `SHIGUANG_WORKFLOW_TOKEN`。仅发给受信任的调用方后端。公开的 OpenAPI 描述不含凭证。停用请求体、请求头和会话路径的明文日志，网关保留 Authorization 并限制并发、频率及请求大小。
 4. 镜像默认 `SHIGUANG_CHAT_MODEL=off`。无需模型即可查表、计算营养以及演示番茄配鸡蛋或土豆的对话。不会下载本机大模型、语音权重或视频组件。容器内没有本机推理服务，默认 local 的识图和生成请求不可用。
-5. 需要 AI 时先确认供应商允许服务端转供、个人数据处理规则、预算和硬性限额。按 [模型清单](MODELS.md) 仅配置批准的平台。例如设置 `ZHIPU_API_KEY`，对话选择 `SHIGUANG_CHAT_MODEL=glm-4.7-flash`，识图表单明确传 `model=glm-4.6v-flash`，做法请求传文字模型 ID。免费额度会变，接口令牌持有者可以请求已配置平台所支持的模型。未做分用户授权前仅限受信任的小组测试。
+5. 需要云模型时，先按[项目凭证](WORKFLOW.md#给各个项目分配凭证)和下方调用限制分配权限。仅配置供应商密钥不开放外部访问。
 6. 在 HTTP 网关把服务根路径映射到 HTTPS，保留原路径。默认域名只作开发验证，正式使用前确认[自定义域名、证书](https://docs.cloudbase.net/run/deploy/networking/custom-domains)和大陆备案要求。不要开放家庭服务 8000 或本机模型 18089。
+
+## 限制云模型调用
+
+不启用云模型时可以跳过本节。启用前须确认供应商允许对外提供服务，并设置供应商侧硬性额度。下表仅解释配置，默认不授予任何项目云模型权限。
+
+| 配置 | 生效条件 |
+| --- | --- |
+| `SHIGUANG_WORKFLOW_CLIENTS` | 每个获准项目除 `token` 外，增加具体模型 ID 数组 `models` 和整数 `daily_limit`。例如只允许指定模型时，配置 `"models":["glm-4.6v-flash"],"daily_limit":5`。省略或填 0 时不授权 |
+| `SHIGUANG_CLOUD_DAILY_LIMIT` | 正整数，所有项目共用的每日云调用次数上限。无配置就不调用 |
+| `SHIGUANG_USAGE_DB` | 事先在持久化存储中创建独立的空文件，例如 `/usage/cloud.sqlite3`，传容器内绝对路径。进程用户 10001 需要文件及父目录读写权。禁止复用家庭数据库或放进源码、镜像和交付包 |
+| 供应商凭证 | 只在独立服务配置批准的平台。对话由 `SHIGUANG_CHAT_MODEL` 选择，识图与做法由调用方显式选择获准的模型 ID |
+
+以北京时间自然日计次。发送前在同一 SQLite 事务中核对总量和项目额度并预扣一次，供应商报错或超时也计入，避免重复扣费风险。只写日期、项目代号和计数，不写令牌、照片、提示词或个人记录。切换日期后首次成功预扣清理旧计数。更换令牌时保留项目代号可延续计数。
+
+**调用次数不能保证费用为零。** 单次收费可能因模型、图片和用量变化。此方案只适合单实例、稳定持久卷、可信项目后端。无法保证持久化、供应商限额或免费条款时，保持云模型关闭。删除、替换或回滚计数库会丢失用量。容器默认并发上限 12，每进程共享每分钟 60 次已授权请求。云端 HTTP 超时设置为 100 秒，无自动重试。尚无账号级用量、分布式限额和金额结算。
 
 ## 远程验收与回退
 

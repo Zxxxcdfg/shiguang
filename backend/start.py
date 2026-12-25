@@ -27,7 +27,8 @@ def launch():
             "--split-mode", "none", "--no-webui", "--no-warmup", "--reasoning-budget", "384"]
     with (RUNTIME / "model.log").open("w", encoding="utf8") as log:
         env = os.environ.copy()
-        for key in [name for _, name in SERVICES.values()] + ["SHIGUANG_API_KEY"]:
+        for key in [name for _, name in SERVICES.values()] + [
+                "SHIGUANG_API_KEY", "SHIGUANG_WORKFLOW_TOKEN", "SHIGUANG_WORKFLOW_CLIENTS"]:
             env.pop(key, None)
         return subprocess.Popen(args, env=env, cwd=MODEL.parent, stdout=log, stderr=log,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

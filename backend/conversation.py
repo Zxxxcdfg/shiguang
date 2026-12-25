@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from backend import access
 from backend import ai
 from backend.kitchen import Dish
 
@@ -38,6 +39,7 @@ class Reply(BaseModel):
 class Session:
     def __init__(self, user, cid):
         self.user = user
+        self.project = access.project()
         self.expires = time.monotonic() + TTL
         self.busy = False
         self.reply = Reply(conversation_id=cid, status="review", items=[], answer="")
@@ -209,7 +211,7 @@ async def chat(msg: Message) -> Reply:
     cid = msg.conversation_id or secrets.token_urlsafe(24)
     if msg.conversation_id:
         session = sessions.get(cid)
-        if not session or session.user != msg.user:
+        if not session or session.user != msg.user or session.project != access.project():
             raise HTTPException(404, "会话不存在或已过期，请重新提交清单。")
         if session.busy:
             raise HTTPException(409, "上一条请求仍在处理。")
@@ -233,7 +235,7 @@ async def chat(msg: Message) -> Reply:
 @router.delete("/chat/{conversation_id}", operation_id="endMeal", summary="结束并清除本次对话")
 async def end(conversation_id: str, user: str):
     session = sessions.get(conversation_id)
-    if not session or session.user != user or time.monotonic() >= session.expires:
+    if not session or session.user != user or session.project != access.project() or time.monotonic() >= session.expires:
         raise HTTPException(404, "会话不存在。")
     if session.busy:
         raise HTTPException(409, "上一条请求仍在处理。")

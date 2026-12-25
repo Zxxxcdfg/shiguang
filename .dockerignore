@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !requirements.txt
+!backend/access.py
 !backend/workflow.py
 !backend/conversation.py
 !backend/ai.py

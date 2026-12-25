@@ -38,6 +38,20 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 .scanner:after{content:"";height:3px;position:absolute;top:5%;left:3%;right:3%;background:#a6f3aa;box-shadow:0 -18px 34px 9px #a6f3aa6b;animation:sweep 1.7s ease-in-out infinite alternate}
 @keyframes sweep{to{top:95%}}
 /* 每餐报告 */
+.flowSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;color:var(--muted);font-size:13px}
+.flowSteps span{display:flex;align-items:center;justify-content:center;gap:5px;border-bottom:3px solid var(--line);padding:0 0 9px}
+.flowSteps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#edece4}
+.flowSteps .done,.flowSteps [aria-current]{color:var(--green);border-color:#7c9e72}
+.flowSteps [aria-current]{border-color:var(--green);font-weight:700}
+.flowSteps [aria-current] b{background:var(--green);color:white}
+.mealActions button{flex:1;min-height:44px}
+.apiBox{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.apiBox pre,.apiBox textarea{font:14px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.apiBox pre{background:#173c32;color:#fff9eb;padding:15px;border-radius:14px}
+.apiBox output{color:var(--green);font-size:14px}
+.apiBox a{font-size:13px}
+footer.between{flex-wrap:wrap;gap:10px}
+@media(max-width:370px){.flowSteps{font-size:12px}.flowSteps b{width:18px;height:18px}.flowSteps span{gap:3px}}
 .scanTop{gap:20px;background:linear-gradient(105deg,#153c31,#346446);padding:15px 19px;border-radius:20px;color:#fff9eb}
 .scanTop img,.scanTop>svg.i{width:96px;height:96px;object-fit:cover;border-radius:16px}
 .scanTop>svg.i{padding:19px;background:#ffffff14;stroke-width:1.4;color:#ffcc86}
@@ -60,6 +74,12 @@ dialog:has(.portionBox) .modalhead{margin-bottom:12px}
 .macro{height:9px;overflow:hidden;border-radius:10px;background:#e3e3d8}.macro span{height:100%;transition:width .25s}.macro span:first-child{background:#478461}.macro span:nth-child(2){background:#efa453}.macro span:nth-child(3){background:#bc8aa3}
 #scanFacts .nutriLine small:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#478461}
 #scanFacts .nutriLine div:nth-child(2) small:before{background:#efa453}#scanFacts .nutriLine div:nth-child(3) small:before{background:#bc8aa3}
+.foodChoices:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.foodChoices button.soft{padding:6px 10px;min-height:36px;font-size:13px;white-space:normal}
+.needsReview small{font-weight:600;color:#a4471a}
+.needsReview select:has(option:checked[value=""]){border-color:#d57e43}
+#overlap .check{margin-top:6px;font-size:14px;font-weight:600;text-decoration:none}
+#overlap input{accent-color:#914520}
 .foodLine{padding:10px 0;border-top:1px solid #e4e1d6}.foodLine .row{margin-top:7px;gap:9px}.foodLine label{display:flex;align-items:center;max-width:110px}.foodLine select{flex:1}
 #goals .track{margin:9px 0}.science p{font-size:14px;line-height:1.8;margin-top:9px;color:#667060}.health>.panel{min-width:0}
 label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.health #diary{background:#fffaf0}

@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (LOCAL.equals(url)) openReminder();
                 if (LOCAL.equals(url) || (PC.equals(url) && !loadingLocal)) {
-                    view.evaluateJavascript("window.shiGuangAndroid=true",null);
+                    view.evaluateJavascript("window.shiGuangAndroid=true;window.shiguangLink='"+Links.WECHAT+"'",null);
                     if (splash.getParent() != null)
                         splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
                 }
@@ -111,19 +111,6 @@ public final class MainActivity extends Activity {
             @Override public boolean onJsPrompt(WebView view,String url,String name,String data,JsPromptResult result) {
                 if ("shiguang:backup".equals(name) && (LOCAL.equals(url) || PC.equals(url)) && url.equals(view.getUrl())) {
                     result.confirm(requestBackup(data));
-                    return true;
-                }
-                if ("shiguang:share".equals(name) && LOCAL.equals(url) && LOCAL.equals(view.getUrl())) {
-                    if (data==null || data.trim().isEmpty() || data.length()>5000) {
-                        result.cancel();
-                        return true;
-                    }
-                    Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT,data);
-                    try {
-                        startActivity(Intent.createChooser(send,"分享菜单"));
-                        result.confirm("opened");
-                    } catch (ActivityNotFoundException e) { result.confirm("error"); }
                     return true;
                 }
                 if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl()) || !"shiguang:reminder".equals(name)) {

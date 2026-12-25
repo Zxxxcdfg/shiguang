@@ -8,6 +8,7 @@ import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from fastapi import Request
+from backend import accounts
 from backend import kitchen
 from backend import ai
 from backend import workflow
@@ -15,6 +16,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+app.include_router(accounts.router)
 app.include_router(kitchen.router)
 app.include_router(ai.router)
 app.include_router(workflow.router)
@@ -31,12 +33,17 @@ async def local_only(request: Request, call_next):
         None, "http://" + request.headers["host"], "https://" + request.headers["host"]
     ):
         return JSONResponse({"detail": "仅允许本机页面操作。"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path.startswith("/api/account/"):
+        if response.status_code == 422:
+            response = JSONResponse({"detail": "请核对账号或记录格式。"}, status_code=422)
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/{filename}")
 def asset(filename: str):
-    if filename not in {"foods.js", "tips.js", "wellness.js", "journal.js", "journal.css", "trends.js", "trends.css", "coach.js", "coach.css",
+    if filename not in {"account.js", "foods.js", "tips.js", "wellness.js", "journal.js", "journal.css", "trends.js", "trends.css", "coach.js", "coach.css",
                         "meals.js", "meals.css", "app.js", "styles.css", "recipes.js", "voice.js", "recorder.js",
                         "bowl.webp", "salmon.webp", "rice.webp", "egg.webp", "chicken.webp", "tomato.webp", "fruit.webp", "veggie.webp"}:
         raise HTTPException(404)

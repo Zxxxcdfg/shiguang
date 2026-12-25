@@ -2,7 +2,7 @@
 const $=id=>document.getElementById('modal')?.querySelector('#'+id)||document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const paths={
- home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
+ person:'M4 21v-2a8 6 0 0 1 16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
  calendar:'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
  fit:'M5 20v-6m7 6V4m7 16V9',plus:'M12 5v14M5 12h14',close:'M6 6l12 12M6 18 18 6',
  camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -18,7 +18,7 @@ const paths={
 };
 function icon(n){return `<svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`}
 function btn(action,txt,cls='',extra=''){return `<button type="button" data-action="${action}" class="${cls}" ${extra}>${txt}</button>`}
-const modal=$('modal'),page=$('page'),tabs={home:['home','首页'],orders:['order','家人点菜'],fitness:['fit','营养健身'],library:['book','菜谱本'],plan:['calendar','用餐计划']};
+const modal=$('modal'),page=$('page'),tabs={home:['home','首页'],library:['book','菜谱本'],fitness:['fit','营养健身'],plan:['calendar','用餐计划']};
 let book,view='home',filter='全部',current,attachment,previewURL,toastHandle,busy=false;
 const dishes=()=>({...book.dishes,...menu});
 const find=id=>({...dishes()[id],id});
@@ -53,7 +53,7 @@ function popup(title,body){
   modal.scrollTop=0;
 }
 function closeModal(){stopListening();stopTimer();stopScan();clearScanPhoto();document.body.append($('toast'));modal.close();modal.innerHTML=''}
-modal.oncancel=e=>{e.preventDefault();closeModal()};
+modal.oncancel=e=>{e.preventDefault();if(!modal.inert)closeModal()};
 function estimate(d){
   const sums=[0,0,0,0,0,0],missing=[],refs=new Set();
   let count=0;
@@ -95,7 +95,7 @@ function cards(ids){
     return `<article class="card"><button class="cardMain" data-open="${id}">
     ${d.image?`<img class="pic" src="${esc(d.image)}" alt="">`:`<span class="pic emptyPic">${plate(d)}</span>`}
     <span class="info"><b>${esc(d.name)}</b><small>${icon('clock')}${d.minutes} 分钟 ${icon('fire')}${ready&&!missing.length?Math.round(per[0])+' kcal':'待补营养'}</small></span></button>
-    ${quantity(id)}${btn('like',icon('heart'),'like '+(liked?'liked':''),`data-id="${id}" aria-label="${liked?'取消收藏':'收藏'}${esc(d.name)}" aria-pressed="${liked}"`)}</article>`
+    ${btn('like',icon('heart'),'like '+(liked?'liked':''),`data-id="${id}" aria-label="${liked?'取消收藏':'收藏'}${esc(d.name)}" aria-pressed="${liked}"`)}</article>`
   }).join('')||'<p class="empty">这里还没有菜谱。试试换个关键词，或录入一道拿手菜。</p>';
 }
 const footnote='<small>热量按每份估算，点开可查看食材与计算依据。</small>';
@@ -111,14 +111,12 @@ function refresh(){
     $('list').innerHTML=cards(ids)+footnote;
   }
   if(view==='plan')plans();
-  if(view==='orders')showOrders();
-  syncCart();
 }
 function navigate(key){
   stopListening();view=key;page.innerHTML='';page.hidden=key==='home';$('home').hidden=!page.hidden;
   const links=Object.entries(tabs).map(([k,[i,n]])=>`<button data-page="${k}" class="${k===key?'active':''}" ${k===key?'aria-current="page"':''}>${icon(i)}${n}</button>`);
   links.splice(2,0,btn('scan',icon(standalone?'plus':'camera')+(standalone?'记一餐':'拍照'),'navScan'));
-  links.push(btn('myKitchen',icon('book')+'我的厨房','navMine'+(['library','plan'].includes(key)?' active':'')));
+  links.push(btn('myKitchen',icon('person')+'我的','navMine'+(key==='plan'?' active':'')));
   $('nav').innerHTML=links.join('');
   if(key==='home')dailySummary();
   if(key==='library'){
@@ -143,7 +141,7 @@ function detail(d){
     <div class="row wrapline">${d.link?`<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">原视频 ↗</a>`:''}
       <a href="https://www.douyin.com/search/${encodeURIComponent(d.name+' 做法')}" target="_blank" rel="noopener noreferrer">去抖音找做法 ↗</a>
       ${btn('variation','换个做法','soft')}${book.dishes[d.id]?btn('delete','删除','danger'):''}</div>
-    <div class="actions">${btn('modify',menu[d.id]?'另存':'编辑','ghost')}${btn('schedule','计划','soft')}${btn('addCurrent','点一份','secondary')}${btn('cook',icon('cook')+'开始烹饪','primary')}</div>`);
+    <div class="actions">${btn('modify',menu[d.id]?'另存':'编辑','ghost')}${btn('schedule','计划','soft')}${btn('cook',icon('cook')+'开始烹饪','primary')}</div>`);
 }
 function ingredientList(d){
   return d.ingredients.map(i=>`<div class="between line"><span>${esc(i.name)}</span><b>${i.grams?i.grams+' g':'待确认'}</b></div>`).join('');
@@ -390,7 +388,7 @@ async function suggest(extra=''){
 
 async function action(b){
   const {id,index,page:target,open,action:a}=b.dataset;
-  if(target){if(target==='orders')orderTab='点菜';return navigate(target)}
+  if(target)return navigate(target);
   if(open)return detail(find(open));
   switch(a){
     case 'close':return closeModal();
@@ -455,15 +453,6 @@ async function action(b){
     case 'retry':closeModal();return suggest('请换一个做法，不要重复'+draft.dish.name);
     case 'variation':if(standalone)return toast('连接电脑后可以使用 AI 换做法。');return promptFor('我想做'+current.name+'，请用不同于以下步骤的做法：'+current.steps.join(' '));
     case 'example':return promptFor(b.dataset.text);
-    case 'school':{
-      popup('学校智能体',`<p>小食家庭菜谱工作流可用文字和一张照片生成建议。学校演示页使用 HTTP，只用非敏感示例，家庭数据不会自动转发。</p>
-      <a href="http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX" target="_blank" rel="noopener noreferrer">打开学校工作流 ↗</a>
-      ${document.documentElement.dataset.api==='on'?'<form id="direct" class="stack"><textarea name="request" maxlength="2000" required placeholder="发往已配置的 HTTPS 工作流"></textarea><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><button class="primary">提交给工作流</button><p id="reply" style="white-space:pre-wrap"></p></form>':''}`);
-      if($('direct'))$('direct').onsubmit=async e=>{
-        e.preventDefault();const out=$('reply');out.textContent='工作流运行中…';
-        try{out.textContent=(await api('recipes',{method:'POST',body:new FormData(e.target)})).result}catch(err){out.textContent=err.message}
-      };return;
-    }
     default:return mealAction(a,b,id);
   }
 }

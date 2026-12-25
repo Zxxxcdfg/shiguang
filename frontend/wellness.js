@@ -45,7 +45,7 @@ function explain(){
 function profileForm(afterSave=null){
   const p=readLocal('profile',{aim:0,factor:1.2});
   popup('算算我的一天',`<form id="profileForm" class="stack">
-    <p class="sub">只保存在本设备。适合 19–59 岁的健康成年人。未成年人请按生长需要进食。</p>
+    <p class="sub">${account?'保存到所连接电脑上的个人账号。':'只保存在本设备。'}适合 19–59 岁的健康成年人。未成年人请按生长需要进食。</p>
     <div class="grid2">
       <label>年龄（岁）<input name="age" type="number" required min="19" max="59" value="${p.age??''}"></label>
       <label>公式性别项<select name="sex" required><option value="">请选择</option><option value="f" ${p.sex==='f'?'selected':''}>女</option><option value="m" ${p.sex==='m'?'selected':''}>男</option></select></label>
@@ -59,14 +59,15 @@ function profileForm(afterSave=null){
     ${explain()}
     <div class="actions">${p.age?btn('forget','清除资料与运动','ghost'):''}<button class="primary">查看计算结果</button></div>
   </form>`);
-  $('profileForm').onsubmit=e=>{
+  $('profileForm').onsubmit=async e=>{
     e.preventDefault();const vals=new FormData(e.target);
     const profile={sex:vals.get('sex'),train:vals.has('train'),special:vals.has('special')};
     for(const k of ['age','weight','height','factor','aim'])profile[k]=+vals.get(k);
     try{
+      const changes={profile};
       if(p.weight&&p.weight!==profile.weight&&readLocal('work',[]).some(w=>!w.weight))
-        remember('work',workWithWeight(p.weight));
-      remember('profile',profile);closeModal();diary();updateGoals();
+        changes.work=workWithWeight(p.weight);
+      await savePersonal(changes);closeModal();diary();updateGoals();
       if(afterSave)afterSave();else toast('已按今天的活动重新估算。');
     }catch(err){report(err)}
   };
@@ -113,7 +114,7 @@ function updateGoals(){
        <p class="sub">${msg}</p>`:'<div class="warm">通用公式不适合直接给你定饮食目标。建议和医生或注册营养师一起确定合适的饮食量。</div>'}
     ${explain()}`;
 }
-function wellnessAction(a,b,id){
+async function wellnessAction(a,b,id){
   switch(a){
     case 'tip':return dailyTip();
     case 'tipInfo':return tipInfo();
@@ -124,12 +125,12 @@ function wellnessAction(a,b,id){
         <div class="grid2">${btn('close','取消','ghost')}${btn('confirmForget','确认清除','danger')}</div>`);
       return;
     case 'confirmForget':
-      localStorage.removeItem(localKey('profile'));localStorage.removeItem(localKey('work'));
+      await savePersonal({profile:undefined,work:[]});
       closeModal();diary();return updateGoals();
     case 'saveWork':{
       if($('workSave').disabled)return;
       const day=$('workDay').value;
-      saveEntry('work',id,{day,mins:+$('minutesActive').value,index:+$('sport').value,weight:+$('workWeight').value});
+      await saveEntry('work',id,{day,mins:+$('minutesActive').value,index:+$('sport').value,weight:+$('workWeight').value});
       return savedEntry(day,id?'运动已更新':'已记录额外运动消耗');
     }
     case 'coach':return coach();

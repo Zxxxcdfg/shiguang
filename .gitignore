@@ -13,3 +13,5 @@ API.txt
 *.keystore
 *.jks
 *.apk
+node_modules/
+wechat/project.private.config.json

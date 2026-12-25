@@ -165,7 +165,7 @@ window.MealReminders=(()=>{
       if($('rmMeal'))$('rmMeal').value='2';
       return;
     }
-    popup(names[slot],`<div class="grid2"><button type="button" class="soft" id="rmLog">记一餐</button>${btn('kitchenLink','去点菜','primary','data-id="orders"')}</div>`);
+    popup(names[slot],`<div class="grid2"><button type="button" class="soft" id="rmLog">记一餐</button>${btn('coach','下一餐','primary')}</div>`);
     $('rmLog').onclick=()=>{
       manualScan();
       if($('rmMeal'))$('rmMeal').value=String(slot);

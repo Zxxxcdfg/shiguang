@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/home/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "食光",
+    "navigationBarBackgroundColor": "#fbf8f1",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fbf8f1",
+    "enablePullDownRefresh": true,
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2"
+}

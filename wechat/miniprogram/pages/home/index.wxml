@@ -1,0 +1,127 @@
+<view class="page">
+  <view wx:if="{{unavailable}}" class="entry">请先关联微信云开发环境。</view>
+  <block wx:elif="{{!joined}}">
+    <view class="entry">
+      <image mode="aspectFill" src="/images/rice.jpg" class="welcome"/>
+      <view class="big">{{incoming ? '家人邀你一起吃饭' : '留一双筷子，等你回家。'}}</view>
+      <block wx:if="{{!logged}}">
+        <view class="muted">微信身份仅用于加入家庭和核对点菜人。称呼、点菜和留言对同桌家人可见。</view>
+        <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录</button>
+      </block>
+      <block wx:else>
+        <input class="field" maxlength="12" placeholder="家里人怎么叫你？" value="{{nickname}}" bindinput="typeName"/>
+        <button class="primary" bindtap="enter" loading="{{busy}}" disabled="{{busy}}">{{incoming ? '加入家庭' : '创建家庭餐桌'}}</button>
+        <button wx:if="{{incoming}}" class="quiet" bindtap="discardInvite">暂不加入</button>
+        <view wx:else class="muted">已有家庭？从家人发来的邀请卡片进入。</view>
+      </block>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="row top">
+      <view class="tabs row">
+        <button class="{{tab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">点菜</button>
+        <button class="{{tab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">厨房<text wx:if="{{pending}}" class="badge">{{pending}}</text></button>
+      </view>
+      <text wx:if="{{demo}}" class="demo">本机演示</text>
+      <button wx:else class="family" data-sheet="family" bindtap="open">{{family.length}} 人同桌 ›</button>
+    </view>
+    <button wx:if="{{error && !sheet}}" class="error" bindtap="refresh">{{error}}  刷新</button>
+    <block wx:if="{{tab === 0}}">
+      <view class="hero">
+        <image mode="aspectFill" class="plate" src="/images/rice.jpg"/>
+        <view class="shade"></view>
+        <view class="caption">
+          <view class="eyebrow">今日推荐</view>
+          <view class="big">金黄蔬菜蛋炒饭</view>
+          <view class="captionNote">{{menu[0].note}}</view>
+          <button class="pick" bindtap="adjust" data-delta="1" data-id="rice" disabled="{{counts.rice === 9}}">{{counts.rice ? '再来一份' : '想吃这道'}}  ＋</button>
+        </view>
+      </view>
+      <view class="row filter">
+        <button wx:for="{{categories}}" wx:key="*this" class="{{item === category ? 'chosen' : ''}}" bindtap="filter" data-type="{{item}}">{{item}}</button>
+      </view>
+      <block wx:for="{{menu}}" wx:key="id">
+        <view wx:if="{{category === '全部' || category === item.type}}" class="row dish">
+          <image class="photo" mode="aspectFill" src="{{item.image}}"/>
+          <view class="info">
+            <view class="title">{{item.name}}</view>
+            <view class="muted">{{item.minutes}} 分钟 · {{item.type}}</view>
+            <view class="note">{{counts[item.id] ? '已选' : item.note}}</view>
+          </view>
+          <view class="row counter">
+            <button wx:if="{{counts[item.id]}}" class="minus" aria-label="减少一份{{item.name}}" data-id="{{item.id}}" data-delta="-1" bindtap="adjust">−</button>
+            <text wx:if="{{counts[item.id]}}">{{counts[item.id]}}</text>
+            <button class="plus" aria-label="增加一份{{item.name}}" data-id="{{item.id}}" data-delta="1" bindtap="adjust" disabled="{{counts[item.id] === 9}}">＋</button>
+          </view>
+        </view>
+      </block>
+      <view wx:if="{{total}}" class="dock row">
+        <view class="dockText">{{selected.length}} 道菜 · {{total}} 份</view>
+        <button data-sheet="review" bindtap="open">确认菜单  ›</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="row section">
+        <view class="big">{{pending ? '今天这桌' : '我家的餐桌'}}</view>
+        <button class="quiet" bindtap="refresh" disabled="{{busy}}" loading="{{busy}}">刷新</button>
+      </view>
+      <view wx:if="{{!orders.length}}" class="empty">
+        <image src="/images/egg.jpg" mode="aspectFill" class="photo"/>
+        <view class="title">还没点菜，先看看菜单吧。</view>
+        <button class="primary" data-tab="0" bindtap="switchTab">去点菜</button>
+      </view>
+      <view class="ticket" wx:for="{{orders}}" wx:key="id" wx:for-item="order">
+        <view class="row">
+          <view class="title">{{order.guest}}的菜单</view>
+          <text class="tag tag{{order.step}}">{{order.status}}</text>
+        </view>
+        <view class="muted">{{order.when}}<text wx:if="{{order.cook}}"> · {{order.cook}}掌勺</text></view>
+        <view class="row line" wx:for="{{order.items}}" wx:key="id">
+          <image class="tiny" mode="aspectFill" src="{{item.image}}"/>
+          <text class="fill">{{item.name}}</text><text>× {{item.count}}</text>
+        </view>
+        <view wx:if="{{order.note}}" class="memo">{{order.note}}</view>
+        <view wx:if="{{order.thanks}}" class="thanks">♡  {{order.thanks}}</view>
+        <view class="row actions" wx:if="{{order.canAct}}">
+          <button class="quiet" wx:if="{{order.step === 0 && order.mine}}" data-action="cancel" data-id="{{order.id}}" bindtap="advance" disabled="{{busy}}">撤回</button>
+          <button wx:if="{{order.step === 2}}" class="primary" data-sheet="thanks" data-id="{{order.id}}" bindtap="open">{{order.label}}</button>
+          <button wx:else class="primary" data-action="{{order.action}}" data-id="{{order.id}}" bindtap="advance" disabled="{{busy}}">{{order.label}}</button>
+        </view>
+      </view>
+    </block>
+    <block wx:if="{{sheet}}">
+      <view class="scrim" bindtap="close" catchtouchmove="noop"></view>
+      <scroll-view class="sheet" scroll-y>
+        <view class="inside">
+          <view class="row">
+            <view class="big">{{sheet === 'review' ? '确认菜单' : sheet === 'thanks' ? '给掌勺的人留句话' : '同桌的家人'}}</view>
+            <button class="close" aria-label="关闭" bindtap="close">×</button>
+          </view>
+          <view wx:if="{{error}}" class="error">{{error}}</view>
+          <block wx:if="{{sheet === 'family'}}">
+            <view class="familyList"><text wx:for="{{family}}" wx:key="*this">{{item}}{{item === name ? '（我）' : ''}}</text></view>
+            <button wx:if="{{!invite}}" class="primary" bindtap="inviteFamily" disabled="{{busy}}">生成一次性邀请</button>
+            <button wx:else class="primary" open-type="share">邀请家人到餐桌</button>
+            <view class="muted">一人一次，10 分钟内有效。新邀请会替换旧邀请，请私发给家人。</view>
+            <button class="quiet danger" bindtap="leave" disabled="{{busy}}">退出家庭</button>
+          </block>
+          <block wx:else>
+            <block wx:if="{{sheet === 'review'}}">
+              <view class="row line" wx:for="{{selected}}" wx:key="id">
+                <image class="tiny" mode="aspectFill" src="{{item.image}}"/>
+                <text class="fill">{{item.name}}</text><text>× {{item.count}}</text>
+              </view>
+            </block>
+            <textarea class="field" placeholder="{{sheet === 'review' ? '口味或想说的话（选填）' : '今天最喜欢哪一口？（选填）'}}" maxlength="80" value="{{message}}" bindinput="typeMessage"/>
+            <view class="phrases">
+              <button wx:for="{{sheet === 'review' ? notes : replies}}" wx:key="*this" data-phrase="{{item}}" bindtap="choose">{{item}}</button>
+            </view>
+            <button wx:if="{{sheet === 'review'}}" class="primary" bindtap="submit" disabled="{{busy}}" loading="{{busy}}">{{demo ? '保存到本机' : '送到厨房'}}</button>
+            <button wx:else class="primary" data-id="{{orderId}}" data-action="finish" bindtap="advance" disabled="{{busy}}" loading="{{busy}}">{{message ? '留下感谢' : '完成用餐'}}</button>
+          </block>
+        </view>
+      </scroll-view>
+    </block>
+  </block>
+</view>

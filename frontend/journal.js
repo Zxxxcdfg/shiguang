@@ -20,7 +20,7 @@ function selectDay(day){
   selectedDay=day===today()?'':day;
   diary();updateGoals();
 }
-function saveEntry(key,id,entry){
+async function saveEntry(key,id,entry){
   if(!validDay(entry.day))throw Error('请选择今天或更早的日期');
   // Retain the full list, including records added since the editor was opened.
   const list=readLocal(key,[]);
@@ -29,7 +29,7 @@ function saveEntry(key,id,entry){
     if(index<0)throw Error('这条记录已删除，请关闭后重试');
     list[index]={...entry,id};
   }else list.unshift({...entry,id:newId()});
-  remember(key,list);
+  await savePersonal({[key]:list});
 }
 function savedEntry(day,message){
   closeModal();
@@ -47,9 +47,9 @@ function removeEntry(key,id){
   const name=key==='diary'?row.title:activities[row.index][1];
   popup('删除这条记录？',`<p>${esc(row.day)} · ${esc(name)}</p>
     <div class="grid2">${btn('close','取消','ghost')}<button id="confirmDelete" class="danger">确认删除</button></div>`);
-  $('confirmDelete').onclick=()=>{
+  $('confirmDelete').onclick=async()=>{
     try{
-      remember(key,readLocal(key,[]).filter(r=>r.id!==id));
+      await savePersonal({[key]:readLocal(key,[]).filter(r=>r.id!==id)});
       closeModal();diary();updateGoals();toast('已删除这条记录');
     }catch(e){report(e)}
   };
@@ -110,7 +110,7 @@ function journalAction(a,id){
     case 'unlog':return removeEntry('diary',id);
     case 'removeWork':return removeEntry('work',id);
     case 'trends':return openTrends();
-    case 'backup':return backupPanel();
+    case 'backup':if(!account)return backupPanel();
   }
 }
 

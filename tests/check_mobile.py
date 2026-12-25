@@ -25,13 +25,14 @@ def check(browser):
     expect(field("#dayCard")).to_contain_text("0 餐")
     for width in (320, 366, 390, 430, 700, 701, 768, 1280):
         page.set_viewport_size({"width": width, "height": 800})
-        expect(field("#nav button:visible")).to_have_count(5)
+        expect(field("#nav button:visible")).to_have_count(5 if width <= 700 else 4)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
     page.set_viewport_size({"width": 366, "height": 800})
-    for section, selector in (("library", "#search"), ("plan", "#page h2")):
-        field(".navMine").tap()
-        field(f'.kitchenLinks [data-id="{section}"]').tap()
-        expect(field(selector).first).to_be_visible()
+    field("#nav [data-page=library]").tap()
+    expect(field("#search")).to_be_visible()
+    field(".navMine").tap()
+    field('.kitchenLinks [data-id="plan"]').tap()
+    expect(field("#page h2").first).to_be_visible()
     field("#nav [data-page=home]").tap()
     field(".dayLink").tap()
     requests = []
@@ -212,13 +213,7 @@ def check(browser):
     expect(field("#energy")).to_contain_text("609 kcal")
     field(".modalhead button").tap()
     assert page.evaluate("foods.length") == 148
-    field('[data-action="workflowApi"]').tap()
-    for width in (320, 366, 768, 1280):
-        page.set_viewport_size({"width": width, "height": 800})
-        assert field("#modal").evaluate("m=>m.scrollWidth<=m.clientWidth"), width
-    field("#apiBody").fill("invalid")
-    field('[data-action="runApi"]').tap()
-    expect(field("#apiStatus")).to_contain_text("JSON")
+    expect(field('[data-action="workflowApi"], [data-action="school"], #basket')).to_have_count(0)
     assert not errors, errors
     context.close()
 
@@ -227,4 +222,4 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         with playwright.chromium.launch(channel="chrome") as browser:
             check(browser)
-    print("移动端导航、记餐、工作流核对、重试和 API 面板检查通过")
+    print("移动端导航、记餐、工作流核对、重试和首页精简检查通过")

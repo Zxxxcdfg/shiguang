@@ -1,0 +1,15 @@
+{
+  "description": "食光 · 微信家庭点菜",
+  "compileType": "miniprogram",
+  "projectname": "shiguang",
+  "appid": "touristappid",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "enhance": true,
+    "urlCheck": true
+  }
+}

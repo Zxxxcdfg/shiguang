@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +24,7 @@ PACKAGES = [
     ("build-tools_r35_windows.zip", BUILD, "5753c679a1b90bcf6fbc9945a2ce39dfb9e74f1df0831a1e1866ae5b594326f0"),
     ("platform-tools-latest-windows.zip", SDK / "platform-tools", "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d")
 ]
-ASSETS = """index.html journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
+ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
 fruit.webp veggie.webp remind.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
@@ -84,9 +85,15 @@ def build(tmp):
     shutil.copyfile(ANDROID / "AndroidManifest.xml", "AndroidManifest.xml")
     run(aapt, "link", "-o", "app.apk", "-I", os.path.relpath(PLATFORM), "--manifest", "AndroidManifest.xml",
         "-A", "assets", "resources.zip")
+    link = os.getenv("SHIGUANG_MINIPROGRAM_URL", "").strip()
+    if link and not re.fullmatch(r"https://wxaurl\.cn/[a-zA-Z0-9_-]{1,128}", link):
+        raise ValueError("请填写微信生成的 https://wxaurl.cn/ 官方 URL Link")
+    Path("Links.java").write_text(
+        'package cn.shiguang.kitchen; final class Links { static final String WECHAT = "' + link + '"; }',
+        encoding="utf8")
     Path("classes").mkdir()
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", PLATFORM,
-        "-d", "classes", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+        "-d", "classes", "Links.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *Path("classes").rglob("*.class"))
     with zipfile.ZipFile("app.apk","a") as apk:

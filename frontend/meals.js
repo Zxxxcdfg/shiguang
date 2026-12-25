@@ -3,6 +3,7 @@
 const standalone=location.hostname==='appassets.androidplatform.net';
 const localKey=key=>'sg-'+(standalone?'local-':'')+key;
 function readLocal(key,fallback){
+  if(account&&personalKeys.includes(key))return structuredClone(account.data[key]??fallback);
   const raw=localStorage.getItem(localKey(key));
   return raw?JSON.parse(raw):fallback;
 }
@@ -10,8 +11,6 @@ function remember(key,value){
   try{localStorage.setItem(localKey(key),JSON.stringify(value))}
   catch{throw Error('本机空间不足，请缩小封面或清理存储后重试。')}
 }
-const transitions=[standalone?'待制作':'等接单','正在做','开饭啦','已完成'];
-const nextLabel=['我来做','做好了','吃完了'];
 function offlineApi(path,options){
   const data=typeof options.body==='string'?JSON.parse(options.body):null;
   if(path==='status')return {voice:false,model:false};
@@ -22,22 +21,9 @@ function offlineApi(path,options){
     }
     data.version++;remember('book',data);return data;
   }
-  if(path.startsWith('tickets')){
-    const list=readLocal('tickets',[]);
-    if(!data)return list.filter(o=>o.status>=0&&o.status<3||o.created.startsWith(today()));
-    if(options.method==='POST'){
-      if(!list.some(o=>o.id===data.id))list.unshift({...data,status:0,created:today()+'T'+new Date().toTimeString().slice(0,8)});
-    }else{
-      const order=list.find(o=>o.id===path.split('/')[1]);
-      if(!order||order.status!==data.before)throw Error('这份菜单的状态已经变了，请刷新。');
-      order.status=data.after;
-    }
-    remember('tickets',list);return {};
-  }
   throw Error('手机当前为独立模式。连接电脑后重新打开食光，即可使用本机 AI。');
 }
 let featured,picks=[],scanStream,scanJob;
-let cart=readLocal('cart',{}),tickets=[],cartId,orderTab='点菜',selection='全部';
 const newId=()=>crypto.randomUUID().replaceAll('-','');
 function different(ids,last){
   const options=ids.filter(id=>id!==last);
@@ -61,19 +47,18 @@ function spotlight(){
     <div class="fact">${icon('fire')} <b>${Math.round(per[0])}</b> kcal${missing.length?'*':''}</div>
     <div class="featuredName"><button data-open="${featured}">${d.name}</button>
       ${btn('spotlight',icon('rotate'),'spinDish','title="换一道" aria-label="换一道"')}</div>`;
-  $('heroFoot').innerHTML=(standalone?'':btn('quickSample',icon('star')+' 用这道菜试试识别'))+btn('addHero',icon('plus')+' 点这道');
+  $('how').dataset.open=featured;
+  $('heroFoot').innerHTML=standalone?'':btn('quickSample',icon('star')+' 用这道菜试试识别');
   shufflePicks();
 }
 function setupMeals(){
   Object.assign(paths,{
     rotate:'M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5M3 13a9 9 0 0 0 15 6l3-3m0 5v-5h-5',
     scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18M8 9a5 5 0 0 1 8 0M8 15a5 5 0 0 0 8 0',
-    order:'M2 18h20M4 15a8 8 0 0 1 16 0zM12 7V4m-2 0h4',
-    bag:'M4 8h16l1 13H3zM8 10V6a4 4 0 0 1 8 0v4',minus:'M5 12h14'
   });
   $('modelsBtn').hidden=standalone;$('modelsBtn').disabled=true;updateProviderLabel();
   $('scan').innerHTML=icon('scan')+'拍照看营养';
-  $('order').innerHTML=icon('order')+'家人点菜';
+  $('how').innerHTML=icon('book')+'看做法';
   $('assistant').innerHTML=icon('star')+' 小食';
   $('random').innerHTML=icon('rotate')+'换一批';
   $('ideas').innerHTML=icon('cook')+'今天想吃什么？';
@@ -85,8 +70,7 @@ function setupMeals(){
   };
   spotlight();
   window.addEventListener('storage',e=>{
-    if(e.key===localKey('cart')){cart=readLocal('cart',{});syncCart()}
-    if(['profile','work','diary'].some(key=>e.key===localKey(key)))refreshDay();
+    if(!account&&personalKeys.some(key=>e.key===localKey(key)))refreshDay();
   });
   let lastDay=today();
   function refreshDay(){
@@ -97,12 +81,12 @@ function setupMeals(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
   setInterval(()=>{if(!document.hidden&&lastDay!==today())refreshDay()},30000);
   if(standalone){
-    $('daily').textContent='手机独立模式 · 先点菜，也能手动查营养。';
+    $('daily').textContent='对照照片，记下这一餐。';
     $('scan').innerHTML=icon('fit')+'查营养';
     document.querySelector('.askLine').hidden=true;
     document.querySelectorAll('footer button').forEach(b=>b.hidden=true);
   }
-  setInterval(()=>{if(view==='orders'&&!document.hidden&&!modal.open)loadTickets().catch(()=>{if($('syncNote'))$('syncNote').textContent='暂时连不上厨房，正在重试…'})},4000);
+
 }
 function stopScan(){
   if(scanStream)scanStream.getTracks().forEach(track=>track.stop());
@@ -452,49 +436,6 @@ async function scanRecipe(){
     updateScan();report(err);
   }
 }
-function workflowDemo(){
-  popup('工作流 API',`<div class="apiBox">
-    <strong>用半份米饭试一次</strong>
-    <p class="sub">只调用营养计算，不使用模型，不写入记录。</p>
-    <label for="apiBody">POST /api/v1/meal</label>
-    <textarea id="apiBody" rows="6" spellcheck="false">{
-  "items": [
-    {"food": 1, "grams": 200}
-  ],
-  "percent": 50
-}</textarea>
-    <div class="grid2">${btn('copyApi','复制请求体','soft')}${btn('runApi','运行示例','primary')}</div>
-    <output id="apiStatus" role="status">可以改克数和比例，再运行看看。</output>
-    <pre hidden id="apiResult"></pre>
-    <details><summary>接入其他应用</summary><p class="sub">先用 GET /api/v1/foods 查编号，或向 POST /api/v1/scan 上传 photo。核对后调用上方接口，传入 recipe 为 true 可生成整盘菜谱。冰箱照片使用 POST /api/v1/pantry，核对后用 /api/v1/chat 选菜。独立服务需要 Bearer 令牌。</p></details>
-    <div class="between"><a href="/api/v1/foods" target="_blank" rel="noopener">查看食物编号 ↗</a><a href="/api/v1/openapi.json" download="shiguang-openapi.json">下载 OpenAPI ↓</a></div>
-    </div>`);
-  const field=$('apiBody'),status=$('apiStatus'),result=$('apiResult');
-  field.oninput=()=>{result.hidden=true;status.textContent='内容已改动，请重新运行。'};
-  modal.querySelector('[data-action="copyApi"]').onclick=async()=>{
-    try{await navigator.clipboard.writeText(field.value);toast('请求体已复制')}
-    catch{field.select();toast('已选中，请手动复制')}
-  };
-  modal.querySelector('[data-action="runApi"]').onclick=async e=>{
-    const run=e.currentTarget;
-    run.disabled=field.disabled=true;
-    result.hidden=true;
-    try{
-      const data=JSON.parse(field.value);
-      if(!data||data.recipe||data.model)throw Error('这里只试算营养，请去拍照入口生成做法。');
-      status.textContent='正在计算…';
-      const res=await fetch('/api/v1/meal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-      const value=await res.json();
-      if(!res.ok){
-        status.textContent=res.status+' · '+(typeof value.detail==='string'?value.detail:'请核对食物编号、克数和比例。');
-        result.textContent=JSON.stringify(value,null,2);result.hidden=false;return;
-      }
-      status.textContent=`吃下 ${value.consumed_g} g · 约 ${Math.round(value.nutrition.kcal)} kcal`;
-      result.textContent=JSON.stringify(value,null,2);result.hidden=false;
-    }catch(err){status.textContent=err instanceof SyntaxError?'请检查 JSON 格式。':err.message}
-    finally{run.disabled=field.disabled=false}
-  };
-}
 function todayMeals(){
   return entriesFor('diary',today());
 }
@@ -509,7 +450,7 @@ function dailySummary(){
     :logs.length?'今天记了 '+logs.length+' 餐，点开可查看明细。':'从第一餐开始，慢慢了解自己。';
   $('dayCard').innerHTML=`<div class="dayRing" style="--pct:${percent}%" aria-hidden="true">${icon(logs.length?'fire':'bowl')}</div>
     <div class="dayBody">
-      <div class="dayHead"><b>今日摄入</b><span>${logs.length} 餐</span></div>
+      <div class="dayHead"><b>今日摄入${account?' · 已登录':''}</b><span>${logs.length} 餐</span></div>
       <div class="dayValues"><strong>${kcal}</strong> kcal <span>蛋白质 ${protein.toFixed(1)} g</span></div>
       <div class="dayNote">${hint}</div>
     </div>
@@ -517,169 +458,21 @@ function dailySummary(){
     ${btn('coach','下一餐','dayLink')}`;
 }
 function kitchenMenu(){
-  popup('我的厨房',`<div class="kitchenLinks">
-    ${[['library','book','菜谱本','收藏、搜索和编辑菜谱'],['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
+  popup('我的',`<div class="kitchenLinks">
+    ${accountEntry()}
+    ${window.shiguangLink?`<a href="${esc(window.shiguangLink)}">${icon('bowl')}<span>微信点菜<small>打开食光小程序</small></span>${icon('arrow')}</a>`:''}
+    ${[['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
-    <button data-action="backup">${icon('book')}<span>数据备份<small>导出或恢复个人记录</small></span>${icon('arrow')}</button>
+    ${account?'':`<button data-action="backup">${icon('book')}<span>数据备份<small>导出或恢复个人记录</small></span>${icon('arrow')}</button>`}
     </div>`);
   window.MealReminders?.addEntry(modal.querySelector('.kitchenLinks'));
-}
-function adjust(id,delta){
-  const quantity=(cart[id]||0)+delta;
-  if(quantity>30)return toast('每道菜一次最多点 30 份。');
-  if(quantity<=0)delete cart[id];else cart[id]=quantity;
-  cartId=null;remember('cart',cart);syncCart();
-}
-function quantity(id){
-  const n=cart[id]||0;
-  return `<span class="quantity" data-qty="${id}">${n?btn('subtract',icon('minus'),'dec',`data-id="${id}" aria-label="减少一份${esc(find(id).name)}"`)+`<b>${n}</b>`:''}${btn('addDish',icon('plus'),'inc',`data-id="${id}" aria-label="点一份${esc(find(id).name)}"`)}</span>`;
-}
-function cartLines(){
-  return Object.entries(cart).filter(([id])=>dishes()[id]).map(([id,count])=>({dish:id,name:find(id).name,count}));
-}
-function syncCart(){
-  document.querySelectorAll('[data-qty]').forEach(el=>el.outerHTML=quantity(el.dataset.qty));
-  const items=cartLines(),n=items.reduce((v,i)=>v+i.count,0);
-  const bar=$('basket');
-  bar.hidden=!n||view==='orders'&&orderTab==='厨房';
-  document.body.classList.toggle('basketOpen',!bar.hidden);
-  bar.innerHTML=icon('bag')+`已选 ${items.length} 道 · ${n} 份<span>确认点菜 ${icon('arrow')}</span>`;
-  if($('review'))renderReview();
-}
-function checkout(){
-  if(!cartLines().length)return toast('先选一道想吃的菜吧。');
-  popup(standalone?'确认本机菜单':'给厨房捎个话',`<div id="review"></div>${standalone?'<p class="hint">仅保存在这台手机，保存后可分享给家人。</p>':''}<label>谁想吃？<input id="guest" value="${esc(readLocal('guest','我'))}" maxlength="24" placeholder="家里人怎么叫你？"></label>
-    <label>口味备注<textarea id="requestNote" maxlength="160" rows="2" placeholder="比如少放辣，给妈妈留一份"></textarea></label>
-    <div class="actions">${btn('close','再选几道','soft')}${btn('submitOrder',(standalone?'保存菜单 ':'送到厨房 ')+icon('arrow'),'primary','id="place"')}</div>`);
-  renderReview();
-}
-function renderReview(){
-  const items=cartLines();let kcal=0,partial=false;
-  $('review').innerHTML=items.map(({dish:id,name,count})=>{
-    const d=find(id),{per,missing,ready}=estimate(d);
-    if(ready)kcal+=per[0]*count;
-    if(!ready||missing.length)partial=true;
-    return `<div class="between line"><div>${esc(name)}<br><small>${ready?'约 '+Math.round(per[0])+' kcal / 份':'用量待核对'}</small></div>${quantity(id)}</div>`
-  }).join('')+`<p class="sub">${items.length?(kcal?'已选菜品约 '+Math.round(kcal)+' kcal'+(partial?'（仅已知项）':''):'暂无可计算的营养数据'):'菜单空了，再选一道吧。'}</p>`;
-  $('place').disabled=!items.length;
-}
-async function sendTicket(){
-  const guest=$('guest').value.trim(),items=cartLines();
-  if(!guest||!items.length)return toast('留下称呼和想吃的菜吧。');
-  cartId??=newId();
-  const payload={guest,items,note:$('requestNote').value.trim(),id:cartId};
-  const b=$('place');b.disabled=true;
-  try{
-    await postJson('tickets',payload);
-    remember('guest',guest);cart={};cartId=null;remember('cart',cart);
-    closeModal();orderTab='厨房';navigate('orders');
-    toast(standalone?'菜单已保存在本机，尚未发送。':guest==='我'?'厨房收到啦，等会儿见！':guest+'，厨房收到你的菜单啦！');
-  }finally{b.disabled=false}
-}
-function shareTicket(id){
-  const ticket=tickets.find(row=>row.id===id);
-  if(!standalone||!ticket||ticket.status===-1)return;
-  const lines=['食光 · '+ticket.guest+' 的菜单',...ticket.items.map(i=>i.name+' × '+i.count+' 份')];
-  if(ticket.note)lines.push('备注：'+ticket.note);
-  popup('分享菜单',`<label>发送内容<textarea id="shareText" rows="6" maxlength="5000">${esc(lines.join('\n'))}</textarea></label>
-    <small>确认称呼和备注后再分享。菜单状态只在本机更新。</small>
-    <button id="shareNow" class="primary">选择分享方式</button><p role="status" id="shareStatus" class="sub"></p>`);
-  $('shareNow').onclick=()=>{
-    const field=$('shareText'),text=field.value.trim();
-    if(!text)return toast('请填写要分享的内容');
-    if(text.length>5000)return toast('菜单太长，请精简后再分享');
-    const opened=window.shiGuangAndroid&&prompt('shiguang:share',text)==='opened';
-    if(!opened){field.select();$('shareStatus').textContent='无法打开系统分享，请长按选中的文字复制。'}
-  };
 }
 function postJson(path,obj,method='POST'){
   return api(path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
 }
-function kitchenStep(ticket){
-  const step=ticket.status,who=ticket.cook||'掌勺人';
-  const title=['谁来掌勺？','做好了吗？','给'+who+'留句话'][step];
-  const action=['确认接单','喊家人开饭','完成用餐'][step];
-  const dishes=ticket.items.map(i=>i.name+' × '+i.count).join('、');
-  popup(title,`<form id="ticketStep" class="stack">
-    <div class="ticketSummary"><strong>${esc(ticket.guest)}的菜单</strong><p>${esc(dishes)}</p>
-      ${ticket.note?`<p>${esc(ticket.note)}</p>`:''}</div>
-    ${step===0?`<label>你的称呼<input id="cookName" required maxlength="24" placeholder="家人怎么称呼你？" value="${esc(sessionStorage.getItem('sg-cook')||'')}"></label>`:
-      step===1?`<p class="sub">确认后，共用厨房会显示「开饭啦」。</p>`:
-      `<label>留言（可选）<textarea id="thankYou" maxlength="100" rows="2" placeholder="哪一口最好吃？"></textarea></label>
-       <div class="thanksIdeas">${['辛苦啦，我来洗碗！','今天这顿真香！','下次换我来做。'].map(s=>`<button type="button">${s}</button>`).join('')}</div>`}
-    ${step!==1?'<p class="sub">共用这间厨房的家人都能看到。</p>':''}
-    <div class="actions">${btn('close','返回','ghost')}<button type="submit" class="primary">${action}</button></div>
-  </form>`);
-  const form=$('ticketStep');
-  for(const b of form.querySelectorAll('.thanksIdeas button'))b.onclick=()=>{$('thankYou').value=b.textContent};
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const submit=form.querySelector('[type="submit"]');
-    if(submit.disabled)return;
-    const data={before:step,after:step+1};
-    if(step===0){
-      data.cook=$('cookName').value.trim();
-      if(!data.cook)return toast('请填写称呼');
-    }
-    if(step===2)data.thanks=$('thankYou').value.trim();
-    submit.disabled=true;
-    try{
-      await postJson('tickets/'+ticket.id,data,'PATCH');
-      if(form.isConnected)closeModal();
-      if(data.cook)sessionStorage.setItem('sg-cook',data.cook);
-      toast(['接单成功，开火吧！','开饭啦！',data.thanks?'留言已送到厨房。':'用餐已完成。'][step]);
-    }catch(err){
-      if(err.status!==409){submit.disabled=false;report(err);return}
-      if(form.isConnected)closeModal();
-      toast('家人刚更新了这份菜单，请看最新进度。');
-    }
-    loadTickets().catch(report);
-  };
-}
-function showOrders(){
-  const kitchen=orderTab==='厨房';
-  page.innerHTML=`<div class="between sectionHead"><h2>家人点菜</h2><div class="tabs">${['点菜','厨房'].map(t=>btn('switchTab',t,t===orderTab?'active':'')).join('')}</div></div>
-    <div class="stack">
-      <div class="between"><small id="syncNote"></small>${kitchen?btn('reload','刷新进度 '+icon('rotate')):btn('random',icon('dice')+'帮我选')}</div>
-      <div id="kitchenList" ${kitchen?'':'hidden'}></div>
-      ${kitchen?'':`<div class="tabs">${['全部','我收藏的',...new Set(Object.values(dishes()).map(d=>d.category))].map(t=>btn('selectMenu',esc(t),t===selection?'active':'')).join('')}</div>
-      <div class="cards" id="orderMenu"></div>`}
-    </div>`;
-  if(!kitchen){
-    $('orderMenu').innerHTML=cards(Object.keys(dishes()).filter(id=>selection==='全部'||selection===find(id).category||selection==='我收藏的'&&book.favorites.includes(id)))+footnote;
-  }
-  syncCart();paintTickets();loadTickets().catch(report);
-}
-function paintTickets(){
-  if(!$('kitchenList'))return;
-  const available=tickets.filter(t=>t.status>=0&&t.status<3);
-  $('syncNote').textContent=standalone?'仅保存在本机，分享后进度不会同步。':(available.length?'厨房有 '+available.length+' 份菜单待处理':'点喜欢的菜，口味也可以特别交代。');
-  if(orderTab!=='厨房')return;
-  $('kitchenList').innerHTML=tickets.map(t=>{
-    const done=t.status===-1||t.status===3;
-    return `<article class="panel stack ticket ${done?'closed':''}"><div class="between"><h3>${esc(t.guest)}的菜单</h3><b>${transitions[t.status]||(standalone?'已取消':'已撤回')}</b></div>
-      ${t.cook?`<p class="ticketCook">${icon('cook')}${esc(t.cook)}掌勺</p>`:''}
-      <small>${esc(t.created.replace('T',' ').slice(0,16))}</small>
-      <div>${t.items.map(i=>`<div class="between line">${dishes()[i.dish]?`<button data-open="${i.dish}">${esc(i.name)} ${icon('arrow')}</button>`:esc(i.name)}<b>${i.count} 份</b></div>`).join('')}</div>
-      ${t.note?`<p class="warm">${esc(t.note)}</p>`:''}
-      ${t.thanks?`<p class="ticketThanks">${icon('heart')}${esc(t.thanks)}</p>`:''}
-      ${standalone&&t.status>=0?btn('shareTicket','分享菜单','soft',`data-id="${esc(t.id)}"`):''}
-      ${done?'':`<div class="row">${t.status===0?btn('cancelOrder',standalone?'取消':'撤回','ghost',`data-id="${t.id}"`):''}
-      ${btn('advance',nextLabel[t.status],'primary wide',`data-id="${t.id}" data-before="${t.status}"`)}</div>`}</article>`
-  }).join('')||'<div class="panel empty">还没人点菜，来当第一个吧。<br>'+btn('switchTab','点菜','soft')+'</div>';
-}
-let ticketSeq=0;
-async function loadTickets(){
-  const seq=++ticketSeq;
-  const result=await api('tickets');
-  if(ticketSeq!==seq||!$('kitchenList'))return;
-  const prev=tickets;
-  tickets=result;paintTickets();
-  if(result.some(t=>t.status===2&&prev.some(o=>o.id===t.id&&o.status===1)))toast('菜做好啦，趁热吃！');
-  else if(result.some(t=>t.thanks&&prev.some(o=>o.id===t.id&&!o.thanks)))toast('厨房收到了一句感谢。');
-}
 async function mealAction(a,b,id){
   switch(a){
+    case 'account':return accountPanel();
     case 'models':return modelDialog();
     case 'saveModels':return saveModels(false);
     case 'localOnly':return saveModels(true);
@@ -712,7 +505,7 @@ async function mealAction(a,b,id){
       if(!ready)return;
       const day=$('mealDay').value;
       const title=$('mealTitle').value.trim()||items.slice(0,3).map(i=>foods[i.food][0]).join('、');
-      saveEntry('diary',id,{title,day,items,per,percent:+$('portion').value});
+      await saveEntry('diary',id,{title,day,items,per,percent:+$('portion').value});
       if(!id&&day===today())window.MealReminders?.onLogged();
       return savedEntry(day,id?'餐食已更新':day===today()?'已经记好了，今天也在认真照顾自己。':'已补记这一天的餐食');
     }
@@ -721,28 +514,6 @@ async function mealAction(a,b,id){
       return scanResult(current.name,current.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/current.servings).toFixed(2):null})));
     }
     case 'scanRecipe':return scanRecipe();
-    case 'workflowApi':return workflowDemo();
-    case 'switchTab':orderTab=b.textContent;return showOrders();
-    case 'selectMenu':selection=b.textContent;return showOrders();
-    case 'addHero':return adjust(featured,1);
-    case 'addCurrent':adjust(current.id,1);closeModal();return toast('已加一份，和家人一起吃吧。');
-    case 'addDish':case 'subtract':return adjust(id,a==='addDish'?1:-1);
-    case 'checkout':return checkout();
-    case 'shareTicket':return shareTicket(id);
-    case 'submitOrder':return sendTicket();
-    case 'reload':await loadTickets();return toast('厨房进度已更新');
-    case 'advance':case 'cancelOrder':{
-      const t=tickets.find(o=>o.id===id);
-      if(!t||t.status!==(a==='advance'?+b.dataset.before:0))return loadTickets();
-      if(!standalone&&a==='advance')return kitchenStep(t);
-      b.disabled=true;
-      const after=a==='advance'?t.status+1:-1;
-      try{
-        await postJson('tickets/'+id,{before:t.status,after},'PATCH');
-        toast(after===-1?(standalone?'本机菜单已取消。':'已撤回菜单。'):['','开火啦，先洗手准备食材。','开饭啦！','谢谢掌勺的人，今天辛苦了。'][after]);
-      }finally{b.disabled=false;await loadTickets()}
-      return;
-    }
     default:return wellnessAction(a,b,id);
   }
 }// 标签页重新打开后回到本机，选择文字服务不会自动上传照片。

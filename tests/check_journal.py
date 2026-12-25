@@ -27,7 +27,7 @@ def check(browser):
         page.goto("https://appassets.androidplatform.net/")
         check_reference(page, root)
         check_tips(page)
-        check_local_order(page)
+        check_home(page)
         field(".dayLink").tap()
         expect(field("#askCoach")).to_have_count(0)
         field("#pantry").fill("西红柿，米饭")
@@ -228,34 +228,19 @@ def check_tips(page):
     field(".modalhead button").tap()
 
 
-def check_local_order(page):
+def check_home(page):
     field = page.locator
-    field('[data-action="addHero"]').tap()
-    field("#basket").tap()
-    expect(field("#place")).to_have_text("保存菜单")
-    field("#guest").fill("小禾")
-    field("#requestNote").fill("少放辣")
-    field("#place").tap()
-    expect(field("#syncNote")).to_contain_text("仅保存在本机")
-    expect(field(".ticket")).to_contain_text("待制作")
-    field('[data-action="shareTicket"]').tap()
-    expect(field("#shareText")).to_have_value("食光 · 小禾 的菜单\n" + page.evaluate("menu[featured].name") + " × 1 份\n备注：少放辣")
-    field("#shareText").fill("只分享这句话")
-    sent = []
-
-    def choose(dialog):
-        sent.append((dialog.message, dialog.default_value))
-        dialog.accept("opened")
-
-    page.evaluate("window.shiGuangAndroid=true")
-    page.once("dialog", choose)
-    field("#shareNow").tap()
-    assert sent == [("shiguang:share", "只分享这句话")]
-    assert page.evaluate("readLocal('tickets',[])[0].status") == 0
+    expect(field('#basket, [data-page="orders"], [data-action="school"], [data-action="workflowApi"]')).to_have_count(0)
+    field("#how").tap()
+    expect(field("#title")).to_have_text(page.evaluate("menu[featured].name"))
     field(".modalhead button").tap()
-    field('[data-action="cancelOrder"]').tap()
-    expect(field('[data-action="shareTicket"]')).to_have_count(0)
-    field('#nav [data-page="home"]').tap()
+    field(".navMine").tap()
+    expect(field(".kitchenLinks a")).to_have_count(0)
+    field(".modalhead button").tap()
+    page.evaluate("window.shiguangLink='https://wxaurl.cn/example'")
+    field(".navMine").tap()
+    expect(field(".kitchenLinks a")).to_have_attribute("href", "https://wxaurl.cn/example")
+    field(".modalhead button").tap()
 
 
 def check_trends(page):

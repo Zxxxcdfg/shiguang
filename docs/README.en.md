@@ -7,24 +7,25 @@
   <a href="../CHANGELOG.md">Updates</a>
 </p>
 
-**ShiGuang** helps people plan meals together. Review a photo estimate, adjust your portion, and log six nutrients. Family members can pick dishes from a shared menu, accept requests in the kitchen, and follow a recipe step by step.
+**ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Connected home screen and portion review, followed by offline Android reminders](images/mobile-v4.webp)
+![Android emulator and simulated WeChat Mini Program preview](images/mobile-v5.webp)
 
 Tap **下一餐** to choose a dish using available ingredients, recent meals and optional goals. No account or profile is required.
 
 ## Choose a mode
 
-- **[Android 8.0+](ANDROID.md)** supports manual food logging with a temporary camera or album reference, local menu sharing, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. No model or account is required for offline use.
-- **Connected mode** uses a computer over USB for shared orders and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
-- **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its five endpoints require a bearer token. No public server is provided.
+- **[Android 8.0+](ANDROID.md)** supports manual food logging with a temporary camera or album reference, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. No model or account is required for offline use.
+- **Connected mode** uses a computer over USB for optional personal accounts and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
+- **[WeChat](WECHAT.md)** includes a local developer demo. Live family sharing requires a linked WeChat cloud environment. The Mini Program has not been published.
+- **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its six endpoints require a bearer token. No public server is provided.
 
 > [!TIP]
 > With a connected vision model, open **下一餐 → 拍照识别食材** to review ingredients before adding them. The new `POST /api/v1/pantry` endpoint returns names only. It does not log a meal.
 
-> A connected kitchen now shows the cook’s chosen name and an optional thank-you message. Anyone connected to that kitchen can update the shared order. There are no user accounts yet.
+> In connected mode, sign in under **我的** to save personal meals, exercise and goals on the connected computer. Guest data stays separate. Recipes and plans remain shared. WeChat uses its own identity.
 
-> Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的厨房 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
+> Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
 
 ## Run locally
 
@@ -36,7 +37,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m backend.start
 ```
 
-Open [the local app](http://127.0.0.1:8000/). The sample under **工作流 API** estimates **130 kcal** for half of a 200 g serving of cooked white rice. Press `Ctrl+C` to stop the service.
+Open [the local app](http://127.0.0.1:8000/). Tap **看做法** to inspect the featured dish. Press `Ctrl+C` to stop the service.
 
 For optional local AI, stop the server and run `.\.venv\Scripts\python.exe tools/install_models.py --voice` for Mandarin speech (43.9 MB). Use `--vision` for local vision (3446.9 MB) or `--all` for both. Restart after installation. No argument lists options. `--check` verifies cached downloads only. To use a cloud provider instead, start with `.\.venv\Scripts\python.exe -m backend.run_cloud`, enter credentials locally, and select the model in the app. Check pricing and privacy terms first.
 

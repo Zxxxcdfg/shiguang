@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fcfaf5">
-<title>食光 · 一家人的餐桌</title>
+<title>食光 · 好好吃饭</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/styles.css">
 <script defer src="/foods.js"></script>
@@ -16,6 +16,7 @@
 <script defer src="/meals.js"></script>
 <link rel="stylesheet" href="/journal.css">
 <script defer src="/journal.js"></script>
+<script defer src="/account.js"></script>
 <link rel="stylesheet" href="/trends.css">
 <script defer src="/trends.js"></script>
 <link rel="stylesheet" href="/coach.css">
@@ -31,7 +32,7 @@
     食光
   </button>
   <nav id="nav"></nav>
-  <div class="row headActions"><button id="modelsBtn" data-action="models">模型</button><button class="secondary" data-action="edit" id="new"></button><button class="avatar" data-action="family" aria-label="家庭偏好" title="家庭偏好"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ffdfa8"/><path fill="#e96942" d="M6 50Q10 33 24 34Q40 34 42 50"/><ellipse cx="24" cy="24" rx="13" ry="13" fill="#ffbc86"/><path fill="#53382b" d="M9 26C4 15 14 6 23 7C28 -1 40 7 36 13Q43 16 38 28Q30 22 28 15Q23 23 9 26"/><path d="M19 25v1m10-1v1m-7 4q2 2 4 0" stroke="#53382b" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div class="row headActions"><button id="modelsBtn" data-action="models">模型</button><button class="secondary" data-action="edit" id="new"></button><button class="avatar" data-action="myKitchen" aria-label="我的" title="我的"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#ffdfa8"/><path fill="#e96942" d="M6 50Q10 33 24 34Q40 34 42 50"/><ellipse cx="24" cy="24" rx="13" ry="13" fill="#ffbc86"/><path fill="#53382b" d="M9 26C4 15 14 6 23 7C28 -1 40 7 36 13Q43 16 38 28Q30 22 28 15Q23 23 9 26"/><path d="M19 25v1m10-1v1m-7 4q2 2 4 0" stroke="#53382b" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button></div>
 </div></header>
 <main class="wrap"><p id="scope" class="warm" hidden></p>
   <section id="home">
@@ -44,7 +45,7 @@
       <div id="feature"></div>
       <div class="shortcuts">
         <button class="primary" id="scan" data-action="scan">拍照看营养</button>
-        <button class="paper" data-page="orders" id="order">家人点菜</button>
+        <button class="paper" id="how">看做法</button>
       </div>
       <div id="heroFoot"></div>
     </div>
@@ -70,9 +71,8 @@
   </section>
   <input type="file" id="scanInput" accept="image/*" hidden>
   <section id="page" hidden></section>
-  <footer class="between"><span id="model"></span><button class="desktopKitchen" data-action="myKitchen">我的厨房</button><button data-action="workflowApi">工作流 API</button><button data-action="school">学校智能体 ↗</button></footer>
+  <footer class="between"><span id="model"></span><button class="desktopKitchen" data-action="myKitchen">我的</button></footer>
 </main>
-<button hidden id="basket" data-action="checkout"></button>
 <dialog id="modal" aria-labelledby="title"></dialog>
 <div id="toast" role="status" hidden></div>
 <datalist id="foodlist"></datalist>

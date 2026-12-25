@@ -8,14 +8,11 @@ import tempfile
 from functools import lru_cache
 from pathlib import Path
 
-import imageio_ffmpeg
-import vosk
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 RUNTIME = Path(__file__).with_name(".runtime")
 VOICE = RUNTIME / "vosk-model-small-cn-0.22"
-vosk.SetLogLevel(-1)
 
 
 def jpeg(data, size=900):
@@ -37,13 +34,17 @@ def voice_model():
         raise HTTPException(503, "本机缺少中文语音模型，请先运行安装脚本。")
     # Windows 版 Vosk 无法可靠打开含中文的绝对路径。
     try:
+        import vosk
+        vosk.SetLogLevel(-1)
         return vosk.Model(os.path.relpath(VOICE))
     except Exception as exc:
         raise HTTPException(503, "无法加载中文语音模型，请在项目目录中启动。") from exc
 
 
 def recognize(pcm):
-    recognizer = vosk.KaldiRecognizer(voice_model(), 16000)
+    model = voice_model()
+    import vosk
+    recognizer = vosk.KaldiRecognizer(model, 16000)
     parts = []
     for i in range(0, len(pcm), 8000):
         if recognizer.AcceptWaveform(pcm[i:i + 8000]):
@@ -53,6 +54,7 @@ def recognize(pcm):
 
 
 def video_extract(data):
+    import imageio_ffmpeg
     if data[4:8] != b"ftyp":
         raise HTTPException(415, "请使用 MP4 或 MOV 文件。分享链接可在菜谱里收藏。")
     with tempfile.TemporaryDirectory() as folder:

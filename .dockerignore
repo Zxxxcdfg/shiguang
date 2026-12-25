@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!requirements.txt
+!workflow.py
+!conversation.py
+!ai.py
+!cloud.py
+!kitchen.py
+!media.py
+!foods.js

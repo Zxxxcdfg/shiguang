@@ -9,9 +9,9 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Selecting foods in a test collage and reviewing nutrition in the Android 15 emulator](images/mobile-v5.webp)
+![Seven-day history, ingredient matching and variety suggestions using sample data on Android 15](images/mobile-v5.webp)
 
-Tap **下一餐** to choose a dish using available ingredients, recent meals and optional goals. No account or profile is required.
+Tap **下一餐** to choose a dish using available ingredients, recent meals and optional goals. Expand the seven-day summary to see recorded days. Turn on **少重复** to prioritize less repeated ingredients among recipes with the same number of pantry matches. Tap **记一份** to check one serving before saving. No account or profile is required.
 
 ## Choose a mode
 

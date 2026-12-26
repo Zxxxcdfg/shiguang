@@ -29,6 +29,7 @@ def check(browser):
         check_tips(page)
         check_offline_photo(page, root)
         check_measures(page)
+        check_coach_week(page)
         page.reload()
         check_home(page)
         field(".dayLink").tap()
@@ -407,6 +408,51 @@ def check_measures(page):
     field(".modalhead button").tap()
     assert page.evaluate("!readLocal('diary',[]).length")
     page.evaluate("localStorage.removeItem(localKey('profile'))")
+
+
+def check_coach_week(page):
+    field = page.locator
+    field(".dayLink").tap()
+    expect(field("#habitSummary")).to_have_count(0)
+    field(".modalhead button").tap()
+    page.evaluate("""() => {
+      const diary = [];
+      for (const [days, ids] of [[-7,[17]],[-6,[1,5,61]],[-3,[1,32,0]],[-2,[1,34,2]],[-2,[1,3,5]],[0,[1,32,4]]]) {
+        const items = ids.map((food,i)=>({food,grams:[150,50,100][i]}));
+        const {per} = estimate({ingredients:items,servings:1});
+        diary.push({day:shiftDay(today(),days),title:'测试餐',items,per,percent:100,id:newId()});
+      }
+      remember('diary',diary);
+      remember('profile',{age:25,sex:'m',height:175,weight:70,aim:0,factor:1.2});
+    }""")
+    field(".dayLink").tap()
+    expect(field("#habitSummary")).to_contain_text("已记 4 天")
+    expect(field("#habitSummary")).to_contain_text("米饭 4 天 · 鸡蛋 4 天")
+    assert page.evaluate("!recentFoods().byFood.has('橄榄油') && !recentFoods().byFood.has('香蕉')")
+    field("#habitSummary").tap()
+    expect(field("#habitWeek .hit")).to_have_count(10)
+    field("#habitSummary").tap()
+    field("#pantry").fill("米饭")
+    expect(field(".coachDish")).to_contain_text("香草鸡胸能量餐")
+    field("#varyCoach").tap()
+    expect(field("#pantry")).to_have_value("米饭")
+    expect(field(".coachDish")).to_contain_text("烤时蔬鹰嘴豆饭")
+    expect(field(".coachReason")).to_contain_text("鹰嘴豆")
+    expect(field(".coachAfter")).to_contain_text("682 kcal")
+    field('#choices [data-action="logDish"]').tap()
+    expect(field("#mealTotal")).to_contain_text("391 kcal")
+    expect(field("#scanRows input").first).to_have_value("130")
+    field(".modalhead button").tap()
+    assert page.evaluate("readLocal('diary',[]).length") == 6
+    page.evaluate("""() => {
+      remember('diary',readLocal('diary',[]).filter(row=>row.day!==today()));
+      remember('profile',{...readLocal('profile'),special:true});
+    }""")
+    field(".dayLink").tap()
+    expect(field("#habitSummary")).to_contain_text("已记 3 天")
+    expect(field(".coachAfter")).to_have_count(0)
+    field(".modalhead button").tap()
+    page.evaluate("['profile','diary'].forEach(key=>localStorage.removeItem(localKey(key)))")
 
 
 def check_tips(page):

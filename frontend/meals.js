@@ -682,7 +682,8 @@ async function mealAction(a,b,id){
     }
     case 'logDish':{
       clearScanPhoto();
-      return scanResult(current.name,current.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/current.servings).toFixed(2):null})));
+      const dish=id?find(id):current;
+      return scanResult(dish.name,dish.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/dish.servings).toFixed(2):null})));
     }
     case 'scanRecipe':return scanRecipe();
     default:return wellnessAction(a,b,id);

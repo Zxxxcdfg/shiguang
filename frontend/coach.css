@@ -2,10 +2,36 @@ dialog:has(#coachPanel){width:min(94vw,520px)}
 dialog:has(#coachPanel) .modalhead{margin-bottom:10px}
 #coachPanel,#choices,.coachCard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #coachPanel{gap:10px}
+.habitPanel{background:radial-gradient(ellipse at top right,#417359,transparent 80%),#193e33;color:#fff;border-radius:20px;padding:10px 14px;box-shadow:inset 0 1px 0 #ffffff36,0 4px 14px #17382b12}
+#habitSummary{display:grid;gap:2px;flex:1;justify-content:start;justify-items:start;text-align:left;padding:0;min-width:0;min-height:48px;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.habitPanel small{color:#daebdf;font-size:12px;font-weight:400;line-height:1.6}
+#habitSummary .i{width:14px;height:14px;vertical-align:middle;transform:rotate(90deg)}
+#habitSummary[aria-expanded=true] .i{transform:rotate(-90deg)}
+#habitSummary strong{font-size:15px;line-height:1.55}
+#varyCoach{flex:none;min-height:44px;background:#ffffff15;box-shadow:inset 0 0 0 1px #ffffff45;color:white;padding:0 13px;border-radius:16px;font-size:14px}
+#varyCoach[aria-pressed=true]{color:#183e32;background:#ffda97;box-shadow:0 4px 12px #0002}
+.habitGrid{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(7,minmax(0,.35fr));align-items:center;gap:8px 2px;border-top:1px solid #ffffff35;margin:9px 0;padding-top:9px;font-size:12px}
+.habitGrid b{font-weight:500;overflow-wrap:anywhere}
+.habitGrid span{color:#dce9e1;text-align:center}
+.habitGrid span:first-child{text-align:left}
+.habitGrid i{display:block;width:10px;height:10px;border-radius:50%;background:#ffffff24;margin:auto}
+.habitGrid .hit{background:#ffda97}
+.coachAfter{display:flex;justify-content:space-between;gap:2px 6px;flex-wrap:wrap;font-size:12px;line-height:1.5;color:#37604a;border-radius:12px;padding:7px 10px;background:#e9f1e7;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+  #habitWeek:not([hidden]){animation:coachIn .2s ease-out}
+  #habitSummary .i,#varyCoach{transition:background .2s ease-out,transform .2s ease-out}
+}
+.coachAfter span{white-space:nowrap}
+@media(max-width:400px){
+  #coachPanel{gap:8px}
+  #choices .coachCard{gap:9px}
+  .coachAfter{padding:6px 8px}
+}
 #coachPanel label{font-size:15px;font-weight:600;color:var(--ink)}
 #clearPantry,#coachProfile,#askCoach{color:var(--green);font-size:14px;min-height:36px}
-#clearPantry{padding:0 6px}
-#pantry{border-radius:15px;font-size:16px;min-height:46px}
+.pantryField{position:relative}
+#clearPantry{position:absolute;right:2px;top:1px;min-height:44px;padding:0 12px}
+#pantry{border-radius:15px;font-size:16px;min-height:46px;padding-right:58px}
 .pantryChips{display:flex;flex-wrap:wrap;gap:6px}
 .pantryChips button{background:#edf2e9;color:#355d47;font-weight:550;border:1px solid #e3eadf;padding:0 11px;min-height:38px;border-radius:21px;font-size:14px}
 .pantryChips button[aria-pressed=true]{background:#275a40;color:white;border-color:#275a40;box-shadow:0 3px 8px #28594222}
@@ -34,7 +60,7 @@ dialog:has(#coachPanel) .modalhead{margin-bottom:10px}
 .coachItems b{display:inline-block;margin-right:9px;color:#426749}
 .coachReason{display:flex;align-items:center;gap:7px;color:#45614c}
 .coachButtons{display:flex;gap:8px}
-.coachButtons button{flex:1;min-height:44px;font-size:14px;padding:8px 10px}
+.coachButtons button{flex:1;min-height:44px;font-size:14px;padding:8px 5px}
 #askCoach{min-height:44px}
 #choices #advice:empty{display:none}
 .coachPrivacy,.coachCaution,#choices #advice{font-size:13px;line-height:1.6;color:#616e62;overflow-wrap:anywhere}

@@ -9,13 +9,13 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Home, meal review and nutrition details in the Android 15 emulator](images/mobile-v5.webp)
+![Selecting foods in a test collage and reviewing nutrition in the Android 15 emulator](images/mobile-v5.webp)
 
 Tap **下一餐** to choose a dish using available ingredients, recent meals and optional goals. No account or profile is required.
 
 ## Choose a mode
 
-- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, offline photo suggestions, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. Two vision models and a Mandarin speech model ship in the APK. Tap **记一餐 → 语音** and say “米饭两百克”, or use “下一步” to move forward while cooking. Review the suggested food and enter the weight and portion eaten. Photos stay on the device in offline mode. No account, API key or extra model download is needed.
+- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, offline photo suggestions, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. Two vision models and a Mandarin speech model ship in the APK. Tap **记一餐 → 语音** and say “米饭两百克”, or use “下一步” to move forward while cooking. Tap different foods in a photo to review one suggestion at a time. Enter the weights and portion eaten to check the meal total. Say “改成一百五十克” to propose 150 g for a single item. Confirm the change before saving. Photos stay on the device in offline mode. No account, API key or extra model download is needed.
 - **Connected mode** uses a computer over USB for optional personal accounts and AI features. Configure a local or cloud vision model for photos. In connected mode, voice commands use Vosk on the computer. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
 - **[WeChat](WECHAT.md)** includes a local developer demo. Live family sharing requires a linked WeChat cloud environment. The Mini Program has not been published.
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its six endpoints require a bearer token. No public server is provided.

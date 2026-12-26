@@ -161,6 +161,11 @@ function setupReference(photo){
     stopListening();stopScan();clearScanPhoto();
     area.hidden=true;area.replaceChildren();
     $('clearRef').hidden=true;
+    if(window.FoodVision){
+      $('resetFocus').hidden=true;
+      $('refHint').textContent='对准食物中央，照片仅在本机处理。';
+      panel.querySelector('summary > span').textContent='拍照识别';
+    }
   }
   async function load(file){
     stopScan();
@@ -183,6 +188,7 @@ function setupReference(photo){
     camera();
   };
   panel.ontoggle=()=>{
+    if(panel.open&&window.FoodVision)modal.scrollTop=0;
     if(!panel.open&&!scanPreview)clear();
   };
   if(photo)showReference(photo);
@@ -190,10 +196,17 @@ function setupReference(photo){
 function showReference(file){
   stopScan();clearScanPhoto();
   scanPreview=URL.createObjectURL(file);
-  $('lens').innerHTML=`<img alt="本餐照片" src="${scanPreview}">`;
+  if($('resetFocus'))$('resetFocus').hidden=true;
+  const photo=`<img alt="本餐照片" src="${scanPreview}">`;
+  $('lens').innerHTML=window.FoodVision?`<button type="button" id="photoTarget" aria-label="点选食物，或用方向键移动选区">${photo}<span id="foodFrame" hidden></span></button>`:photo;
   $('lens').hidden=false;$('clearRef').hidden=false;
   $('reference').open=true;
-  window.FoodVision?.recognize(file);
+  if(window.FoodVision){
+    $('refHint').textContent='点照片里的食物，逐项识别';
+    $('reference').querySelector('summary > span').textContent='从照片继续选';
+    modal.scrollTop=0;
+    FoodVision.recognize($('lens').querySelector('img'));
+  }
 }
 
 async function scanFile(f){
@@ -265,11 +278,14 @@ function mealName(items){return items.slice(0,3).map(i=>foods[i.food][0]).join('
 function scanResult(title,ingredients,day=today(),entry=null,reference=false){
   scanTitle=title;
   const vision=reference&&window.FoodVision;
-  popup(entry?.id?'编辑饮食':entry?'再记一餐':vision?'记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
-     <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div></div>
+  const overview=vision?`<div class="between"><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div>
+      <div id="mealMacros" class="dayMacros"></div>`:
+    `${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
+      <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div>`;
+  popup(entry?.id?'编辑饮食':entry?'再记一餐':vision?'记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${overview}</div>
      ${reference?`<details id="reference">
-       <summary>${icon('camera')} ${vision?'拍照识别':'拍照或选图对照'}</summary>
-       <p class="sub">${vision?'将一种食物放在画面中央。照片仅在本机识别，不保存。':'照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。'}</p>
+       <summary>${icon('camera')} <span>${vision?'拍照识别':'拍照或选图对照'}</span></summary>
+       ${vision?'<div class="focusHint"><span id="refHint">对准食物中央，照片仅在本机处理。</span><button type="button" id="resetFocus" hidden>重置</button></div>':'<p class="sub">照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。</p>'}
        <div id="lens" class="lens" hidden></div>
        ${vision?'<div id="visionResult" role="status"></div>':''}
        <input id="refInput" type="file" accept="image/*" hidden>
@@ -283,14 +299,14 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
        ${window.MealSpeech?'<div id="mealHeard" role="status"></div>':''}
        <div id="foodResults" class="foodChoices" aria-live="polite"></div></div>`:'<p class="sub">核对整盘克数，留意油、盐和酱料。</p>'}
      <div id="scanRows"></div>
+     <div class="warm" id="overlap" hidden><p id="overlapText"></p>
+       <label class="check"><input id="separate" type="checkbox">已核对，各项份量没有重复</label></div>
      ${dateField(day,'mealDay')}
      <div class="portionBox">
        <div class="between"><label for="portion">实际吃了多少？</label><output id="portionText" for="portion">100%</output></div>
        <input type="range" min="1" max="100" step="1" value="100" id="portion">
        <div class="fraction">${[.25,.5,.75,1].map((x,i)=>btn('fraction',['¼ 份','半份','¾ 份','全部'][i],'',`data-frac="${x}"`)).join('')}</div>
      </div>
-     <div class="warm" id="overlap" hidden><p id="overlapText"></p>
-       <label class="check"><input id="separate" type="checkbox">已核对，各项份量没有重复</label></div>
      <div id="scanFacts"></div><div id="mealHint" class="mealHint"></div>
      <details class="science"><summary>不确定油盐和蔬果怎么搭配？</summary>
        <p>一般成年人全天参考：新鲜蔬菜至少 300 g，深色蔬菜约占一半，鲜果 200–350 g。食盐不超过 5 g，烹调油 25–30 g。酱油等调味品中的盐也要计入。</p>
@@ -349,6 +365,9 @@ function foodSearch(){
       if(addFood(food,weight)){
         field.value='';list.replaceChildren();
         $('mealHeard')?.replaceChildren();
+        if(weight&&$('mealMacros')&&$('scanRows').childElementCount===1){
+          field.blur();modal.scrollTop=0;
+        }
       }
     };
     list.append(button);
@@ -463,11 +482,18 @@ function updateScan(){
   const review=$('overlap'),confirm=$('separate');
   review.hidden=!whole&&!repeated;
   if(review.hidden)confirm.checked=false;
-  $('overlapText').textContent=whole?'炒饭的参考值已包含米饭和配料。请删掉重复项，只保留单独加的配菜。':'有多项匹配了同一种食物，请检查是否重复。';
+  $('overlapText').textContent=whole?'炒饭已含米饭和配料，请移除重复项。':'有多项匹配了同一种食物，请检查是否重复。';
   const pendingCheck=!review.hidden&&!confirm.checked;
   const {per,missing,ready}=estimate({ingredients:items,servings:1});
   const grams=items.reduce((sum,i)=>sum+(i.grams||0),0);
   $('portionGrams').textContent=pendingCheck?'请先确认是否重复':grams&&items.every(i=>i.grams)?'实际吃下约 '+(+grams.toFixed(1))+' g':'请补全整盘重量';
+  const macros=$('mealMacros');
+  if(macros){
+    const complete=ready&&!missing.length&&!pendingCheck;
+    macros.parentElement.hidden=!complete;
+    macros.innerHTML=complete?['蛋白质','碳水','脂肪'].map((name,i)=>
+      `<span><small>${name}</small><b>${per[i+1].toFixed(1)}</b> g</span>`).join(''):'';
+  }
   $('mealHint').hidden=pendingCheck;
   $('scanFacts').hidden=pendingCheck||(!ready&&!!$('foodSearch')&&items.length<=1);
   if($('makeRecipe'))$('makeRecipe').disabled=pendingCheck||!ready||missing.length>0;
@@ -480,8 +506,9 @@ function updateScan(){
   $('mealHint').textContent=mealHint(per,missing,ready);
   $('energy').innerHTML=`<b>${ready?'约 '+Math.round(per[0]):'—'}</b> kcal ${ready&&missing.length?'<small>仅已知项</small>':''}`;
   const fat=per[3],denom=per[1]*4+per[2]*4+fat*9||1;
-  $('scanFacts').innerHTML=`<div class="macro">${[1,2,3].map(j=>`<span style="width:${100*per[j]*(j===3?9:4)/denom}%"></span>`).join('')}</div>
-    <div class="nutriLine">${['蛋白质','碳水','脂肪'].map((v,j)=>`<div><small>${v}</small><br><b>${ready?per[j+1].toFixed(1):'—'}</b> g</div>`).join('')}</div>
+  const detail=macros&&!macros.parentElement.hidden?'':`<div class="macro">${[1,2,3].map(j=>`<span style="width:${100*per[j]*(j===3?9:4)/denom}%"></span>`).join('')}</div>
+    <div class="nutriLine">${['蛋白质','碳水','脂肪'].map((v,j)=>`<div><small>${v}</small><br><b>${ready?per[j+1].toFixed(1):'—'}</b> g</div>`).join('')}</div>`;
+  $('scanFacts').innerHTML=`${detail}
     <div class="sub">膳食纤维 ${ready?per[4].toFixed(1):'—'} g　·　钠 ${ready?Math.round(per[5]):'—'} mg</div>
     ${missing.length?`<div class="warm between">还有 ${missing.length} 项待核对 ${btn('reviewFood','去核对 '+icon('arrow'))}</div>`:''}`;
   $('log').disabled=!ready||missing.length>0||!validDay(day);

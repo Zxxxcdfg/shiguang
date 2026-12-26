@@ -37,7 +37,7 @@ window.FoodVision=(()=>{
     clear();
     const match=matches.find(([labels])=>labels.includes(label));
     if(!match){
-      panel.textContent=label===null?'识别暂不可用，可在下方搜索食物。':'没认准，试试单拍一种食物，或直接搜索。';
+      panel.textContent=label===null?'识别暂不可用，可在下方搜索食物。':'没认准，点一下照片里的食物，或直接搜索。';
       return;
     }
     const [,name,...ids]=match;
@@ -60,28 +60,53 @@ window.FoodVision=(()=>{
       button.onclick=()=>{
         if(!addFood(food))return;
         $('reference').open=false;
-        if($('scanRows').childElementCount===1)modal.scrollTop=0;
-        else $('scanRows').lastElementChild.scrollIntoView({block:'center'});
+        modal.scrollTop=0;
+        $('scanRows').lastElementChild.scrollIntoView({block:'nearest'});
       };
       panel.append(button);
     }
   }
-  async function recognize(file){
+  async function recognize(image){
     clear();
     const id=String(request);
-    $('visionResult').textContent='正在本机识别…';
+    const target=$('photoTarget'),frame=$('foodFrame'),reset=$('resetFocus');
     try{
-      const image=await createImageBitmap(file);
-      if(id!==String(request))return image.close();
-      const canvas=document.createElement('canvas');
-      canvas.width=canvas.height=320;
-      const side=Math.min(image.width,image.height);
-      canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,320,320);
-      image.close();
-      const jpeg=canvas.toDataURL('image/jpeg',.92).split(',')[1];
-      if(prompt('shiguang:classify',id+':'+jpeg)!=='ok')return receive(id,null);
-      timer=setTimeout(()=>receive(id,null),12000);
-    }catch{receive(id,null)}
+      await image.decode();
+      if(id!==String(request)||!image.isConnected)return;
+    }catch{return receive(id,null)}
+    const w=image.naturalWidth,h=image.naturalHeight,short=Math.min(w,h);
+    let x=.5,y=.5;
+    function focus(cx,cy,whole=false){
+      if(!image.isConnected)return;
+      clear();
+      const token=String(request);
+      const side=whole?short:Math.round(Math.min(short,Math.max(w,h)*.62));
+      const edge=(coordinate,span)=>Math.max(0,Math.min(span-side,Math.round(coordinate*span-side/2)));
+      const left=edge(cx,w),top=edge(cy,h);
+      x=(left+side/2)/w;y=(top+side/2)/h;
+      reset.hidden=whole;frame.hidden=whole;
+      Object.assign(frame.style,{left:left/w*100+'%',top:top/h*100+'%',width:side/w*100+'%',height:side/h*100+'%'});
+      $('visionResult').textContent='正在本机识别…';
+      try{
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=320;
+        canvas.getContext('2d').drawImage(image,left,top,side,side,0,0,320,320);
+        const jpeg=canvas.toDataURL('image/jpeg',.92).split(',')[1];
+        if(prompt('shiguang:classify',token+':'+jpeg)!=='ok')return receive(token,null);
+        timer=setTimeout(()=>receive(token,null),12000);
+      }catch{receive(token,null)}
+    }
+    target.onclick=e=>{
+      const bounds=image.getBoundingClientRect();
+      if(!e.detail)return focus(x,y);
+      focus((e.clientX-bounds.left)/bounds.width,(e.clientY-bounds.top)/bounds.height);
+    };
+    target.onkeydown=e=>{
+      const delta={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.2],ArrowDown:[0,.2]}[e.key];
+      if(delta){e.preventDefault();focus(x+delta[0],y+delta[1])}
+    };
+    reset.onclick=()=>focus(.5,.5,true);
+    focus(.5,.5,true);
   }
   return {recognize,receive,clear};
 })();

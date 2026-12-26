@@ -12,12 +12,13 @@ function stopListening(){
   session.feedback.textContent='';
 }
 function command(text){
-  const s=text.replace(/[，。！、\s]/g,'').replace(/^(请|帮我|小食|小石)/,'');
+  const s=text.replace(/[，。！、\s]/g,'')
+    .replace(/^(?:小食|小石)?(?:请)?(?:帮我)?(?:翻到|切到|回到)?/,'').replace(/[吧呀]$/,'');
   if(/^(下一[步部布页个]|下[步部页]|笑一部|下一不|下一幅|往后翻)$/.test(s))return 'next';
   if(/^(上一[步部布页个]|上[步部页]|上一不|往前翻|返回上一步)$/.test(s))return 'prev';
   if(/^(开始计时|开始倒计时|开始计时器|计时|开始记时|开始及时)$/.test(s))return 'startTime';
-  if(/^(暂停|暂停计时|暂停一下)$/.test(s))return 'pause';
-  if(/^(继续|继续计时|恢复计时)$/.test(s))return 'resume';
+  if(/^(暂停|暂停计时|暂停一下|暂停倒计时)$/.test(s))return 'pause';
+  if(/^(继续|继续计时|恢复计时|继续倒计时)$/.test(s))return 'resume';
   if(/^(关闭麦克风|关掉麦克风|停止监听|关闭语音)$/.test(s))return 'mute';
   return '';
 }
@@ -61,7 +62,7 @@ async function microphone(button,feedback,mode){
     button.classList.add('live');button.setAttribute('aria-pressed','true');
     button.innerHTML=icon('stop')+'<span>停止</span>';
     if(mode==='cook')feedback.textContent='正在听，可以说“下一步”';
-    else if(mode==='meal')feedback.textContent=local.needsWeight()?'正在听，试试“两百克”':'正在听，试试“米饭两百克”';
+    else if(mode==='meal')feedback.textContent='正在听，试试“'+local.hint()+'”';
     else feedback.textContent='正在听，说完停顿一秒，自动转成文字。';
     let chunks=[],quiet=0,active=false,sending=false,idle=0;
     session.node.port.onmessage=async({data})=>{

@@ -651,6 +651,7 @@ function dailySummary(){
 function kitchenMenu(){
   popup('我的',`<div class="kitchenLinks">
     ${accountEntry()}
+    <button data-action="appearance"><i class="paletteIcon" aria-hidden="true"></i><span>外观<small>主题色与玻璃质感</small></span>${icon('arrow')}</button>
     ${window.shiguangLink?`<a href="${esc(window.shiguangLink)}">${icon('bowl')}<span>微信点菜<small>打开食光小程序</small></span>${icon('arrow')}</a>`:''}
     ${[['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
@@ -663,6 +664,7 @@ function postJson(path,obj,method='POST'){
 }
 async function mealAction(a,b,id){
   switch(a){
+    case 'appearance':return appearance.open();
     case 'account':return accountPanel();
     case 'models':return modelDialog();
     case 'saveModels':return saveModels(false);

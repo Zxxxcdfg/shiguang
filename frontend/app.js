@@ -475,7 +475,7 @@ async function init(){
   const hour=new Date().getHours();
   $('hello').innerHTML=icon('sun')+(hour<6?'夜深了':hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好')+'，记得好好吃饭';
   if(window.DeviceJournal)await DeviceJournal.ready;
-  setupMeals();dailyTip();
+  appearance.restore();setupMeals();dailyTip();
   $('inputs').innerHTML=[['mic','语音'],['photo','拍照'],['clip','视频']].map(([a,t])=>btn(a,icon(a==='photo'?'camera':a==='clip'?'video':a)+'<span>'+t+'</span>','',`aria-label="${t}" title="${a==='clip'?'上传有权使用的 MP4 / MOV，2 分钟内、最多 50 MB':a==='photo'?'拍照或上传照片，最多 5 MB':'语音输入'}"`)).join('');
   $('send').innerHTML=icon('star')+'生成菜谱';
   $('suggestions').innerHTML='<span>试试</span>'+[['clock','快手晚餐','两个人的家常晚餐，15 分钟内做好。'],['leaf','减脂轻食','来一份少油的减脂轻食，蔬菜多一些。'],['fire','高蛋白','想用鸡胸肉、米饭和蔬菜做一份高蛋白训练餐。']].map(([i,t,msg])=>btn('example',icon(i)+t,'',`data-text="${msg}"`)).join('');

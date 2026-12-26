@@ -53,7 +53,7 @@ SPEECH = {
         "https://raw.githubusercontent.com/k2-fsa/sherpa-ncnn/v2.1.15/LICENSE",
         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
 }
-ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
+ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css theme.js theme.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
 fruit.webp veggie.webp remind.js vision.js storage.js speech.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"

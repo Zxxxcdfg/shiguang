@@ -27,6 +27,7 @@ def check(browser):
         page.goto("https://appassets.androidplatform.net/")
         check_reference(page, root)
         check_tips(page)
+        check_appearance(page)
         check_offline_photo(page, root)
         check_measures(page)
         check_coach_week(page)
@@ -238,11 +239,20 @@ def check(browser):
         field("#confirmDelete").tap()
         assert records() == original
         check_trends(page)
+        field(".modalhead button").tap()
         # Migrate old keys, commit, abort a later write, then reopen the database.
         before = records()
         storage = root.parent / "android/storage.js"
         page.add_script_tag(path=storage)
         page.evaluate("DeviceJournal.ready")
+        assert records() == before
+        field(".navMine").tap()
+        field('[data-action="appearance"]').tap()
+        field("#swatches button").nth(2).tap()
+        field("#saveTheme").tap()
+        expect(field("dialog")).not_to_be_visible()
+        theme = page.evaluate("DeviceJournal.appearance")
+        assert theme["color"] == page.evaluate("document.documentElement.style.getPropertyValue('--seed')")
         assert records() == before
         page.evaluate("savePersonal({work:[]})")
         assert page.evaluate("!localStorage.getItem(localKey('diary'))")
@@ -251,8 +261,56 @@ def check(browser):
         page.reload()
         page.add_script_tag(path=storage)
         page.evaluate("DeviceJournal.ready")
+        page.evaluate("appearance.restore()")
+        assert page.evaluate("document.documentElement.style.getPropertyValue('--seed')") == theme["color"]
         assert records() == [before[0], []]
         assert not errors, errors
+
+
+def check_appearance(page):
+    field = page.locator
+
+    def open_panel():
+        field(".navMine").tap()
+        field('[data-action="appearance"]').tap()
+
+    def color():
+        return page.evaluate("document.documentElement.style.getPropertyValue('--seed')")
+
+    original = color()
+    open_panel()
+    field("#swatches button").nth(1).tap()
+    assert color() != original
+    field("#glass").press("Home")
+    expect(field("#glassValue")).to_have_text("实色")
+    expect(field(".bar nav")).to_have_css("backdrop-filter", "none")
+    field("#swatches button").last.tap()
+    field("#tonePad").tap(position={"x": 60, "y": 35})
+    before = color()
+    field("#tonePad").press("ArrowRight")
+    assert color() != before
+    field("#hue").press("Home")
+    custom = color()
+    assert custom not in (before, original)
+    field("#saveTheme").tap()
+    page.reload()
+    assert color() == custom
+    expect(field(".bar nav")).to_have_css("backdrop-filter", "none")
+    open_panel()
+    expect(field("#customTone")).to_be_visible()
+    field("#resetTheme").tap()
+    assert color() == original
+    page.keyboard.press("Escape")
+    expect(field("html")).to_have_css("--seed", custom)
+    open_panel()
+    field("#resetTheme").tap()
+    field("#saveTheme").tap()
+    page.reload()
+    assert color() == original
+    page.evaluate("localStorage.setItem('sg-appearance', 'invalid')")
+    page.reload()
+    assert color() == original
+    page.evaluate("localStorage.removeItem('sg-appearance')")
 
 
 def check_reference(page, root):

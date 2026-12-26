@@ -1,0 +1,94 @@
+/* 主题只改变界面层，保留食物原图、营养图例和提示状态色。 */
+:root{
+  --glass:var(--strength,0);
+  --glint:rgba(255,255,255,calc(.17 * var(--glass)));
+  --rainbow:conic-gradient(#ff6478,#ffbf56,#5edfa1,#38baff,#956aff,#ff6478);
+  --panel:rgba(255,255,255,calc(1 - .39 * var(--glass)));
+  --float:rgba(255,255,255,calc(1 - .24 * var(--glass)));
+  --frost:blur(calc(22px * var(--glass))) saturate(145%);
+  --rim:inset 0 1px 1px rgba(255,255,255,calc(.8 * var(--glass)));
+  --shade:0 8px 24px #17263e0d;
+}
+body{background:radial-gradient(ellipse 72% 460px at 100% 0,var(--glow),transparent),
+  radial-gradient(ellipse 82% 440px at 0 560px,var(--soft),transparent),var(--cream)}
+header{background:transparent}
+#dayCard,.themeSample,.habitPanel,.scanTop:has(#mealMacros){
+  background:
+    radial-gradient(ellipse 51% 144% at 109% 32%,transparent 44%,rgba(255,255,255,calc(.08 * var(--glass))) 54%,transparent 55%),
+    radial-gradient(ellipse 64% 136% at 104% 0,var(--glint),transparent 67%),
+    radial-gradient(ellipse at 96% 0,var(--peak),transparent 72%),linear-gradient(120deg,var(--deep),var(--green));
+  box-shadow:var(--rim),inset 0 0 0 1px rgba(255,255,255,calc(.28 * var(--glass))),0 8px 20px #1924381c;
+  color:white
+}
+#macroView span,.journalWeek button[aria-pressed=true],.secondary:hover{background:var(--green)}
+.dayHead span,.dayValues,.dayNote,.dayMacros,.dayMacros small,.habitPanel small,.habitGrid span{color:#fff}
+.shortcuts #scan{color:var(--ink);background:linear-gradient(145deg,white,var(--soft))}
+.shortcuts .dayLink,.themeSample span{background:linear-gradient(145deg,var(--glint),transparent);box-shadow:var(--rim)}
+.welcome,#tip,.tipCard,.journalSummary,#reference,.tipTopics,.headActions #new{
+  background:var(--soft);color:var(--ink);border-color:var(--line)
+}
+.welcome,#tip{background:linear-gradient(120deg,var(--cream),var(--soft));box-shadow:var(--rim),var(--shade);border-color:white}
+.welcome .greeting,.heroDish span,#heroFoot button,.recipeLinks button,.tools .row button{color:var(--green)}
+.recipeLinks #how,.recipeLinks .spinDish,#tip .tipNext{background:var(--float)}
+#ask,.card,.panel,.kitchenLinks button,.kitchenLinks a{background:var(--panel);border-color:white;box-shadow:var(--rim),var(--shade)}
+dialog{background:linear-gradient(140deg,var(--soft),var(--float) 54%,var(--cream));box-shadow:var(--rim),inset 0 0 0 1px #fff8,0 24px 80px #17263e40}
+dialog::backdrop{background:#161e345e;backdrop-filter:blur(11px) saturate(145%)}
+@media(max-width:700px){
+  .bar nav{background:var(--float);backdrop-filter:var(--frost);box-shadow:var(--rim),0 4px 20px #19243829}
+  .bar nav:before{background:linear-gradient(145deg,var(--soft),var(--glow))}
+  .bar nav button,.bar nav button.active{color:var(--ink)}
+  .recipeLinks .spinDish{backdrop-filter:var(--frost)}
+}
+@media(min-width:701px){.headActions #new:hover{color:var(--ink)}}
+
+/* 外观 */
+.paletteIcon{width:24px;height:24px;border-radius:50%;background:radial-gradient(white 23%,transparent 26%),var(--rainbow)}
+dialog:has(#appearance){width:min(94vw,430px)}
+dialog:has(#appearance) .modalhead{align-items:center;margin-bottom:14px}
+#appearance{font-size:15px}
+.themeSample{display:flex;align-items:center;justify-content:space-between;border-radius:21px;padding:17px 21px;margin-bottom:21px;font-size:14px;font-weight:600}
+.themeSample strong{display:block;margin-top:4px;font-size:32px;line-height:1.22;font-variant-numeric:tabular-nums}
+.themeSample small{color:inherit;font-size:14px;font-weight:500}
+.themeSample span{display:grid;place-items:center;width:58px;height:58px;border:1px solid #fff5;border-radius:50%;font-size:26px;backdrop-filter:var(--frost)}
+#appearance label{color:var(--ink);font-size:inherit;font-weight:650}
+#appearance output{font:500 13px/1.6 system-ui;color:var(--green);font-variant-numeric:tabular-nums}
+#swatches{display:grid;grid-template-columns:repeat(6,1fr);margin:10px -4px 17px}
+#swatches button{flex-direction:column;gap:8px;padding:5px 0;font-size:12px;color:var(--muted);font-weight:500}
+#swatches i{display:block;width:33px;height:33px;border-radius:50%;background:linear-gradient(148deg,#ffffff50,transparent 58%),var(--swatch);box-shadow:inset 0 1px 2px #fff6,0 2px 6px #19243817}
+#swatches [aria-pressed=true]{color:var(--ink);font-weight:700}
+#swatches [aria-pressed=true] i{outline:2px solid var(--green);outline-offset:3px;transform:scale(.95)}
+#customTone{margin:0 0 6px}
+#tonePad{position:relative;height:clamp(84px,15dvh,148px);border-radius:15px;touch-action:none;cursor:crosshair;
+  background-image:linear-gradient(transparent,black),linear-gradient(90deg,white,transparent);box-shadow:inset 0 0 0 1px #0001}
+#tonePad i{position:absolute;pointer-events:none;width:22px;height:22px;border-radius:50%;box-shadow:0 1px 5px #0007,inset 0 0 0 1px #0003;border:3px solid white;background:var(--seed);transform:translate(-50%,-50%)}
+#appearance input{display:block;appearance:none;border:0;padding:0;height:44px;background:none;margin:0;cursor:pointer}
+#appearance input:disabled{opacity:.45;cursor:default}
+#appearance input:focus:not(:focus-visible){outline:none}
+#appearance input:focus-visible{outline-color:var(--green)}
+#appearance input::-webkit-slider-runnable-track{height:9px;border-radius:12px;background:linear-gradient(90deg,var(--green) var(--fill),var(--line) var(--fill))}
+#appearance #hue::-webkit-slider-runnable-track{height:12px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+#appearance input::-webkit-slider-thumb{appearance:none;width:25px;height:25px;margin-top:-8px;border-radius:50%;background:white;border:1px solid #0001;box-shadow:0 2px 6px #19243840}
+#appearance #hue::-webkit-slider-thumb{margin-top:-6px}
+.themeActions{display:flex;gap:12px;margin-top:8px}
+.themeActions button{flex:1 1 0;padding-inline:10px;border-radius:24px;min-height:46px}
+#resetTheme{color:var(--green);background:var(--panel)}
+@media(max-height:640px){
+  dialog:has(#appearance) .modalhead{margin-bottom:6px}
+  .themeSample{padding:9px 16px;margin-bottom:10px}
+  #swatches{margin:4px -4px 8px}
+  .themeActions{margin-top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  #swatches i{transition:transform .26s cubic-bezier(.2,.8,.25,1.6)}
+  #swatches button:active i{transform:scale(.82)}
+  #customTone{animation:pop .2s ease-out}
+}
+@media(prefers-reduced-motion:reduce){dialog[open],#appearance button{animation:none;transition:none}}
+@media(prefers-reduced-transparency:reduce){:root{--glass:0;--frost:none}dialog::backdrop{backdrop-filter:none}}
+@supports not (backdrop-filter:blur(1px)){:root{--glass:0;--frost:none}}
+.solid{--frost:none}
+.solid dialog::backdrop{backdrop-filter:none}
+.solid #dayCard,.solid .themeSample,.solid .habitPanel,.solid .scanTop:has(#mealMacros){background:var(--green)}
+.solid body,.solid dialog{background:var(--cream)}
+.solid .welcome,.solid #tip,.solid .shortcuts #scan,.solid .bar nav:before{background:var(--soft)}
+.solid .shortcuts .dayLink,.solid .themeSample span{background:var(--deep)}

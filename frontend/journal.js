@@ -79,15 +79,19 @@ function diary(){
   const sums=mealTotals(logs),weight=readLocal('profile',null)?.weight;
   const minutes=work.reduce((sum,w)=>sum+w.mins,0);
   const net=work.reduce((sum,w)=>sum+burn(w.weight||weight,w.index,w.mins).net,0);
-  const controls=(row,edit,remove)=>`<div class="journalTools">${btn(edit,'编辑','soft',`data-id="${esc(row.id)}"`)}
+  const macros=values=>`蛋白质 ${values[1].toFixed(1)} g · 碳水 ${values[2].toFixed(1)} g · 脂肪 ${values[3].toFixed(1)} g`;
+  const controls=(row,edit,remove)=>`<div class="journalTools">
+    ${edit==='editMeal'?btn('repeatMeal','再记一餐','secondary',`data-id="${esc(row.id)}"`):''}
+    ${btn(edit,'编辑','soft',`data-id="${esc(row.id)}"`)}
     ${btn(remove,'删除','danger',`data-id="${esc(row.id)}"`)}</div>`;
   target.innerHTML=calendar(day,marked)+`
     <div class="journalSummary"><div><small>${isToday?'今日':'当日'}摄入</small>
       <strong>${logs.length?Math.round(sums[0]):'—'} kcal</strong></div>
       <div><small>运动净消耗</small><strong>${Number.isFinite(net)&&work.length?Math.round(net):'—'} kcal</strong></div>
-      ${logs.length?`<div class="journalMacros">蛋白质 ${sums[1].toFixed(1)} g · 碳水 ${sums[2].toFixed(1)} g · 脂肪 ${sums[3].toFixed(1)} g</div>`:''}</div>
+      ${logs.length?`<div class="journalMacros">${macros(sums)}</div>`:''}</div>
     <div class="between"><h3>饮食 · ${logs.length} 餐</h3>${btn(isToday?'scan':'addPastMeal',icon('plus')+(isToday?'记一餐':'补记饮食'),'soft')}</div>
     ${logs.map(m=>`<details class="journalRow"><summary>${esc(m.title)}${m.percent&&m.percent<100?' · '+esc(m.percent)+'%':''} · ${Math.round(m.per[0])} kcal</summary>
+      <p class="journalMacros">${macros(m.per)}</p>
       <p class="sub">${m.items.map(i=>esc(foods[i.food][0])+' '+(+i.grams.toFixed(2))+' g').join('、')}</p>
       ${controls(m,'editMeal','unlog')}</details>`).join('')}
     <div class="between"><h3>运动 · ${minutes} 分钟</h3>${btn('workout',icon('plus')+(isToday?'记运动':'补记运动'),'soft')}</div>
@@ -105,6 +109,7 @@ function journalAction(a,id){
     case 'goToday':return selectDay(today());
     case 'viewDay':return selectDay(id);
     case 'addPastMeal':return manualScan(journalDay());
+    case 'repeatMeal':return manualScan(today(),{...getEntry('diary',id),id:''});
     case 'editMeal':return manualScan(journalDay(),getEntry('diary',id));
     case 'editWork':return workout(getEntry('work',id));
     case 'unlog':return removeEntry('diary',id);

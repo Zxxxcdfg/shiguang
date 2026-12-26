@@ -70,8 +70,13 @@ public final class MainActivity extends Activity {
                 if (LOCAL.equals(url)) openReminder();
                 if (LOCAL.equals(url) || (PC.equals(url) && !loadingLocal)) {
                     view.evaluateJavascript("window.shiGuangAndroid=true;window.shiguangLink='"+Links.WECHAT+"'",null);
-                    if (splash.getParent() != null)
-                        splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
+                    // onPageFinished can precede the first local frame after a failed PC connection.
+                    if (splash.getParent() != null) view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                        @Override public void onComplete(long id) {
+                            if (!isDestroyed() && url.equals(view.getUrl()))
+                                splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
+                        }
+                    });
                 }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

@@ -3,5 +3,5 @@
   "version": "0.5.0",
   "private": true,
   "main": "index.js",
-  "dependencies": { "wx-server-sdk": "4.0.3" }
+  "dependencies": { "wx-server-sdk": "5.0.1-beta.2" }
 }

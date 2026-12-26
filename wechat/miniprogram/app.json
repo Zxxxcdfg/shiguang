@@ -9,6 +9,5 @@
     "backgroundColor": "#fbf8f1",
     "enablePullDownRefresh": true,
     "backgroundTextStyle": "dark"
-  },
-  "style": "v2"
+  }
 }

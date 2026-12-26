@@ -95,6 +95,9 @@ def check(browser):
         expect(field("#scanRows input")).to_have_value("200")
         expect(field("#portion")).to_have_value("50")
         expect(field("#mealHint")).to_contain_text("130 kcal")
+        field("#scanRows select").select_option("0")
+        expect(field("#scanRows b")).to_contain_text("鸡胸肉")
+        field("#scanRows select").select_option("1")
         field("#scanRows input").fill("240")
         field("#mealTitle").fill("午餐")
         field("#log").tap()
@@ -176,6 +179,30 @@ def check(browser):
         expect(field("#title")).to_have_text("金黄蔬菜蛋炒饭")
         field(".modalhead button").tap()
         assert all(len(entries) == 2 for entries in records())
+        field('#nav [data-page="fitness"]').tap()
+        field('[data-action="prevDay"]').tap()
+        field("#diary summary").first.tap()
+        expect(field(".journalRow").first).to_contain_text("蛋白质 3.2 g")
+        original = records()
+        field('[data-action="repeatMeal"]').tap()
+        expect(field("#mealDay")).to_have_value("2026-02-01")
+        expect(field("#scanRows input")).to_have_value("240")
+        expect(field("#portion")).to_have_value("50")
+        expect(field("#energy")).to_contain_text("156 kcal")
+        field(".modalhead button").tap()
+        assert records() == original
+        field('[data-action="repeatMeal"]').tap()
+        field('[data-frac="1"]').tap()
+        field("#log").tap()
+        meals, work = records()
+        assert meals[1:] == original[0] and work == original[1]
+        assert meals[0]["day"] == "2026-02-01" and meals[0]["per"][0] == 312
+        assert len({meal["id"] for meal in meals}) == 3
+        expect(field(".journalSummary")).to_contain_text("507 kcal")
+        field("#diary summary").first.tap()
+        field('[data-action="unlog"]').first.tap()
+        field("#confirmDelete").tap()
+        assert records() == original
         check_trends(page)
         assert not errors, errors
 
@@ -187,6 +214,11 @@ def check_reference(page, root):
     field("#foodResults button").filter(has_text="熟白长粒米").first.tap()
     field('[data-frac="0.5"]').tap()
     expect(field("#energy")).to_contain_text("130 kcal")
+    field("#scanRows input").focus()
+    page.set_viewport_size({"width": 360, "height": 440})
+    page.wait_for_function("""() => document.activeElement.getBoundingClientRect().bottom <=
+        document.querySelector('.mealActions').getBoundingClientRect().top""")
+    page.set_viewport_size({"width": 375, "height": 812})
     field("#reference summary").tap()
     field("#refInput").set_input_files(root / "veggie.webp")
     expect(field("#lens img")).to_be_visible()

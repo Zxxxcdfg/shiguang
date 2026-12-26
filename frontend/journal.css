@@ -21,7 +21,9 @@
 .journalMacros{grid-column:1/-1;line-height:1.65;font-size:13px;color:#466654;border-top:1px solid #cedecd;padding-top:9px}
 .journalRow{padding:0 3px;overflow-wrap:anywhere}
 .journalRow summary{padding:10px 0;cursor:pointer;font-weight:600;min-height:44px}
-.journalTools{grid-template-columns:1fr 1fr;margin:12px 0 5px}
+.journalTools{grid-auto-flow:column;grid-auto-columns:1fr;margin:12px 0 5px}
+.journalTools button{padding-inline:6px}
+.journalTools [data-action=repeatMeal]{padding-inline:12px}
 .entryDate{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .entryDate input{width:auto;max-width:72%;min-height:44px}
 @media(max-width:370px){.journalDate{grid-template-columns:28px minmax(0,1fr) 28px auto;gap:2px}.journalDate input{font-size:14px}.journalSummary{padding:11px}.journalDate .todayBtn{padding:0 5px}}

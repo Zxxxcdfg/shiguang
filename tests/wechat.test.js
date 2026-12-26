@@ -4,6 +4,20 @@ const assert = require('node:assert/strict');
 const {kitchen,KitchenError} = require('../wechat/cloudfunctions/kitchen/service');
 const menu = require('../wechat/miniprogram/pages/home/menu');
 
+test('页面注册配置与入口文件齐全', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const project = require('../wechat/project.config.json');
+  const root = path.resolve(__dirname, '../wechat', project.miniprogramRoot);
+  const {pages} = require(path.join(root,'app.json'));
+  assert.ok(pages.includes('pages/home/index'));
+  for (const page of pages) {
+    const entry = path.join(root,page);
+    JSON.parse(fs.readFileSync(entry+'.json','utf8'));
+    for (const ext of ['.js','.wxml','.wxss']) assert.ok(fs.existsSync(entry+ext),page+ext);
+  }
+});
+
 function household() {
   const store = new Map();
   return (user, action, fields={}) => kitchen({

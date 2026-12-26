@@ -2,6 +2,8 @@
 
 [项目首页](../README.md) · [Android 安装](ANDROID.md) · [工作流 API](WORKFLOW.md) · [营养依据](NUTRITION.md) · [更新日志](../CHANGELOG.md) · [路线图](ROADMAP.md) · [English](README.en.md)
 
+[开口问小食、导入做法和朗读](ANDROID.md#小食-ai) · [手机联网识图](ANDROID.md#手机联网识图)
+
 ## 快速记餐
 
 - 看热量时，从首页进入「拍照看营养」。在支持的安卓设备上可以选 HEIC，详见[相册与屏幕](ANDROID.md#相册与屏幕)。看完直接关闭，日记不会新增记录。

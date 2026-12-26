@@ -47,12 +47,12 @@ async function change(update){
   finally{busy=false}
 }
 function popup(title,body){
-  stopListening();stopTimer();stopScan();document.body.append($('toast'));$('toast').hidden=true;
+  window.LittleShi?.leave();stopListening();stopTimer();stopScan();document.body.append($('toast'));$('toast').hidden=true;
   modal.innerHTML=`<div class="between modalhead"><h2 id="title">${esc(title)}</h2>${btn('close',icon('close'),'circle','aria-label="关闭"')}</div><div class="stack">${body}</div>`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
-function closeModal(){stopListening();stopTimer();stopScan();clearScanPhoto();document.body.append($('toast'));modal.close();modal.innerHTML=''}
+function closeModal(){window.LittleShi?.leave();stopListening();stopTimer();stopScan();clearScanPhoto();document.body.append($('toast'));modal.close();modal.innerHTML=''}
 modal.oncancel=e=>{e.preventDefault();if(!modal.inert)closeModal()};
 function estimate(d){
   const sums=[0,0,0,0,0,0],missing=[],refs=new Set();
@@ -132,7 +132,7 @@ function navigate(key){
     const cats=['全部','我收藏的','我录入的',...new Set(Object.values(dishes()).map(d=>d.category))];
     if(!cats.includes(filter))filter='全部';
     const areas=[...new Set(Object.values(menu).map(d=>d.region).filter(Boolean))];
-    page.innerHTML=`<div class="sectionHead between"><h2>菜谱本</h2><small id="dishCount" aria-live="polite"></small></div>
+    page.innerHTML=`<div class="sectionHead between"><h2>菜谱本</h2><small id="dishCount" aria-live="polite"></small>${window.LittleShi?btn('aiRecipe',icon('star')+'找做法','soft'):''}</div>
     <div class="stack"><div class="librarySearch">
       <input id="search" type="search" placeholder="菜名、食材或地区" aria-label="搜索菜谱">
       <select id="region" aria-label="按菜系和地区筛选"><option value="">全部地区</option>
@@ -155,15 +155,23 @@ function detail(d){
   const liked=book.favorites.includes(d.id);
   popup(d.name,`${d.image?`<img class="cover" alt="${esc(d.name)}" src="${esc(d.image)}">`:''}
     <div class="between"><span>${esc(d.region||d.category)} · ${d.minutes} 分钟 · ${d.servings} 人份</span>${btn('like',icon('heart'),liked?'liked circle':'circle',`data-id="${d.id}" aria-label="收藏" aria-pressed="${liked}"`)}</div>
+    ${window.LittleShi?'<div class="recipeOptions" id="aiDishTools"></div>':''}
     ${d.note?`<div class="warm">${icon('heart')}　${esc(d.note)}</div>`:''}
     ${nutrition(d)}
     <div class="grid2">${btn('analyze','调整用量','ghost')}${btn('logDish',icon('plus')+'记一份','soft')}</div>
     <details><summary>食材清单 · ${d.ingredients.length} 项</summary>${ingredientList(d)}</details>
     <h3>烹饪步骤</h3><ol>${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
-    <div class="row wrapline">${d.link?`<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">原视频 ↗</a>`:''}
+    <div class="row wrapline ${window.LittleShi?'recipeOptions':''}">${d.link?`<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">原视频 ↗</a>`:''}
       <a href="https://www.douyin.com/search/${encodeURIComponent(d.name+' 做法')}" target="_blank" rel="noopener noreferrer">去抖音找做法 ↗</a>
       ${standalone?'':btn('variation','换个做法','soft')}${book.dishes[d.id]?btn('delete','删除','danger'):''}</div>
     <div class="actions">${btn('modify',menu[d.id]?'另存':'编辑','ghost')}${btn('schedule','计划','soft')}${btn('cook',icon('cook')+'开始烹饪','primary')}</div>`);
+  if(window.LittleShi){
+    const tools=$('aiDishTools');
+    const ask=document.createElement('button');
+    ask.className='askDish';ask.innerHTML=icon('star')+'换个做法';
+    ask.onclick=()=>LittleShi.open('给我两种不同的「'+d.name+'」做法。');
+    tools.append(ask,LittleShi.reader(d.name+'。'+d.steps.join('。'),'读做法'));
+  }
 }
 function ingredientList(d){
   return d.ingredients.map(i=>`<div class="between line"><span>${esc(i.name)}</span><b>${i.grams?i.grams+' g':'待确认'}</b></div>`).join('');
@@ -308,6 +316,10 @@ function drawStep(){
   $('length').value=remaining;
   $('part').innerHTML=`<div class="between"><b>第 ${step+1} 步 / 共 ${current.steps.length} 步</b><small>${step===0?'一起开始吧。':step===current.steps.length-1?'快好啦，准备开饭！':'慢慢来，不着急。'}</small></div>
   <div class="track"><div style="width:${(step+1)*100/current.steps.length}%"></div></div><p>${esc(text)}</p>`;
+  if(window.LittleShi){
+    LittleShi.stop();
+    $('part').append(LittleShi.reader('第'+(step+1)+'步。'+text,'读这一步'));
+  }
   $('prev').disabled=!step;$('next').textContent=step===current.steps.length-1?'完成烹饪 ✓':'下一步 →';
   $('timeMsg').textContent='切换步骤将重置计时。';showTime();
 }
@@ -483,13 +495,17 @@ async function action(b){
     case 'voiceCook':if(standalone&&!window.MealSpeech)return toast('语音控制需要连接电脑。');return microphone(b,$('heard'),'cook');
     case 'draft':return showDraft();
     case 'retry':closeModal();return suggest('请换一个做法，不要重复'+draft.dish.name);
+    case 'aiRecipe':{
+      const dish=$('search').value.trim().slice(0,60);
+      return LittleShi.open(dish?'给我两种不同的「'+dish+'」做法。':'用家常食材，推荐两道 20 分钟内能做好的菜。');
+    }
     case 'variation':if(standalone)return toast('连接电脑后可以使用 AI 换做法。');return promptFor('我想做'+current.name+'，请用不同于以下步骤的做法：'+current.steps.join(' '));
     case 'example':return promptFor(b.dataset.text);
     default:return mealAction(a,b,id);
   }
 }
 async function status(){
-  if(standalone){$('model').textContent='手机独立模式 · 数据仅存本机';return}
+  if(standalone){$('model').textContent='手机独立模式 · 联网前确认';return}
   const s=await api('status');providers=s.providers||[];voiceReady=s.voice;$('modelsBtn').disabled=false;
   $('model').classList.toggle('on',s.model);
   $('model').textContent=(s.model?'本机 Qwen 在线':'本机模型未就绪')+(s.voice?' · 中文语音可用':' · 未装语音模型');
@@ -500,7 +516,7 @@ async function init(){
   const hour=new Date().getHours();
   $('hello').innerHTML=icon('sun')+(hour<6?'夜深了':hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好')+'，记得好好吃饭';
   if(window.DeviceJournal)await DeviceJournal.ready;
-  appearance.restore();setupMeals();dailyTip();
+  appearance.restore();setupMeals();window.LittleShi?.setup();dailyTip();
   $('inputs').innerHTML=[['mic','语音'],['photo','拍照'],['clip','视频']].map(([a,t])=>btn(a,icon(a==='photo'?'camera':a==='clip'?'video':a)+'<span>'+t+'</span>','',`aria-label="${t}" title="${a==='clip'?'上传有权使用的 MP4 / MOV，2 分钟内、最多 50 MB':a==='photo'?'拍照或上传照片，最多 5 MB':'语音输入'}"`)).join('');
   $('send').innerHTML=icon('star')+'生成菜谱';
   $('suggestions').innerHTML='<span>试试</span>'+[['clock','快手晚餐','两个人的家常晚餐，15 分钟内做好。'],['leaf','减脂轻食','来一份少油的减脂轻食，蔬菜多一些。'],['fire','高蛋白','想用鸡胸肉、米饭和蔬菜做一份高蛋白训练餐。']].map(([i,t,msg])=>btn('example',icon(i)+t,'',`data-text="${msg}"`)).join('');

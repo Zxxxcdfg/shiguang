@@ -1,0 +1,100 @@
+/* Android touch feedback follows the active palette. Keep visible keyboard focus. */
+:root{-webkit-tap-highlight-color:transparent;accent-color:var(--green)}
+button,summary,a,.check{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button,a,summary{transition:transform .19s cubic-bezier(.18,.8,.35,1.5),background-color .18s,box-shadow .18s}
+button:not(:disabled):active,summary:active{transform:scale(.956)}
+button:not(:disabled):active{box-shadow:inset 0 0 0 80px #2515220d}
+#photoTarget:not(:disabled):active{transform:none}
+button.readVoice{font-size:13px;color:var(--green);border-radius:18px;padding:0 10px;min-height:40px;gap:5px}
+button.readVoice[aria-pressed=true]{background:var(--soft)}
+.readVoice svg{width:18px;height:18px}
+.headActions{gap:8px}
+#aiEntry{border-radius:24px;min-height:42px;gap:6px;padding:0 15px;font-size:14px;white-space:nowrap;color:white;
+  background:radial-gradient(ellipse at right bottom,var(--end),transparent 76%),linear-gradient(140deg,var(--deep),var(--peak));
+  box-shadow:var(--rim),0 4px 12px #30245424,inset 0 0 0 1px #fff4}
+#aiEntry .i{width:20px;height:20px;fill:#fff2}
+@media(max-width:390px){
+  .bar{gap:4px}.brand{gap:4px}.brand svg{width:31px}
+  .headActions{gap:6px}.headActions #new,#aiEntry{padding:0 11px;min-height:42px;font-size:13px}
+}
+@media(max-width:346px){.headActions #new{font-size:0;gap:0;width:42px;padding:0}.headActions #new .i{font-size:20px}}
+dialog:has(#aiChat){width:min(560px,96vw);height:min(870px,94dvh);padding:16px;overflow:hidden;border-radius:30px}
+dialog[open]:has(#aiChat){display:flex;flex-direction:column}
+dialog:has(#aiChat)>.stack{display:flex;flex-direction:column;flex:1;min-height:0}
+dialog:has(#aiChat) .modalhead{flex:none;align-items:center;margin:0 0 8px;gap:10px}
+#aiReset{margin-left:auto;color:var(--green);font-weight:500;font-size:13px;min-height:42px}
+#aiChat{min-height:0;flex:1;display:flex;flex-direction:column}
+#aiThread{position:relative;flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 2px;scrollbar-width:none;overflow-wrap:anywhere}
+#aiWelcome{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center}
+.aiOrb{display:grid;place-items:center;width:74px;aspect-ratio:1;border-radius:50%;color:white;position:relative;
+  background:radial-gradient(circle at 27% 20%,#fff9 1%,transparent 32%),radial-gradient(ellipse at 77% 81%,var(--blossom),transparent 49%),linear-gradient(146deg,var(--peak),var(--green) 54%,var(--end));
+  box-shadow:0 12px 22px var(--blossom),inset 0 1px 2px #fff9,inset 0 -5px 12px #fff4}
+.aiOrb:before{content:"";position:absolute;inset:7px;border:1px solid #ffffff82;border-radius:50%}
+.aiOrb .i{width:36px;height:36px;stroke-width:1.4;fill:#fff2}
+#aiWelcome h3{font-size:19px}
+.aiPrompts{display:grid;width:min(100%,365px);gap:9px;text-align:left}
+.aiPrompts button{display:flex;align-items:center;gap:10px;background:var(--float);box-shadow:var(--rim),var(--shade);border:1px solid #fffb;border-radius:20px;padding:14px 12px;font-size:14px;color:var(--ink)}
+.aiPrompts button span{flex:1;text-align:left}
+.aiPrompts .i{color:var(--green);width:19px;flex:none}
+.aiPrompts .i:last-child{width:15px;opacity:.7}
+.aiComposer{flex:none;padding-top:6px}
+.aiOptions{gap:5px;margin:0 2px 7px}
+.aiOptions small,.aiOptions .check,#aiWelcome small{font-size:12px;color:var(--green)}
+.aiOptions label.check{gap:5px;font-weight:500;text-decoration:none;color:var(--green)}
+#aiState:not(:empty){font-size:13px;padding:4px 0 9px;color:var(--green);max-height:27dvh;overflow:auto}
+#aiForm{display:flex;align-items:flex-end;padding:5px;border-radius:26px;background:var(--float);border:1px solid #fff;box-shadow:var(--shade)}
+#aiForm:focus-within{outline:1px solid var(--green)}
+#aiForm textarea{background:transparent;border:0;outline:none;line-height:22px;min-width:0;min-height:44px;font-size:15px;resize:none;flex:1;padding:11px 4px}
+#aiMic,#aiSend{height:44px;width:44px;flex:none;border-radius:50%;padding:0;color:var(--green)}
+#aiSend{background:var(--green);color:white}
+#aiMic span{display:none}
+#aiMic.live{color:var(--orange)}
+.aiTurn{display:grid;gap:10px;font-size:15px;line-height:1.67;padding:6px 0 18px;grid-template-columns:minmax(0,1fr)}
+.aiQuestion{background:var(--green);color:white;padding:10px 15px;border-radius:20px 20px 5px 20px;max-width:91%;justify-self:end;white-space:pre-line}
+.aiAnswer,.aiDish{background:var(--float);padding:14px;border-radius:6px 20px 20px 20px;box-shadow:var(--rim),var(--shade);border:1px solid #fff9}
+.aiAnswer ul,.aiDish ol{padding-left:19px;margin:8px 0}
+.aiTurn li{margin:5px 0}
+.aiTurn li::marker{color:var(--green);font-weight:700}
+.aiAnswer .readVoice{margin:6px 0 -6px -8px}
+.aiDish{border-radius:20px}
+.aiDish summary{display:grid;grid-template-columns:1fr 20px;align-items:center;gap:3px;font-size:15px;min-height:44px;color:var(--ink);padding:0}
+.aiDish summary:after{content:"⌄";font-size:18px;color:var(--green);grid-column:2;grid-row:1/3;justify-self:end}
+.aiDish[open] summary:after{transform:rotate(180deg)}
+.aiDish summary small{grid-column:1;font-size:12px;font-weight:500}
+.aiDish p{margin:12px 0;padding:10px;background:var(--soft);border-radius:14px;font-size:13px}
+.aiDish .between{gap:4px}
+.aiDish .primary{min-height:44px;background:var(--green)}
+@media(max-height:565px){.aiOrb{display:none}#aiWelcome{gap:9px}.aiPrompts button{padding-block:10px}}
+/* Keep recipe, cooking and journal controls consistent with the chat sheet. */
+dialog .modalhead{align-items:center}
+dialog .modalhead .circle{background:var(--float);border:1px solid #fffb;color:var(--green);box-shadow:var(--rim)}
+dialog :is(input,textarea,select):not([type=range],[type=checkbox],[type=radio],[type=color]){border-radius:14px;border-color:var(--line);color:var(--ink)}
+dialog :is(input,textarea,select):focus{outline-color:var(--green)}
+dialog .step,dialog .hint,dialog .summary,dialog .warm,dialog .foodLine{border-radius:19px}
+dialog .step,dialog .hint{border:1px solid #fffc;background:var(--float);box-shadow:var(--rim),var(--shade)}
+dialog .step{min-height:0}
+dialog input[type=file]::file-selector-button{border:0;background:var(--soft);color:var(--green);font:inherit;font-weight:600;padding:8px 12px;border-radius:12px;margin-right:10px}
+dialog .step p{line-height:1.55;font-size:20px}
+dialog .step .readVoice{justify-self:start;margin:-6px 0 -4px -6px}
+dialog .step .track{background:var(--soft)}
+dialog .step .track div{background:var(--green)}
+dialog .recipeOptions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+dialog .recipeOptions>*{min-height:42px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:18px;background:var(--float);color:var(--green);font-size:13px;text-decoration:none}
+dialog .recipeOptions .danger{color:#9a321f}
+dialog .recipeOptions .askDish{background:var(--green);color:white}
+dialog .foodLine{padding:10px;background:var(--float);border:1px solid #fff9}
+@media(prefers-reduced-motion:no-preference){
+  dialog[open]:has(#aiChat),.aiTurn:last-child{animation:shiEnter .28s cubic-bezier(.12,.82,.3,1.08)}
+  #aiEntry .i{animation:shineIn .65s ease-out}
+  @keyframes shiEnter{from{opacity:.3;transform:translateY(12px) scale(.985)}}
+  @keyframes shineIn{from{transform:rotate(-32deg) scale(.6)}}
+}
+@media(prefers-reduced-motion:reduce){button,a,summary,dialog{transition:none!important;animation:none!important}button:active,summary:active{transform:none!important}}
+
+#aiDishTools{gap:9px}
+#aiDishTools>*{flex:1;min-width:0}
+#aiDishTools .i{flex:none}
+#aiForm textarea::placeholder{font-size:14px}
+#aiChat label.check:has(:checked){text-decoration:none}
+#page .sectionHead [data-action=aiRecipe]{white-space:nowrap;gap:4px;flex:none}

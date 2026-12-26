@@ -24,6 +24,7 @@ function command(text){
 }
 async function microphone(button,feedback,mode){
   if(listening){stopListening();return}
+  window.LittleShi?.stop();
   const fallback=mode==='cook'?'可用按钮翻步。':'可以继续打字。';
   const local=standalone&&window.MealSpeech;
   if(!local&&!voiceReady)return toast('电脑语音服务未就绪，'+fallback);
@@ -103,6 +104,12 @@ async function microphone(button,feedback,mode){
           stopListening();
           if(!text)return toast('没听清，请靠近麦克风再试。');
           if(mode==='meal')return local.suggest(text);
+          if(mode==='assistant'){
+            const field=$('aiInput');
+            field.value=(field.value+text).slice(0,field.maxLength);
+            field.dispatchEvent(new Event('input'));
+            return;
+          }
           $('prompt').value=($('prompt').value+text).slice(0,1600);$('prompt').focus();toast('已转成文字，可以修改后再生成。');
         }
       }catch(err){if(listening===session){stopListening();report(err)}}

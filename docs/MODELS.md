@@ -13,6 +13,8 @@
 
 ## 手机独立模式
 
+0.5.14 起，[小食 AI](ANDROID.md#小食-ai)使用智谱 GLM-4-Flash-250414 处理文字。菜谱按菜名、分类、份数、用时、食材、克数和步骤读取，缺少必要字段的做法不提供导入。语音转写在本机完成，文字确认后才发送。朗读调用 Android TextToSpeech，只选择设备提供的非联网中文音色，不额外打包语音合成模型。[系统 TTS 接口](https://developer.android.com/reference/android/speech/tts/TextToSpeech)
+
 0.5.13 起可按次选择[手机联网识图](ANDROID.md#手机联网识图)。手机通过原生 HTTPS 直连智谱，无需连接电脑、部署服务或把平台密钥放入 APK。本次使用项目公开三文鱼样图从电脑调用 GLM-4.6V-Flash 成功，测试结果见[验收记录](ACCEPTANCE.md)。下方历史调用记录与电脑模式仍保留。
 
 ## 日常使用

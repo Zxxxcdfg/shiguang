@@ -12,12 +12,12 @@
 
 ## 在本机验证部署包
 
-如已安装 Docker，可解压交付包中的 `ShiGuang-0.5.13-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
+如已安装 Docker，可解压交付包中的 `ShiGuang-0.5.14-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
 
 ~~~powershell
-docker build -t shiguang-api:0.5.13 .
+docker build -t shiguang-api:0.5.14 .
 $env:SHIGUANG_WORKFLOW_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
-docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.5.13
+docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.5.14
 $base = 'http://127.0.0.1:8010'
 $headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
 Invoke-RestMethod "$base/openapi.json" | Select-Object info

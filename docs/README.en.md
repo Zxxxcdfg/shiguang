@@ -9,7 +9,9 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Home, offline food suggestions and portion review in the Android 15 emulator](images/mobile-v5.webp)
+![Assistant, recipe variations and step narration in the Android 15 emulator](images/mobile-v5.webp)
+
+In the standalone Android app, **小食 AI** accepts typed questions or short on-device dictation. Confirm each request to Zhipu with your own API key. Review a recipe before saving a new copy. Narration requires an installed offline Chinese voice. Health answers are general information only.
 
 Offline segmentation can suggest food groups on a mixed plate. Pixel area never determines weight. For a mixed plate or an uncertain photo, tap the foods you see and choose cooked weights. Use the edible weight excluding bones. For chicken legs and duck, choose skin on or off. A braised egg uses a hard-boiled egg as a reference. Check the portions, sauces and oil before saving.
 

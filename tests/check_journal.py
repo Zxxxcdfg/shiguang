@@ -272,6 +272,7 @@ def check(browser):
         expect(field("body > .wallImage")).to_be_visible()
         assert page.evaluate("document.documentElement.style.getPropertyValue('--seed')") == theme["color"]
         assert records() == [before[0], []]
+        check_assistant(page, root)
         assert not errors, errors
 
 
@@ -823,6 +824,59 @@ def check_home(page):
     field(".navMine").tap()
     expect(field(".kitchenLinks a")).to_have_attribute("href", "https://wxaurl.cn/example")
     field(".modalhead button").tap()
+
+
+def check_assistant(page, root):
+    """Use a local bridge stub. A model response must never act as an editor command."""
+    page.reload()
+    field = page.locator
+    expect(field("#scan")).to_be_visible()
+    page.add_style_tag(path=root.parent / "android/assistant.css")
+    page.add_script_tag(path=root.parent / "android/assistant.js")
+    page.evaluate("""() => {
+      LittleShi.setup();
+      window.calls=[];
+      window.prompt=(name,data)=>{calls.push([name,data]);return 'ok'};
+    }""")
+    before = page.evaluate("Object.keys(book.dishes).length")
+    field("#aiEntry").tap()
+    field(".aiPrompts button").first.tap()
+    field("#aiSend").tap()
+    page.evaluate("LittleShi.onlineResult('1',null,'额度受限')")
+    expect(field("#aiState")).to_contain_text("额度受限")
+    assert "番茄炒蛋" in field("#aiInput").input_value()
+    field("#aiSend").tap()
+    dish = {"name":"蒸蛋", "minutes":12, "servings":2, "category":"家常菜",
+            "ingredients":[{"name":"鸡蛋", "grams":100}], "steps":["打散。\n蒸熟。"]}
+    page.evaluate("data=>LittleShi.onlineResult('2',data,'')",
+                  {"answer":"<img src=x>两种做法", "recipes":[dish,{**dish,"name":"炒蛋"},{}]})
+    expect(field(".aiAnswer img")).to_have_count(0)
+    expect(field(".aiDish")).to_have_count(2)
+    field(".aiAnswer .readVoice").tap()
+    assert page.evaluate("calls.at(-1)[0]") == "shiguang:read"
+    field(".aiAnswer .readVoice").tap()
+    assert page.evaluate("calls.at(-1)[1]") == ""
+    field(".aiDish summary").first.tap()
+    expect(field(".aiDish").first.locator("li")).to_have_count(2)
+    field(".aiDish .primary").first.tap()
+    expect(field("#dishName")).to_have_value("蒸蛋")
+    assert page.evaluate("Object.keys(book.dishes).length") == before
+    field("#save").tap()
+    expect(field("#aiDishTools")).to_be_visible()
+    assert page.evaluate("Object.keys(book.dishes).length") == before+1
+    field(".askDish").tap()
+    expect(field("#aiCarry")).not_to_be_checked()
+    field("#aiInput").fill("运动后吃什么")
+    field("#aiSend").tap()
+    assert page.evaluate("calls.at(-1)[1].split(':')[1]") == "运动后吃什么"
+    page.evaluate("LittleShi.onlineResult('4',{answer:'可以搭配主食。'},'')")
+    field("#aiReset").tap()
+    expect(field(".aiTurn")).to_have_count(0)
+    field("#aiInput").fill("突然胸痛伴呼吸困难")
+    field("#aiSend").tap()
+    expect(field(".aiAnswer")).to_contain_text("120")
+    assert page.evaluate("calls.filter(c=>c[0]==='shiguang:chat').length") == 3
+    field(".modalhead .circle").tap()
 
 
 def check_trends(page):

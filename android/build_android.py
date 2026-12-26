@@ -58,7 +58,7 @@ SPEECH = {
 }
 ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css wallpaper.js theme.js theme.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
-fruit.webp veggie.webp remind.js vision.js storage.js speech.js remind.css reminders.txt""".split()
+fruit.webp veggie.webp remind.js vision.js storage.js speech.js assistant.js assistant.css remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
  android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
  <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
@@ -222,12 +222,12 @@ def build(tmp):
     Path("assets").mkdir()
     prepare_vision()
     for name in ASSETS:
-        folder = ANDROID if name.startswith("remind") or name in ("vision.js", "storage.js", "speech.js") else ROOT / "frontend"
+        folder = ANDROID if name.startswith("remind") or name in ("vision.js", "storage.js", "speech.js", "assistant.js", "assistant.css") else ROOT / "frontend"
         shutil.copyfile(folder / name, Path("assets") / name)
     # Only the packaged Android screen loads the native controls.
     entry = Path("assets/index.html")
     html = entry.read_text(encoding="utf8").replace('<script defer src="/app.js">',
-        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/vision.js"></script><script defer src="/storage.js"></script><script defer src="/speech.js"></script><script defer src="/app.js">')
+        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/vision.js"></script><script defer src="/storage.js"></script><script defer src="/speech.js"></script><link rel="stylesheet" href="/assistant.css"><script defer src="/assistant.js"></script><script defer src="/app.js">')
     entry.write_bytes(html.encode("utf8"))
     aapt = BUILD / "aapt2.exe"
     run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
@@ -243,7 +243,7 @@ def build(tmp):
     Path("classes").mkdir()
     jars = ["litert.jar", "litert-api.jar"]
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", os.pathsep.join([str(PLATFORM), *jars]),
-        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "CloudVision.java", ANDROID / "PhotoProvider.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "CloudAssistant.java", ANDROID / "Narrator.java", ANDROID / "PhotoProvider.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *jars, *Path("classes").rglob("*.class"))
     prepare_speech()

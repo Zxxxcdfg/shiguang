@@ -28,7 +28,8 @@ public final class MainActivity extends Activity {
     static final String LOCAL = "https://appassets.androidplatform.net/";
     private static final int FILE = 31, MEDIA = 32, NOTICE = 33, BACKUP = 34;
     private WebView web;
-    private CloudVision cloudVision;
+    private CloudAssistant cloudAssistant;
+    private Narrator narrator;
     private final ThreadPoolExecutor inference = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private ValueCallback<Uri[]> picker;
@@ -66,7 +67,8 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        cloudVision = new CloudVision(this, web);
+        cloudAssistant = new CloudAssistant(this, web);
+        narrator = new Narrator(this, web);
         web.setBackgroundColor(Color.rgb(251,250,246));
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.addView(web);
@@ -177,8 +179,13 @@ public final class MainActivity extends Activity {
                     result.cancel();
                     return true;
                 }
-                if ("shiguang:online".equals(name)) {
-                    result.confirm(cloudVision.confirm(data));
+                if ("shiguang:read".equals(name)) {
+                    result.confirm(narrator.command(data));
+                    return true;
+                }
+                boolean chat = "shiguang:chat".equals(name);
+                if (chat || "shiguang:online".equals(name)) {
+                    result.confirm(cloudAssistant.confirm(data, chat));
                     return true;
                 }
                 boolean speech = "shiguang:listen".equals(name);
@@ -382,6 +389,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         if (pending == null) web.evaluateJavascript("if(typeof stopListening==='function')stopListening();if(typeof stopScan==='function')stopScan();",null);
+        narrator.stop();
         web.onPause(); super.onPause();
     }
     @Override protected void onStop() {
@@ -398,7 +406,8 @@ public final class MainActivity extends Activity {
         if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("window.MealReminders?.syncPermission()",null);
     }
     @Override protected void onDestroy() {
-        cloudVision.close();
+        narrator.close();
+        cloudAssistant.close();
         inference.shutdownNow();
         if (picker != null) picker.onReceiveValue(null);
         web.destroy();

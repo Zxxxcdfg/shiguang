@@ -24,9 +24,23 @@ PACKAGES = [
     ("build-tools_r35_windows.zip", BUILD, "5753c679a1b90bcf6fbc9945a2ce39dfb9e74f1df0831a1e1866ae5b594326f0"),
     ("platform-tools-latest-windows.zip", SDK / "platform-tools", "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d")
 ]
+VISION = {
+    "food.tflite": (
+        "https://www.kaggle.com/api/v1/models/google/aiy/tfLite/vision-classifier-food-v1/1/download/1.tflite",
+        "03dd6d9129501f97be00775d9e17b5d9ad13be730149352adb8f4ca953b7a650"),
+    "detect.tflite": (
+        "https://www.kaggle.com/api/v1/models/tensorflow/efficientdet/tfLite/lite0-detection-metadata/1/download/1.tflite",
+        "2e04c53bfeac0ac2a30c057c7e2a777594ce39baaac35a92f74fb1e8c4fc4e0b"),
+    "litert.aar": (
+        "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/1.4.1/litert-1.4.1.aar",
+        "815ef39f7d40f579adda1c7bcb7ce090685fb286777ffd8283f33202f67da1b4"),
+    "litert-api.aar": (
+        "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert-api/1.4.1/litert-api-1.4.1.aar",
+        "ce5f6cc1924f0b9eb0fc339e0d3a3e6c9d041b9deb5e99f800fd6a42150f1875"),
+}
 ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
-fruit.webp veggie.webp remind.js remind.css reminders.txt""".split()
+fruit.webp veggie.webp remind.js vision.js storage.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
  android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
  <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
@@ -58,6 +72,35 @@ def ensure_sdk():
             next(Path(tmp).iterdir()).rename(dest)
 
 
+def prepare_vision():
+    # Cache only on the build machine. The installed application never fetches models.
+    cache = WORK / "vision"
+    cache.mkdir(exist_ok=True)
+    for name, (url, digest) in VISION.items():
+        path = cache / name
+        if not path.is_file():
+            print("下载离线识图组件", name)
+            response = httpx.get(url, follow_redirects=True, timeout=150)
+            response.raise_for_status()
+            if hashlib.sha256(response.content).hexdigest() != digest:
+                raise SystemExit(f"{name} 下载内容校验失败")
+            path.write_bytes(response.content)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise SystemExit(f"{name} 校验失败，请检查 {path}")
+        if name.endswith(".tflite"):
+            shutil.copyfile(path, Path("assets") / name)
+        else:
+            with zipfile.ZipFile(path) as aar:
+                Path(name.replace(".aar", ".jar")).write_bytes(aar.read("classes.jar"))
+                Path("assets", name + ".LICENSE").write_bytes(aar.read("LICENSE"))
+    with zipfile.ZipFile(cache / "food.tflite") as model:
+        Path("assets/dishes.txt").write_bytes(model.read("probability-labels-en.txt"))
+    Path("assets/NOTICE.txt").write_text(
+        "Google AIY Food V1 (1), TensorFlow EfficientDet-Lite0 metadata (1) and Google LiteRT 1.4.1.\n"
+        "Unmodified models. Apache License 2.0, see litert.aar.LICENSE and litert-api.aar.LICENSE.\n"
+        + "\n".join(url for url, _ in VISION.values()), encoding="utf8")
+
+
 def run(*args):
     subprocess.run(args, check=True)
 
@@ -72,19 +115,20 @@ def build(tmp):
  <path android:fillColor="#ffffffff" android:pathData="M2,10H22Q21,18 14,19V21H10V19Q3,18 2,10M7,8Q4,6 7,2Q6,4 9,6L9,8ZM13,8Q10,6 13,2Q12,4 15,6L15,8ZM18,8Q15,6 18,2Q17,4 20,6L20,8Z"/>
 </vector>""", encoding="utf8")
     Path("assets").mkdir()
+    prepare_vision()
     for name in ASSETS:
-        folder = ANDROID if name.startswith("remind") else ROOT / "frontend"
+        folder = ANDROID if name.startswith("remind") or name in ("vision.js", "storage.js") else ROOT / "frontend"
         shutil.copyfile(folder / name, Path("assets") / name)
-    # Only the packaged Android screen loads the native reminder controls.
+    # Only the packaged Android screen loads the native controls.
     entry = Path("assets/index.html")
     html = entry.read_text(encoding="utf8").replace('<script defer src="/app.js">',
-        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/app.js">')
+        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/vision.js"></script><script defer src="/storage.js"></script><script defer src="/app.js">')
     entry.write_bytes(html.encode("utf8"))
     aapt = BUILD / "aapt2.exe"
     run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
     shutil.copyfile(ANDROID / "AndroidManifest.xml", "AndroidManifest.xml")
     run(aapt, "link", "-o", "app.apk", "-I", os.path.relpath(PLATFORM), "--manifest", "AndroidManifest.xml",
-        "-A", "assets", "resources.zip")
+        "-A", "assets", "-0", "tflite", "resources.zip")
     link = os.getenv("SHIGUANG_MINIPROGRAM_URL", "").strip()
     if link and not re.fullmatch(r"https://wxaurl\.cn/[a-zA-Z0-9_-]{1,128}", link):
         raise ValueError("请填写微信生成的 https://wxaurl.cn/ 官方 URL Link")
@@ -92,12 +136,17 @@ def build(tmp):
         'package cn.shiguang.kitchen; final class Links { static final String WECHAT = "' + link + '"; }',
         encoding="utf8")
     Path("classes").mkdir()
-    run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", PLATFORM,
-        "-d", "classes", "Links.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+    jars = ["litert.jar", "litert-api.jar"]
+    run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", os.pathsep.join([str(PLATFORM), *jars]),
+        "-d", "classes", "Links.java", ANDROID / "FoodClassifier.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
-        "--min-api", "26", "--output", ".", *Path("classes").rglob("*.class"))
+        "--min-api", "26", "--output", ".", *jars, *Path("classes").rglob("*.class"))
     with zipfile.ZipFile("app.apk","a") as apk:
         apk.write("classes.dex")
+        with zipfile.ZipFile(WORK / "vision/litert.aar") as aar:
+            for name in aar.namelist():
+                if name.startswith("jni/") and name.endswith(".so"):
+                    apk.writestr("lib/" + name[4:], aar.read(name), zipfile.ZIP_DEFLATED)
     run(BUILD / "zipalign.exe", "-f", "4", "app.apk", "aligned.apk")
     if not KEYSTORE.exists():
         run("keytool", "-genkeypair", "-keystore", KEYSTORE, "-storepass", "android", "-keypass",

@@ -40,6 +40,7 @@ async function pendingAccount(task){
   }finally{modal.inert=false}
 }
 async function savePersonal(changes){
+  if(window.DeviceJournal)return pendingAccount(()=>DeviceJournal.save(changes));
   if(!account){
     for(const [key,value] of Object.entries(changes)){
       if(value===undefined)localStorage.removeItem(localKey(key));else remember(key,value);

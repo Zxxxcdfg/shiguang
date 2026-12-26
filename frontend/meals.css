@@ -82,6 +82,14 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference #clearRef{margin-top:8px;width:100%;border-radius:15px}
 #reference .lens{min-height:160px;margin-top:10px}
 #reference .lens button{color:var(--ink)}
+.scanTop:has(+ #reference[open] #visionResult){display:none}
+#reference:has(#visionResult:not(:empty)) .lens{min-height:0}
+#reference:has(#visionResult:not(:empty)) img{max-height:18dvh}
+#visionResult:not(:empty){display:grid;gap:7px;margin-top:10px;font-size:13px;color:var(--green)}
+#visionResult button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:10px 14px;text-align:left;border-radius:14px;color:var(--ink)}
+#visionResult button::after{content:'＋';grid-area:1/2/3/3;font-size:20px;color:var(--green)}
+#visionResult small{grid-column:1;font-size:12px;font-weight:400;color:var(--green)}
+@media(prefers-reduced-motion:no-preference){#visionResult button{animation:tipEnter .22s ease-out}}
 #reference img,.retryImage{display:block;width:100%;max-height:30dvh;object-fit:contain;border-radius:16px}
 .lens,.scanner{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;min-height:260px;border-radius:20px;overflow:hidden;background:#193e30;color:#fff9ea;gap:13px;text-align:center}
 .lens>svg{width:58px;height:58px;color:#ffcd85}.lens span{color:#e0eddc;font-size:14px}

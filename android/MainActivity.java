@@ -17,12 +17,17 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public final class MainActivity extends Activity {
     private static final String PC = "http://127.0.0.1:8000/";
     private static final String LOCAL = "https://appassets.androidplatform.net/";
     private static final int FILE = 31, MEDIA = 32, NOTICE = 33, BACKUP = 34;
     private WebView web;
+    private final ThreadPoolExecutor vision = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private ValueCallback<Uri[]> picker;
     private PermissionRequest pending;
     private String pendingResource;
@@ -118,7 +123,15 @@ public final class MainActivity extends Activity {
                     result.confirm(requestBackup(data));
                     return true;
                 }
-                if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl()) || !"shiguang:reminder".equals(name)) {
+                if (!LOCAL.equals(url) || !LOCAL.equals(view.getUrl())) {
+                    result.cancel();
+                    return true;
+                }
+                if ("shiguang:classify".equals(name)) {
+                    result.confirm(classify(data));
+                    return true;
+                }
+                if (!"shiguang:reminder".equals(name)) {
                     result.cancel();
                     return true;
                 }
@@ -160,11 +173,29 @@ public final class MainActivity extends Activity {
         });
         web.loadUrl("meal".equals(getIntent().getAction()) ? LOCAL : PC);
     }
+    private String classify(String data) {
+        if (data == null || data.length() > 250000) return "error";
+        int split = data.indexOf(':');
+        if (split < 1 || split > 15) return "error";
+        String id = data.substring(0, split);
+        if (!id.matches("[0-9]+")) return "error";
+        vision.execute(() -> {
+            String label;
+            try { label = new FoodClassifier(getAssets()).classify(data.substring(split + 1)); }
+            catch (IOException | RuntimeException | LinkageError e) { label = null; }
+            String response = label == null ? "null" : JSONObject.quote(label);
+            runOnUiThread(() -> {
+                if (!isDestroyed() && LOCAL.equals(web.getUrl()))
+                    web.evaluateJavascript("window.FoodVision?.receive('" + id + "'," + response + ")", null);
+            });
+        });
+        return "ok";
+    }
     private void openReminder() {
         if (!LOCAL.equals(web.getUrl()) || !"meal".equals(getIntent().getAction())) return;
         int slot=getIntent().getIntExtra("slot",-1);
         getIntent().setAction(null);
-        if (slot>=0 && slot<4) web.evaluateJavascript("MealReminders.open("+slot+")",null);
+        if (slot>=0 && slot<4) web.evaluateJavascript("DeviceJournal.ready.then(()=>MealReminders.open("+slot+"))",null);
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -282,5 +313,5 @@ public final class MainActivity extends Activity {
         resumeSchedule();
         if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("window.MealReminders?.syncPermission()",null);
     }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { vision.shutdownNow(); web.destroy(); super.onDestroy(); }
 }

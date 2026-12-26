@@ -15,7 +15,7 @@ Tap **下一餐** to choose a dish using available ingredients, recent meals and
 
 ## Choose a mode
 
-- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, a temporary camera or album reference, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. No model or account is required for offline use.
+- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, offline photo suggestions, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. Two small vision models ship in the APK. Review the suggested food and enter the weight and portion eaten. Photos stay on the device in offline mode. No account, API key or extra model download is needed.
 - **Connected mode** uses a computer over USB for optional personal accounts and AI features. Configure a local or cloud vision model for photos. Voice commands require Vosk. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
 - **[WeChat](WECHAT.md)** includes a local developer demo. Live family sharing requires a linked WeChat cloud environment. The Mini Program has not been published.
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its six endpoints require a bearer token. No public server is provided.

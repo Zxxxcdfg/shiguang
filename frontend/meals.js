@@ -3,7 +3,8 @@
 const standalone=location.hostname==='appassets.androidplatform.net';
 const localKey=key=>'sg-'+(standalone?'local-':'')+key;
 function readLocal(key,fallback){
-  if(account&&personalKeys.includes(key))return structuredClone(account.data[key]??fallback);
+  const personal=account?.data??window.DeviceJournal?.data;
+  if(personal&&personalKeys.includes(key))return structuredClone(personal[key]??fallback);
   const raw=localStorage.getItem(localKey(key));
   return raw?JSON.parse(raw):fallback;
 }
@@ -56,7 +57,7 @@ function setupMeals(){
     scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18M8 9a5 5 0 0 1 8 0M8 15a5 5 0 0 0 8 0',
   });
   $('modelsBtn').hidden=standalone;$('modelsBtn').disabled=true;updateProviderLabel();
-  $('scan').innerHTML=standalone?icon('camera')+'拍照对照':icon('scan')+'拍照看营养';
+  $('scan').innerHTML=standalone&&!window.FoodVision?icon('camera')+'拍照对照':icon('scan')+'拍照看营养';
   document.querySelector('.dayLink').innerHTML=icon('bowl')+'下一餐';
   document.querySelector('.spinDish').innerHTML=icon('rotate');
   $('how').innerHTML=icon('book')+'看做法';
@@ -150,6 +151,7 @@ async function shutter(){
 }
 let scanPreview='',scanPhoto,scanTitle;
 function clearScanPhoto(){
+  window.FoodVision?.clear();
   if(scanPreview)URL.revokeObjectURL(scanPreview);
   scanPreview='';scanPhoto=null;
 }
@@ -188,9 +190,10 @@ function setupReference(photo){
 function showReference(file){
   stopScan();clearScanPhoto();
   scanPreview=URL.createObjectURL(file);
-  $('lens').innerHTML=`<img alt="对照照片" src="${scanPreview}">`;
+  $('lens').innerHTML=`<img alt="本餐照片" src="${scanPreview}">`;
   $('lens').hidden=false;$('clearRef').hidden=false;
   $('reference').open=true;
+  window.FoodVision?.recognize(file);
 }
 
 async function scanFile(f){
@@ -250,12 +253,14 @@ function manualScan(day=today(),entry=null,photo=null){
 function mealName(items){return items.slice(0,3).map(i=>foods[i.food][0]).join('、')}
 function scanResult(title,ingredients,day=today(),entry=null,reference=false){
   scanTitle=title;
-  popup(entry?.id?'编辑饮食':entry?'再记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
+  const vision=reference&&window.FoodVision;
+  popup(entry?.id?'编辑饮食':entry?'再记一餐':vision?'记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
      <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div></div>
      ${reference?`<details id="reference">
-       <summary>${icon('camera')} 拍照或选图对照</summary>
-       <p class="sub">照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。</p>
+       <summary>${icon('camera')} ${vision?'拍照识别':'拍照或选图对照'}</summary>
+       <p class="sub">${vision?'将一种食物放在画面中央。照片仅在本机识别，不保存。':'照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。'}</p>
        <div id="lens" class="lens" hidden></div>
+       ${vision?'<div id="visionResult" role="status"></div>':''}
        <input id="refInput" type="file" accept="image/*" hidden>
        <div class="grid2"><button type="button" class="soft" id="refCamera">打开相机</button>
          <button type="button" class="soft" id="refAlbum">从相册选择</button></div>
@@ -303,6 +308,21 @@ function keepMealInputVisible(){
   const covered=input.bottom+extra+12-footer.top;
   if(covered>0)modal.scrollTop+=Math.min(covered,Math.max(0,input.top-modal.getBoundingClientRect().top-14));
 }
+function addFood(food,weight){
+  const rows=$('scanRows');
+  let row=[...rows.children].find(el=>!el.querySelector('select').value&&!el.querySelector('input').value);
+  if(!row){
+    if(rows.children.length>=60){toast('一餐最多填写 60 项。');return false}
+    addScanRow();row=rows.lastElementChild;
+  }
+  row.querySelector('select').value=food;
+  const grams=row.querySelector('input');
+  if(weight)grams.value=weight;
+  $('separate').checked=false;updateScan();
+  if(!weight)grams.focus();
+  row.scrollIntoView({block:'nearest'});
+  return true;
+}
 function foodSearch(){
   const field=$('foodSearch'),list=$('foodResults');
   function option(food,weight){
@@ -310,19 +330,7 @@ function foodSearch(){
     button.type='button';button.className='soft';
     button.textContent=foods[food][0]+(weight?' · '+weight+' g':'');
     button.onclick=()=>{
-      const rows=$('scanRows');
-      let row=[...rows.children].find(el=>!el.querySelector('select').value&&!el.querySelector('input').value);
-      if(!row){
-        if(rows.children.length>=60)return toast('一餐最多填写 60 项。');
-        addScanRow();row=rows.lastElementChild;
-      }
-      row.querySelector('select').value=food;
-      const grams=row.querySelector('input');
-      if(weight)grams.value=weight;
-      field.value='';list.replaceChildren();
-      $('separate').checked=false;updateScan();
-      if(!weight)grams.focus();
-      row.scrollIntoView({block:'nearest'});
+      if(addFood(food,weight)){field.value='';list.replaceChildren()}
     };
     list.append(button);
   }

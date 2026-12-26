@@ -176,9 +176,9 @@ function backupPanel(){
         confirm.disabled=true;
         $('restoreProfile').onchange=e=>confirm.disabled=!e.target.checked;
       }
-      confirm.onclick=()=>{
+      confirm.onclick=async()=>{
         try{
-          const count=mergeBackup(data,$('restoreProfile')?.checked);
+          const count=await mergeBackup(data,$('restoreProfile')?.checked);
           closeModal();selectDay(today());
           toast(count?'已恢复 '+count+' 条数据':'没有可新增的记录');
         }catch(e){report(e)}
@@ -235,7 +235,7 @@ function missingRecords(current,restored){
   const existing=new Set(current.map(row=>row.id));
   return restored.filter(row=>!existing.has(row.id));
 }
-function mergeBackup(data,withProfile){
+async function mergeBackup(data,withProfile){
   const changes={},previous={};
   let count=0;
   for(const key of ['diary','work']){
@@ -245,6 +245,10 @@ function mergeBackup(data,withProfile){
   }
   if(withProfile&&data.profile&&!readLocal('profile',null)){
     changes.profile=data.profile;count++;
+  }
+  if(window.DeviceJournal){
+    await savePersonal(changes);
+    return count;
   }
   // Revert earlier writes if the next key cannot fit in local storage.
   try{

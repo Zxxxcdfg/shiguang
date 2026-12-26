@@ -27,6 +27,8 @@ def check(browser):
         page.goto("https://appassets.androidplatform.net/")
         check_reference(page, root)
         check_tips(page)
+        check_offline_photo(page, root)
+        page.reload()
         check_home(page)
         field(".dayLink").tap()
         expect(field("#askCoach")).to_have_count(0)
@@ -225,6 +227,20 @@ def check(browser):
         field("#confirmDelete").tap()
         assert records() == original
         check_trends(page)
+        # Migrate old keys, commit, abort a later write, then reopen the database.
+        before = records()
+        storage = root.parent / "android/storage.js"
+        page.add_script_tag(path=storage)
+        page.evaluate("DeviceJournal.ready")
+        assert records() == before
+        page.evaluate("savePersonal({work:[]})")
+        assert page.evaluate("!localStorage.getItem(localKey('diary'))")
+        page.evaluate("() => {IDBObjectStore.prototype.put=function(){this.transaction.abort()}}")
+        assert page.evaluate("savePersonal({diary:[]}).then(()=>false,()=>true)")
+        page.reload()
+        page.add_script_tag(path=storage)
+        page.evaluate("DeviceJournal.ready")
+        assert records() == [before[0], []]
         assert not errors, errors
 
 
@@ -256,6 +272,39 @@ def check_reference(page, root):
     expect(field("#lens img")).to_be_visible()
     field(".modalhead button").tap()
     assert page.evaluate("!scanPreview && !scanPhoto && !scanStream && !readLocal('diary',[]).length")
+
+
+def check_offline_photo(page, root):
+    """模拟原生回调，检查过期结果、整盘克数和取消，不评测模型准确率。"""
+    page.add_script_tag(path=root.parent / "android/vision.js")
+    page.evaluate("""() => {
+      window.requests=[];
+      window.prompt=(name,data)=>{
+        if(name!=='shiguang:classify')return null;
+        requests.push(data.split(':')[0]);
+        return 'ok';
+      };
+    }""")
+    field = page.locator
+    field("#scan").tap()
+    for index in (1, 2):
+        with page.expect_file_chooser() as chooser:
+            field("#refAlbum").tap()
+        chooser.value.set_files(root / "rice.webp")
+        page.wait_for_function("n=>requests.length===n", arg=index)
+    page.evaluate("FoodVision.receive(requests[0],'banana')")
+    expect(field("#visionResult button")).to_have_count(0)
+    page.evaluate("FoodVision.receive(requests[1],'Fried rice')")
+    expect(field("#visionResult")).to_contain_text("174 kcal")
+    expect(field("#scanRows select")).to_have_value("")
+    field("#visionResult button").tap()
+    expect(field("#scanRows input")).to_have_value("")
+    expect(field("#log")).to_be_disabled()
+    field("#scanRows input").fill("200")
+    field('[data-frac="0.5"]').tap()
+    expect(field("#mealTotal")).to_contain_text("174 kcal")
+    field(".modalhead button").tap()
+    assert page.evaluate("!scanPreview && !readLocal('diary',[]).length")
 
 
 def check_tips(page):

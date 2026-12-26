@@ -467,6 +467,7 @@ async function init(){
   $('new').innerHTML=icon('plus')+'录入菜谱';
   const hour=new Date().getHours();
   $('hello').innerHTML=icon('sun')+(hour<6?'夜深了':hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好')+'，记得好好吃饭';
+  if(window.DeviceJournal)await DeviceJournal.ready;
   setupMeals();dailyTip();
   $('inputs').innerHTML=[['mic','语音'],['photo','拍照'],['clip','视频']].map(([a,t])=>btn(a,icon(a==='photo'?'camera':a==='clip'?'video':a)+'<span>'+t+'</span>','',`aria-label="${t}" title="${a==='clip'?'上传有权使用的 MP4 / MOV，2 分钟内、最多 50 MB':a==='photo'?'拍照或上传照片，最多 5 MB':'语音输入'}"`)).join('');
   $('send').innerHTML=icon('star')+'生成菜谱';

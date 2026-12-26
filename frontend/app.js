@@ -281,7 +281,7 @@ function drawStep(){
   const text=current.steps[step],match=text.match(/(\d+)\s*(分钟|秒)/);
   remaining=match?Math.min(86400,+match[1]*(match[2]==='秒'?1:60)):60;
   $('length').value=remaining;
-  $('part').innerHTML=`<div class="between"><b>第 ${step+1} 步 / 共 ${current.steps.length} 步</b><small>${step===0?'准备好，我们一起开始。':step===current.steps.length-1?'快好啦，准备开饭！':'慢慢来，不着急。'}</small></div>
+  $('part').innerHTML=`<div class="between"><b>第 ${step+1} 步 / 共 ${current.steps.length} 步</b><small>${step===0?'一起开始吧。':step===current.steps.length-1?'快好啦，准备开饭！':'慢慢来，不着急。'}</small></div>
   <div class="track"><div style="width:${(step+1)*100/current.steps.length}%"></div></div><p>${esc(text)}</p>`;
   $('prev').disabled=!step;$('next').textContent=step===current.steps.length-1?'完成烹饪 ✓':'下一步 →';
   $('timeMsg').textContent='切换步骤将重置计时。';showTime();
@@ -318,8 +318,8 @@ function cook(index=0){
   step=index;
   popup(current.name,`<div class="stack step" aria-live="polite" id="part"></div>
     <div class="grid2">${btn('prev','← 上一步','ghost','id="prev"')}${btn('next','下一步','primary','id="next"')}</div>
-    <div class="hint stack"><div class="between">${btn('voiceCook',icon('mic')+'语音控制','secondary','aria-pressed="false"')}<small>也可以用键盘 ← →</small></div>
-    <div>试着说 “下一步 / 上一步 / 开始计时 / 暂停 / 继续 / 关闭麦克风”<div id="heard" role="status"></div></div></div>
+    <div class="hint stack"><div class="between">${btn('voiceCook',icon('mic')+'语音控制','secondary','aria-pressed="false"')}<small>${standalone?'本机识别':'也可以用键盘 ← →'}</small></div>
+    <div>说「下一步」「上一步」或「开始计时」<br>也可说「暂停」「继续」「关闭麦克风」<div id="heard" role="status"></div></div></div>
     <div class="between"><b id="time"></b><small id="timeMsg" role="status"></small></div>
     <div class="row"><input type="number" id="length" aria-label="计时秒数" required min="1" max="86400" style="max-width:110px">秒 ${btn('startTime','开始计时','soft')}${btn('pause','暂停','ghost','id="pause"')}</div>
     <details><summary>查看本次食材</summary>${ingredientList(current)}</details>`);
@@ -448,7 +448,7 @@ async function action(b){
     case 'photo':case 'clip':return $(a).click();
     case 'detach':return attach(null);
     case 'mic':return microphone(b,$('progress'),'text');
-    case 'voiceCook':if(standalone)return toast('语音控制需要连接电脑。');return microphone(b,$('heard'),'cook');
+    case 'voiceCook':if(standalone&&!window.MealSpeech)return toast('语音控制需要连接电脑。');return microphone(b,$('heard'),'cook');
     case 'draft':return showDraft();
     case 'retry':closeModal();return suggest('请换一个做法，不要重复'+draft.dish.name);
     case 'variation':if(standalone)return toast('连接电脑后可以使用 AI 换做法。');return promptFor('我想做'+current.name+'，请用不同于以下步骤的做法：'+current.steps.join(' '));

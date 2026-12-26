@@ -158,7 +158,7 @@ function clearScanPhoto(){
 function setupReference(photo){
   const panel=$('reference'),area=$('lens');
   function clear(){
-    stopScan();clearScanPhoto();
+    stopListening();stopScan();clearScanPhoto();
     area.hidden=true;area.replaceChildren();
     $('clearRef').hidden=true;
   }
@@ -172,7 +172,7 @@ function setupReference(photo){
     finally{if(scanJob===job)scanJob=null}
   }
   $('clearRef').onclick=clear;
-  $('refAlbum').onclick=()=>$('refInput').click();
+  $('refAlbum').onclick=()=>{stopListening();$('refInput').click()};
   $('refInput').onchange=e=>{
     const file=e.target.files[0];e.target.value='';
     if(file)load(file);
@@ -248,7 +248,18 @@ function manualScan(day=today(),entry=null,photo=null){
   const rows=entry?entry.items.map(i=>({food:i.food,name:foods[i.food][0],grams:plateWeight(i,entry.percent)})):[{}];
   scanResult(entry?.title||'手动记一餐',rows,entry?.id?entry.day:day,entry,!entry);
   if(entry && entry.title===mealName(rows))$('mealTitle').value='';
-  if(!entry){setupReference(photo);foodSearch()}
+  if(!entry){
+    setupReference(photo);foodSearch();
+    if($('mealMic')){
+      $('mealMic').onclick=()=>{
+        if(scanStream)return toast('请先拍照或收起相机。');
+        microphone($('mealMic'),$('mealHeard'),'meal');
+      };
+      $('foodSearch').addEventListener('input',()=>{
+        stopListening();$('mealHeard').replaceChildren();
+      });
+    }
+  }
 }
 function mealName(items){return items.slice(0,3).map(i=>foods[i.food][0]).join('、')}
 function scanResult(title,ingredients,day=today(),entry=null,reference=false){
@@ -267,7 +278,9 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
        <button type="button" id="clearRef" hidden>移除照片</button>
      </details>`:''}
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
-     ${reference?`<div><input type="search" id="foodSearch" aria-label="搜索食物" placeholder="搜索食物，如米饭 200克" autocomplete="off">
+     ${reference?`<div><div class="mealSearch"><input type="search" id="foodSearch" aria-label="搜索食物" placeholder="如米饭 200克" autocomplete="off">
+       ${window.MealSpeech?`<button type="button" id="mealMic" class="soft" aria-label="语音输入食物和克数" aria-pressed="false">${icon('mic')}语音</button>`:''}</div>
+       ${window.MealSpeech?'<div id="mealHeard" role="status"></div>':''}
        <div id="foodResults" class="foodChoices" aria-live="polite"></div></div>`:'<p class="sub">核对整盘克数，留意油、盐和酱料。</p>'}
      <div id="scanRows"></div>
      ${dateField(day,'mealDay')}
@@ -294,6 +307,7 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
   $('portion').oninput=updateScan;
   $('separate').onchange=updateScan;
   $('scanRows').oninput=$('scanRows').onchange=()=>{
+    if($('mealHeard')){stopListening();$('mealHeard').replaceChildren()}
     $('separate').checked=false;updateScan();
   };
   updateScan();
@@ -310,7 +324,9 @@ function keepMealInputVisible(){
 }
 function addFood(food,weight){
   const rows=$('scanRows');
-  let row=[...rows.children].find(el=>!el.querySelector('select').value&&!el.querySelector('input').value);
+  const empty=[...rows.children].filter(el=>!el.querySelector('input').value);
+  let row=weight&&empty.find(el=>el.querySelector('select').value===String(food));
+  row ||= empty.find(el=>!el.querySelector('select').value);
   if(!row){
     if(rows.children.length>=60){toast('一餐最多填写 60 项。');return false}
     addScanRow();row=rows.lastElementChild;
@@ -319,7 +335,7 @@ function addFood(food,weight){
   const grams=row.querySelector('input');
   if(weight)grams.value=weight;
   $('separate').checked=false;updateScan();
-  if(!weight)grams.focus();
+  if(!weight&&!window.MealSpeech)grams.focus();
   row.scrollIntoView({block:'nearest'});
   return true;
 }
@@ -330,7 +346,10 @@ function foodSearch(){
     button.type='button';button.className='soft';
     button.textContent=foods[food][0]+(weight?' · '+weight+' g':'');
     button.onclick=()=>{
-      if(addFood(food,weight)){field.value='';list.replaceChildren()}
+      if(addFood(food,weight)){
+        field.value='';list.replaceChildren();
+        $('mealHeard')?.replaceChildren();
+      }
     };
     list.append(button);
   }
@@ -372,6 +391,20 @@ function addScanRow(i={}){
     <div class="foodChoices"></div><div class="row"><select aria-label="匹配食物"><option value="">选择食物 · 未计入</option>${foods.map(([n],x)=>`<option value="${x}" ${x===i.food?'selected':''}>${n}</option>`).join('')}</select>
     <label><input type="number" inputmode="decimal" aria-label="整盘克数" min="0.1" max="10000" step="any" placeholder="克" value="${i.grams??''}"> g</label>
     ${btn('scanRemove',icon('close'),'circle','aria-label="删除食物"')}</div>`;
+  if(window.MealSpeech&&$('foodSearch')){
+    const weights=document.createElement('div');
+    weights.className='weightChoices';
+    for(const grams of [50,100,150,200]){
+      const choice=document.createElement('button');
+      choice.type='button';choice.textContent=grams+' g';
+      choice.onclick=()=>{
+        const input=el.querySelector('input');
+        input.value=grams;input.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      weights.append(choice);
+    }
+    el.append(weights);
+  }
   if(i.choices?.length)showFoodChoices(el,i.choices);
   el.querySelector('select').onchange=e=>{
     el.querySelector('b').textContent=foods[e.target.value]?.[0]||'添加食物';
@@ -419,6 +452,8 @@ function updateScan(){
     row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?'请选择食物':'请填写克数';
     row.classList.toggle('needsReview',!blank&&(!grams||food===null));
     row.querySelector('.foodChoices').hidden=food!==null;
+    const weights=row.querySelector('.weightChoices');
+    if(weights)weights.hidden=food===null||!!input.value;
     return {name,food,grams,whole:input.valueAsNumber};
   });
   // 模型有时会同时返回整份炒饭和其中的配料。保留原行，由用户决定如何拆分。

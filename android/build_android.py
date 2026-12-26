@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import zipfile
 from pathlib import Path
@@ -38,9 +39,23 @@ VISION = {
         "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert-api/1.4.1/litert-api-1.4.1.aar",
         "ce5f6cc1924f0b9eb0fc339e0d3a3e6c9d041b9deb5e99f800fd6a42150f1875"),
 }
+SPEECH = {
+    "speech.tar.bz2": (
+        "https://github.com/k2-fsa/sherpa-ncnn/releases/download/models/sherpa-ncnn-streaming-zipformer-zh-14M-2023-02-23.tar.bz2",
+        "b12f7af0ee53b9ec7089579349b8536d03ec0b4a0e1f4d8ea26be14c395e597f"),
+    "runtime.tar.bz2": (
+        "https://github.com/k2-fsa/sherpa-ncnn/releases/download/v2.1.15/sherpa-ncnn-v2.1.15-android.tar.bz2",
+        "7fbdb6f8bb1f8ec092467ed61d9ec85c01f060d125ccf632ef9d7ec5816d4a65"),
+    "license-ncnn.txt": (
+        "https://raw.githubusercontent.com/Tencent/ncnn/c4193aadbbb56582aa87b1850dd3d98fb8fd936d/LICENSE.txt",
+        "7c974bac98848df46be1af5bdaa3c3c9c01f6082a90f55caeb7f60c6208aa255"),
+    "slicense": (
+        "https://raw.githubusercontent.com/k2-fsa/sherpa-ncnn/v2.1.15/LICENSE",
+        "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
+}
 ASSETS = """index.html account.js journal.js journal.css trends.js trends.css coach.js coach.css styles.css meals.css app.js meals.js tips.js wellness.js recipes.js foods.js
 voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomato.webp
-fruit.webp veggie.webp remind.js vision.js storage.js remind.css reminders.txt""".split()
+fruit.webp veggie.webp remind.js vision.js storage.js speech.js remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
  android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
  <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
@@ -72,14 +87,14 @@ def ensure_sdk():
             next(Path(tmp).iterdir()).rename(dest)
 
 
-def prepare_vision():
+def cache_components(folder, components):
     # Cache only on the build machine. The installed application never fetches models.
-    cache = WORK / "vision"
+    cache = WORK / folder
     cache.mkdir(exist_ok=True)
-    for name, (url, digest) in VISION.items():
+    for name, (url, digest) in components.items():
         path = cache / name
         if not path.is_file():
-            print("下载离线识图组件", name)
+            print("下载离线组件", name)
             response = httpx.get(url, follow_redirects=True, timeout=150)
             response.raise_for_status()
             if hashlib.sha256(response.content).hexdigest() != digest:
@@ -87,6 +102,32 @@ def prepare_vision():
             path.write_bytes(response.content)
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise SystemExit(f"{name} 校验失败，请检查 {path}")
+    return cache
+
+
+def prepare_speech():
+    cache = cache_components("speech", SPEECH)
+    folder = Path("assets/speech")
+    folder.mkdir()
+    with tarfile.open(cache / "speech.tar.bz2") as model:
+        for member in model:
+            name = Path(member.name).name.replace("_jit_trace-pnnx.ncnn", "")
+            if member.isfile() and re.fullmatch(r"tokens[.]txt|(encoder|decoder|joiner)[.](bin|param)", name):
+                (folder / name).write_bytes(model.extractfile(member).read())
+    if len(list(folder.iterdir())) != 7:
+        raise ValueError("离线语音模型不完整")
+    for name in ("license-ncnn.txt", "slicense"):
+        shutil.copyfile(cache / name, folder / name)
+    (folder / "NOTICE.txt").write_text(
+        "Sherpa-ncnn v2.1.15 and Chinese Zipformer 14M (Apache-2.0, see slicense).\n"
+        "ncnn licensing and notices: license-ncnn.txt. Model files renamed, contents unchanged.\n"
+        + "\n".join(url for url, _ in SPEECH.values()), encoding="utf8")
+
+
+def prepare_vision():
+    cache = cache_components("vision", VISION)
+    for name in VISION:
+        path = cache / name
         if name.endswith(".tflite"):
             shutil.copyfile(path, Path("assets") / name)
         else:
@@ -117,12 +158,12 @@ def build(tmp):
     Path("assets").mkdir()
     prepare_vision()
     for name in ASSETS:
-        folder = ANDROID if name.startswith("remind") or name in ("vision.js", "storage.js") else ROOT / "frontend"
+        folder = ANDROID if name.startswith("remind") or name in ("vision.js", "storage.js", "speech.js") else ROOT / "frontend"
         shutil.copyfile(folder / name, Path("assets") / name)
     # Only the packaged Android screen loads the native controls.
     entry = Path("assets/index.html")
     html = entry.read_text(encoding="utf8").replace('<script defer src="/app.js">',
-        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/vision.js"></script><script defer src="/storage.js"></script><script defer src="/app.js">')
+        '<link rel="stylesheet" href="/remind.css"><script defer src="/remind.js"></script><script defer src="/vision.js"></script><script defer src="/storage.js"></script><script defer src="/speech.js"></script><script defer src="/app.js">')
     entry.write_bytes(html.encode("utf8"))
     aapt = BUILD / "aapt2.exe"
     run(aapt, "compile", "--dir", "res", "-o", "resources.zip")
@@ -138,11 +179,18 @@ def build(tmp):
     Path("classes").mkdir()
     jars = ["litert.jar", "litert-api.jar"]
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", os.pathsep.join([str(PLATFORM), *jars]),
-        "-d", "classes", "Links.java", ANDROID / "FoodClassifier.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *jars, *Path("classes").rglob("*.class"))
+    prepare_speech()
     with zipfile.ZipFile("app.apk","a") as apk:
         apk.write("classes.dex")
+        for path in sorted(Path("assets/speech").iterdir()):
+            apk.write(path, compress_type=zipfile.ZIP_STORED if path.suffix == ".bin" else zipfile.ZIP_DEFLATED)
+        with tarfile.open(WORK / "speech/runtime.tar.bz2") as runtime:
+            for entry in runtime:
+                if entry.isfile() and entry.name.startswith("./jniLibs/") and entry.name.endswith(".so"):
+                    apk.writestr("lib/" + entry.name[len("./jniLibs/"):], runtime.extractfile(entry).read(), zipfile.ZIP_DEFLATED)
         with zipfile.ZipFile(WORK / "vision/litert.aar") as aar:
             for name in aar.namelist():
                 if name.startswith("jni/") and name.endswith(".so"):

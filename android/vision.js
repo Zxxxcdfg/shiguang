@@ -43,7 +43,14 @@ window.FoodVision=(()=>{
     const [,name,...ids]=match;
     const heading=document.createElement('strong');
     heading.textContent='可能是'+name;
-    panel.append(heading);
+    const correct=document.createElement('button');
+    correct.type='button';correct.className='correctFood';correct.textContent='改选';
+    correct.onclick=()=>{
+      $('reference').open=false;
+      $('foodSearch').focus();
+    };
+    const header=document.createElement('div');
+    header.className='between';header.append(heading,correct);panel.append(header);
     for(const fdc of ids){
       const food=foods.findIndex(item=>item[1]===fdc);
       const [title,,kcal,protein]=foods[food];
@@ -53,7 +60,8 @@ window.FoodVision=(()=>{
       button.onclick=()=>{
         if(!addFood(food))return;
         $('reference').open=false;
-        keepMealInputVisible();
+        if($('scanRows').childElementCount===1)modal.scrollTop=0;
+        else $('scanRows').lastElementChild.scrollIntoView({block:'center'});
       };
       panel.append(button);
     }

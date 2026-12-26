@@ -277,6 +277,7 @@ def check_reference(page, root):
 def check_offline_photo(page, root):
     """模拟原生回调，检查过期结果、整盘克数和取消，不评测模型准确率。"""
     page.add_script_tag(path=root.parent / "android/vision.js")
+    page.add_script_tag(path=root.parent / "android/speech.js")
     page.evaluate("""() => {
       window.requests=[];
       window.prompt=(name,data)=>{
@@ -297,12 +298,27 @@ def check_offline_photo(page, root):
     page.evaluate("FoodVision.receive(requests[1],'Fried rice')")
     expect(field("#visionResult")).to_contain_text("174 kcal")
     expect(field("#scanRows select")).to_have_value("")
-    field("#visionResult button").tap()
+    field("#visionResult > button").tap()
     expect(field("#scanRows input")).to_have_value("")
     expect(field("#log")).to_be_disabled()
-    field("#scanRows input").fill("200")
+    page.evaluate("MealSpeech.suggest('两百克')")
+    expect(field("#scanRows input")).to_have_value("")
+    field("#mealHeard button").tap()
+    expect(field("#scanRows input")).to_have_value("200")
+    field("#scanRows input").fill("")
+    field(".weightChoices button").last.tap()
+    expect(field("#scanRows input")).to_have_value("200")
     field('[data-frac="0.5"]').tap()
     expect(field("#mealTotal")).to_contain_text("174 kcal")
+    field(".modalhead button").tap()
+    field(".navScan").tap()
+    page.evaluate("MealSpeech.suggest('米饭两百克')")
+    expect(field("#foodSearch")).to_have_value("米饭200克")
+    expect(field("#log")).to_be_disabled()
+    field("#foodResults button").first.tap()
+    expect(field("#mealTotal")).to_contain_text("260 kcal")
+    page.evaluate("MealSpeech.suggest('米饭一百五克')")
+    expect(field("#foodSearch")).to_have_value("米饭一百五克")
     field(".modalhead button").tap()
     assert page.evaluate("!scanPreview && !readLocal('diary',[]).length")
 

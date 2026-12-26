@@ -27,10 +27,10 @@ window.MealSpeech=(()=>{
     });
   }
 
-  // Only convert explicit grams. Avoid guessing quantities like 一碗 or 一百五.
+  // Convert explicit grams here. Household measures need a matching food before estimation.
   function normalize(text){
     const clean=text.replace(/[，。！？、\s]/g,'')
-      .replace(/^(?:帮我记(?:一下|下)?|我(?:今天)?吃了|我刚吃了|记录一下)/,'');
+      .replace(/^(?:帮我记(?:一下|下)?|(?:我)?(?:今天|刚刚|刚|早餐|午餐|晚餐|早上|中午|晚上)?(?:吃|喝)了|记录一下)/,'');
     // Move a single leading measure after the food name so it uses the same search.
     const raw=clean.replace(/^([零〇一二两三四五六七八九十百千\d]+克)([^克]+)$/,'$2$1');
     const match=raw.match(/([零〇一二两三四五六七八九十百千]+)克$/);
@@ -103,5 +103,5 @@ window.MealSpeech=(()=>{
     if(rows.filter(row=>!row.querySelector('input').value).length===1)return '两百克';
     return rows.length===1?'改成一百五十克':'米饭两百克';
   }
-  return {transcribe,receive,cancel,suggest,hint};
+  return {transcribe,receive,cancel,suggest,hint,normalize};
 })();

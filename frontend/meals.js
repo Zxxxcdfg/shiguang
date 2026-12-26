@@ -279,7 +279,7 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
   scanTitle=title;
   const vision=reference&&window.FoodVision;
   const overview=vision?`<div class="between"><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div>
-      <div id="mealMacros" class="dayMacros"></div>`:
+      <div id="mealMacros" class="dayMacros"></div><div id="mealProjection" hidden></div>`:
     `${scanPhoto?`<img src="${scanPreview}" alt="这餐照片">`:icon('bowl')}
       <div><small>${scanPhoto?'图片估算 · 请核对':'本次摄入估算'}</small><div id="energy" aria-live="polite"></div><span id="portionGrams"></span></div>`;
   popup(entry?.id?'编辑饮食':entry?'再记一餐':vision?'记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${overview}</div>
@@ -355,17 +355,43 @@ function addFood(food,weight){
   row.scrollIntoView({block:'nearest'});
   return true;
 }
+// USDA SR Legacy food_portion, edible grams. A cup is a measuring cup, not a rice bowl.
+const mealMeasures=new Map([
+  [173424,['个',50,'大号']],[173423,['个',46,'大号']],[172187,['个',61,'大号']],[171287,['个',50,'大号']],
+  [173944,['根',118,'中等']],[171688,['个',182,'中等']],[169097,['个',131,'去皮']],[170457,['个',123,'中等']],
+  [172688,['片',32,'普通切片']],[171265,['杯',244,'量杯']],[175215,['杯',243,'量杯']],
+  [168878,['杯',158,'标准量杯']],[169704,['杯',202,'标准量杯']]
+]);
+function mealQuery(text){
+  const raw=window.MealSpeech?.normalize(text)||text;
+  const weight=raw.match(/(\d+(?:\.\d+)?)\s*(?:克|g)?$/i);
+  let name=raw.slice(0,weight?weight.index:raw.length).trim();
+  if(!window.FoodVision)return {name,grams:weight?.[1]};
+  const measure=raw.match(/^([半一二两三四五六七八九1-9])(个|枚|根|片|碗|杯|量杯|份)(.+)$/);
+  if(measure&&!weight)name=measure[3];
+  const match=FoodVision.lookup(name);
+  if(match.parts)return match;
+  name=match.name.replace(/^(?:煮鸡蛋|水煮鸡蛋|白煮蛋|白煮鸡蛋)$/,'水煮蛋')
+    .replace(/^(?:煎鸡蛋|荷包蛋)$/,'煎蛋').replace(/^全麦吐司$/,'全麦面包');
+  if(!measure||weight)return {name,grams:weight?.[1]};
+  const count=Number(measure[1])||'零一二三四五六七八九'.indexOf(measure[1].replace('两','二'));
+  return {name,unit:measure[2].replace('枚','个').replace('量杯','杯'),count:measure[1]==='半' ? .5 : count};
+}
 function foodSearch(){
   const field=$('foodSearch'),list=$('foodResults');
-  function option(food,weight){
+  function option(food,weight,caption='',part=false){
     const button=document.createElement('button');
     button.type='button';button.className='soft';
-    button.textContent=foods[food][0]+(weight?' · '+weight+' g':'');
+    button.textContent=foods[food][0]+(caption||(weight?' · '+weight+' g':''));
     button.onclick=()=>{
       if(addFood(food,weight)){
+        if(part){
+          field.blur();button.remove();
+          if(list.querySelector('button'))return;
+        }
         field.value='';list.replaceChildren();
         $('mealHeard')?.replaceChildren();
-        if(weight&&$('mealMacros')&&$('scanRows').childElementCount===1){
+        if(weight&&$('mealMacros')&&!$('mealTotal').hidden){
           field.blur();modal.scrollTop=0;
         }
       }
@@ -391,16 +417,31 @@ function foodSearch(){
       }
       return;
     }
-    const weight=raw.match(/(\d+(?:\.\d+)?)\s*(?:克|g)?$/i);
-    const name=raw.slice(0,weight?weight.index:raw.length).trim();
+    const {name,parts,grams,count,unit}=mealQuery(raw);
+    if(parts){
+      list.innerHTML='<small>按食材分别填克数，油盐另计</small>';
+      for(const id of parts)option(foods.findIndex(row=>row[1]===id),null,'',true);
+      return;
+    }
     const query=pantryName(name);
     if(!query){list.textContent='请输入食物名';return}
-    if(weight&&(+weight[1]<.1||+weight[1]>10000)){
+    if(grams&&(+grams<.1||+grams>10000)){
       list.textContent='重量范围为 0.1–10000 克';return;
     }
-    foods.forEach(([title],food)=>{
-      if(title.includes(name)||pantryName(title).includes(query))option(food,weight?.[1]);
-    });
+    const egg=window.FoodVision&&name==='鸡蛋';
+    const options=egg?[173424,173423,172187,171287].map(id=>foods.findIndex(row=>row[1]===id)):
+      foods.flatMap(([title],i)=>title.includes(name)||pantryName(title).includes(query)?[i]:[]);
+    if(unit&&options.length){
+      const canEstimate=options.some(i=>mealMeasures.get(foods[i][1])?.[0]===unit);
+      list.innerHTML=canEstimate?'<small>参考份量，选中后可改克数</small>':'<small>份量因人而异，选好食物后请填克数</small>';
+    }
+    for(const food of options){
+      const ref=mealMeasures.get(foods[food][1]);
+      if(unit&&ref?.[0]===unit){
+        const value=count*ref[1];
+        option(food,value,' · '+ref[2]+' × '+count+' ≈ '+value+' g');
+      }else option(food,grams);
+    }
     if(!list.childElementCount)list.textContent='未找到匹配项，试试更短的食物名';
   };
 }
@@ -413,15 +454,12 @@ function addScanRow(i={}){
   if(window.MealSpeech&&$('foodSearch')){
     const weights=document.createElement('div');
     weights.className='weightChoices';
-    for(const grams of [50,100,150,200]){
-      const choice=document.createElement('button');
-      choice.type='button';choice.textContent=grams+' g';
-      choice.onclick=()=>{
-        const input=el.querySelector('input');
-        input.value=grams;input.dispatchEvent(new Event('input',{bubbles:true}));
-      };
-      weights.append(choice);
-    }
+    weights.onclick=e=>{
+      const item=e.target.closest('button');
+      if(!item)return;
+      const input=el.querySelector('input');
+      input.value=item.value;input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
     el.append(weights);
   }
   if(i.choices?.length)showFoodChoices(el,i.choices);
@@ -431,6 +469,8 @@ function addScanRow(i={}){
   $('scanRows').append(el);
 }
 function mealHint(per,missing,ready){
+  const projection=$('mealProjection');
+  if(projection)projection.hidden=true;
   if(!ready||missing.length)return '选好每种食物，补上整盘克数，就可以保存了。';
   const day=$('mealDay').value,id=$('log').dataset.id;
   if(!validDay(day))return '请选择今天或更早的日期。';
@@ -439,11 +479,18 @@ function mealHint(per,missing,ready){
   if(day!==today())return '保存后这天共约 '+after+' kcal。';
   const t=personal(logs);
   if(t?.ok){
-    const gap=t.pLow-t.protein-per[1];
+    const protein=t.protein+per[1],gap=t.pLow-protein;
+    if(projection){
+      const lines=[['热量',after,t.low,t.high,'kcal'],['蛋白质',+protein.toFixed(1),t.pLow,t.pHigh,'g']];
+      projection.innerHTML='<div class="between"><strong>记入后 · 今日累计</strong><span>参考区间</span></div>'+
+        lines.map(([name,value,low,high,unit])=>
+          `<div class="between"><span>${name} <b>${value}</b> ${unit}</span><span>${low}–${high} ${unit}</span></div>`).join('');
+      projection.hidden=false;
+    }
     const note=after>t.high?'已高于参考区间，下一餐按饥饿感正常吃就好。':
       gap>=1?'距蛋白质参考下限还差约 '+Math.round(gap)+' g，下一餐可搭配豆腐或鸡蛋。':
       gap<=0?'今天的蛋白质已到参考下限，别忘了搭配蔬菜。':'蛋白质已接近参考下限。';
-    return '记入后今天约 '+after+' kcal。'+note;
+    return projection?note:'记入后今天约 '+after+' kcal。'+note;
   }
   const note=scanPhoto?'别忘了核对油和酱汁。整盘多 5 g 油，就多约 45 kcal。':'按整盘填重量，再选实际吃下的比例。';
   return '记入后今天约 '+after+' kcal。'+note;
@@ -472,7 +519,19 @@ function updateScan(){
     row.classList.toggle('needsReview',!blank&&(!grams||food===null));
     row.querySelector('.foodChoices').hidden=food!==null;
     const weights=row.querySelector('.weightChoices');
-    if(weights)weights.hidden=food===null||!!input.value;
+    if(weights){
+      weights.hidden=food===null||!!input.value;
+      if(!weights.hidden&&weights.dataset.food!==sel.value){
+        weights.dataset.food=sel.value;
+        const id=foods[food][1];
+        // Rice bowls vary. Keep the gram shortcuts unless a measuring cup was explicitly requested.
+        const ref=id===168878||id===169704?null:mealMeasures.get(id);
+        weights.innerHTML=ref?[.5,1,2,3].map(count=>
+          `<button type="button" value="${count*ref[1]}">${count===.5?'半':count}${ref[0]}<small>≈${count*ref[1]} g</small></button>`).join('')+
+          `<small>${ref[2]} · 参考份量，可改克数</small>`:
+          [50,100,150,200].map(g=>`<button type="button" value="${g}">${g} g</button>`).join('');
+      }
+    }
     return {name,food,grams,whole:input.valueAsNumber};
   });
   // 模型有时会同时返回整份炒饭和其中的配料。保留原行，由用户决定如何拆分。
@@ -500,6 +559,7 @@ function updateScan(){
   $('mealTotal').hidden=pendingCheck||!ready||!!missing.length;
   $('mealTotal').innerHTML=$('mealTotal').hidden?'':`<b>${Math.round(per[0])} kcal</b><small>蛋白质 ${per[1].toFixed(1)} g</small>`;
   if(pendingCheck){
+    if(macros)$('mealProjection').hidden=true;
     $('energy').textContent='待核对';$('log').disabled=true;
     return {items,per,ready:false};
   }

@@ -6,7 +6,7 @@ function stopListening(){
   window.MealSpeech?.cancel();
   session.stream?.getTracks().forEach(t=>t.stop());
   session.node?.disconnect();session.context?.close();
-  session.button.classList.remove('live');
+  session.button.classList.remove('live');session.button.style.removeProperty('--level');
   session.button.innerHTML=session.label;
   session.button.setAttribute('aria-pressed','false');
   session.feedback.textContent='';
@@ -68,6 +68,7 @@ async function microphone(button,feedback,mode){
     session.node.port.onmessage=async({data})=>{
       if(listening!==session||sending)return;
       const volume=Math.sqrt(data.reduce((s,n)=>s+n*n,0)/data.length);
+      if(mode==='meal')button.style.setProperty('--level',Math.min(7,Math.round(volume/300))+'px');
       chunks.push(data);
       if(volume>270){active=true;quiet=0;idle=0}else quiet++;
       if(!active){
@@ -80,6 +81,7 @@ async function microphone(button,feedback,mode){
       if(local&&chunks.length>=limit&&!quiet){
         stopListening();toast('请用短句，周围安静些会听得更清楚。');return;
       }
+      if(mode==='meal')button.style.removeProperty('--level');
       sending=true;feedback.textContent='正在识别…';
       const audio=new Blob(chunks);
       chunks=[];quiet=0;active=false;

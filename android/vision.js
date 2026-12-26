@@ -24,8 +24,33 @@ window.FoodVision=(()=>{
     [['Hainanese chicken rice','Claypot chicken rice'],'鸡饭 · 按食材分别记',168878,172388],
     [['Stir-fried tomato and scrambled eggs'],'番茄炒蛋 · 按食材分别记',172187,170457],
     [['Greek salad','Cobb salad','Salade niçoise','Garden salad'],'沙拉 · 按食材分别记',169249,168409,170457],
+    [['Mapo doufu'],'麻婆豆腐 · 按食材分别记',172476,172449,171794,167903],
+    [['Red braised pork belly'],'红烧肉 · 按食材分别记',167812,174277,169655],
+    [['Twice-cooked pork'],'回锅肉 · 按食材分别记',167812,170427],
+    [['Tomato and egg soup'],'番茄蛋汤 · 按食材分别记',170457,171287],
+    [['Chinese steamed eggs','Egg drop soup'],'蒸蛋或蛋汤 · 按食材分别记',171287],
+    [['Duck rice'],'鸭肉饭 · 按食材分别记',168878,172409],
+    [['Soybean sprout'],'豆芽',169957,169137],
+    [['Cabbage roll'],'卷心菜卷 · 按食材分别记',169976,167903],
+    [['Soy sauce chicken','White cut chicken','Wenchang chicken'],'鸡肉 · 按食材分别记',172388,171054],
     [['Pho','Crossing-the-bridge noodles'],'米粉 · 按食材分别记',168914],
   ];
+  // Only use exact dish names here. A whole dish's weight cannot be assigned to a single ingredient.
+  const aliases=new Map([
+    ['番茄炒鸡蛋','番茄炒蛋'],['西红柿炒鸡蛋','番茄炒蛋'],['西红柿炒蛋','番茄炒蛋'],['鸡蛋炒西红柿','番茄炒蛋'],
+    ['番茄鸡蛋汤','番茄蛋汤'],['西红柿鸡蛋汤','番茄蛋汤'],['西红柿蛋汤','番茄蛋汤'],
+    ['蒸蛋','蒸蛋或蛋汤'],['鸡蛋羹','蒸蛋或蛋汤'],['蒸水蛋','蒸蛋或蛋汤'],['蛋花汤','蒸蛋或蛋汤'],
+    ['海南鸡饭','鸡饭'],['烤鸭饭','鸭肉饭'],
+    ['白切鸡','鸡肉'],['文昌鸡','鸡肉'],['豉油鸡','鸡肉'],['蛋炒饭','炒饭'],['鸡蛋炒饭','炒饭'],
+    ['宫爆鸡丁','宫保鸡丁']
+  ]);
+  function lookup(name){
+    const key=aliases.get(name)||name;
+    if(key===name&&['鸡肉','米粉','意面'].includes(key))return {name};
+    const dish=matches.find(([,title])=>title.includes(' · ')&&title.split(' · ')[0]===key);
+    if(dish)return {parts:dish.slice(2)};
+    return {name:key};
+  }
   let request=0,timer;
   function clear(){
     ++request;clearTimeout(timer);
@@ -108,5 +133,5 @@ window.FoodVision=(()=>{
     reset.onclick=()=>focus(.5,.5,true);
     focus(.5,.5,true);
   }
-  return {recognize,receive,clear};
+  return {recognize,receive,clear,lookup};
 })();

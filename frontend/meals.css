@@ -89,6 +89,10 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #mealMacros span:not(:first-child){padding-left:12%}
 #mealMacros small{font-size:12px}
 #mealMacros b{font-size:17px}
+#mealProjection{margin-top:9px;padding-top:7px;border-top:1px solid #ffffff26;font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums}
+#mealProjection .between>span:last-child{color:#d4e6d9}
+#mealProjection strong{color:#ffda97}
+#mealProjection b{font-size:14px}
 .scanTop:has(+ #reference[open] #visionResult){display:none}
 #reference:has(#visionResult:not(:empty)) .lens{min-height:0}
 #reference .focusHint{display:flex;align-items:center;justify-content:space-between;font-size:13px;min-height:28px;color:var(--green)}
@@ -155,6 +159,9 @@ dialog:has(.portionBox) .modalhead{margin-bottom:12px}
 .mealSearch input{flex:1;min-width:0}
 #mealMic{display:flex;gap:4px;align-items:center;justify-content:center;min-height:44px;padding:0 12px;white-space:nowrap}
 #mealMic.live{color:white;background:var(--green)}
+@media(prefers-reduced-motion:no-preference){
+  #mealMic.live{box-shadow:0 0 0 var(--level,0px) #3e91602b;transition:box-shadow .1s ease-out}
+}
 #mealHeard:not(:empty){margin-top:8px;font-size:13px;color:var(--green)}
 #mealHeard button{min-height:44px}
 .confirmGrams{display:flex;width:100%;padding:8px 12px;justify-content:space-between;white-space:normal;text-align:left;color:var(--green);background:#e9f2e8;border-radius:14px}
@@ -162,15 +169,17 @@ dialog:has(.portionBox) .modalhead{margin-bottom:12px}
 .confirmGrams b{flex:none;padding:7px 10px;border-radius:12px;background:var(--green);color:white}
 @media(prefers-reduced-motion:no-preference){.confirmGrams{animation:tipEnter .22s ease-out}}
 .weightChoices:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.weightChoices button{min-height:44px;background:#eef3eb;color:var(--green);font-size:14px;border-radius:14px;padding:0 4px}
+.weightChoices button{display:block;min-width:0;min-height:48px;background:#eef3eb;color:var(--green);font-size:14px;border-radius:14px;padding:0 4px}
+.weightChoices button small{display:block;font-size:12px;font-weight:400;color:var(--green)}
+.weightChoices>small{grid-column:1/-1;font-size:12px;color:var(--muted)}
 #foodResults{max-height:27dvh;overflow:auto;font-size:14px}
-#foodResults button.soft{min-height:44px}
+#foodResults button.soft{min-height:44px;max-width:100%;text-align:left}
 #foodResults small{flex-basis:100%}
 dialog:has(.portionBox){scroll-padding-bottom:76px}
 dialog:has(#visionResult){overflow-anchor:none}
 .foodChoices:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .foodChoices button.soft{padding:6px 10px;min-height:36px;font-size:13px;white-space:normal}
-.needsReview small{font-weight:600;color:#a4471a}
+.needsReview>.between small{font-weight:600;color:#a4471a}
 .needsReview select:has(option:checked[value=""]){border-color:#d57e43}
 #overlap .check{margin-top:6px;font-size:14px;font-weight:600;text-decoration:none}
 #overlap input{accent-color:#914520}

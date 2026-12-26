@@ -181,7 +181,7 @@ class MealFlow(unittest.TestCase):
             self.assertEqual(client.post("/api/v1/meal", json={"items":[{"food":1,"grams":200}]}).status_code, 401)
             client.headers["Authorization"] = "Bearer unit-only"
             foods = client.get("/api/v1/foods").json()
-            self.assertEqual(len(foods), 148)
+            self.assertEqual(len(foods), 168)
             self.assertEqual(foods[1]["fdc_id"], 168878)
             self.assertEqual(client.get("/api/book").status_code, 404)
             schema = self.api.get("/api/v1/openapi.json").json()
@@ -240,6 +240,6 @@ class MealFlow(unittest.TestCase):
             data = {"items":[row,item]}
             self.assertEqual(self.api.post("/api/v1/meal", json=data).status_code, 409)
             self.assertEqual(self.api.post("/api/v1/meal", json={**data,"separate":True}).status_code, 200)
-        for bad in ({"items":[]}, {"percent":0}, {"recipe":"true"}, {"items":[{"food":148,"grams":50}]},
+        for bad in ({"items":[]}, {"percent":0}, {"recipe":"true"}, {"items":[{"food":168,"grams":50}]},
                     {"items":[{"food":None,"grams":50}]}, {"items":[{"food":1,"grams":0}]}):
             self.assertEqual(self.api.post("/api/v1/meal", json={"items":[row],**bad}).status_code, 422)

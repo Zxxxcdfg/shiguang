@@ -179,7 +179,7 @@ def build(tmp):
     Path("classes").mkdir()
     jars = ["litert.jar", "litert-api.jar"]
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", os.pathsep.join([str(PLATFORM), *jars]),
-        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "PhotoProvider.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *jars, *Path("classes").rglob("*.class"))
     prepare_speech()

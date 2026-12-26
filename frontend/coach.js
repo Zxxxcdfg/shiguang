@@ -11,7 +11,8 @@ function pantryItems(text){
 }
 // Group only for the seven-day comparison. Nutrition still uses the original food IDs.
 const condiments=new Set(['橄榄油','食盐','白砂糖','酱油','芝麻油','花生油','大豆油','菜籽油','黄油',
-  '大蒜','生姜','柠檬汁','蜂蜜','芝麻','罗勒青酱','小葱','大葱','香菜','迷迭香']);
+  '大蒜','生姜','柠檬汁','蜂蜜','芝麻','罗勒青酱','小葱','大葱','香菜','迷迭香',
+  '黑胡椒粉','白胡椒粉','辣椒粉','白醋','玉米淀粉','蚝油','味噌','芝麻酱','肉桂粉']);
 function habitName(food){
   const name=pantryName(foods[food][0]);
   if(condiments.has(name))return '';

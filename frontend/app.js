@@ -18,10 +18,10 @@ const paths={
 };
 function icon(n){return `<svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`}
 function btn(action,txt,cls='',extra=''){return `<button type="button" data-action="${action}" class="${cls}" ${extra}>${txt}</button>`}
-const modal=$('modal'),page=$('page'),tabs={home:['home','首页'],library:['book','菜谱本'],fitness:['fit','营养健身'],plan:['calendar','用餐计划']};
+const modal=$('modal'),page=$('page'),tabs={home:['home','首页'],library:['book','菜谱本'],fitness:['fit','记录'],plan:['calendar','用餐计划']};
 let book,view='home',filter='全部',current,attachment,previewURL,toastHandle,busy=false;
 const dishes=()=>({...book.dishes,...menu});
-const find=id=>({...dishes()[id],id});
+const find=id=>({...(menu[id]||book.dishes[id]),id});
 const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 async function api(path,options={}){
   if(standalone)return offlineApi(path,options);
@@ -89,26 +89,34 @@ function plate(d){
   }
   return `<svg class="plate" viewBox="0 0 220 150" aria-label="食材配色示意图" role="img"><ellipse cx="110" cy="81" rx="78" ry="62" fill="#946d462b"/><ellipse cx="110" cy="74" rx="77" ry="62" fill="#fffdf6"/><ellipse cx="110" cy="75" rx="66" ry="51" fill="#fcf0d9" stroke="#c8d7b4" stroke-width="2"/>${pieces}<path d="M192 34l16 91M197 31l17 94" stroke="#93634b" stroke-width="4" stroke-linecap="round"/></svg>`;
 }
+function recipeImage(d){
+  if(d.image)return `<img class="pic" loading="lazy" src="${esc(d.image)}" alt="">`;
+  if(!d.region)return `<span class="pic emptyPic">${plate(d)}</span>`;
+  const area=d.region.split(' · ')[0];
+  return `<span class="pic regionArt" style="--hue:${area.charCodeAt(0)*137%360}">${esc(area)}</span>`;
+}
 function cards(ids){
   return ids.map(id=>{
     const d=find(id),{per,ready,missing}=estimate(d),liked=book.favorites.includes(id);
     return `<article class="card"><button class="cardMain" data-open="${id}">
-    ${d.image?`<img class="pic" src="${esc(d.image)}" alt="">`:`<span class="pic emptyPic">${plate(d)}</span>`}
+    ${recipeImage(d)}
     <span class="info"><b>${esc(d.name)}</b><small>${icon('clock')}${d.minutes} 分钟 ${icon('fire')}${ready&&!missing.length?Math.round(per[0])+' kcal':'待补营养'}</small></span></button>
     ${btn('like',icon('heart'),'like '+(liked?'liked':''),`data-id="${id}" aria-label="${liked?'取消收藏':'收藏'}${esc(d.name)}" aria-pressed="${liked}"`)}</article>`
   }).join('')||'<p class="empty">这里还没有菜谱。试试换个关键词，或录入一道拿手菜。</p>';
 }
 const footnote='<small>热量按每份估算，点开可查看食材与计算依据。</small>';
 function refresh(){
-  $('picks').innerHTML=cards(picks)+footnote;
+  if(view==='home')$('picks').innerHTML=cards(picks)+footnote;
   if(view==='library'){
-    const query=$('search').value.trim();
+    const query=$('search').value.trim(),region=$('region').value;
     const ids=Object.keys(dishes()).filter(id=>{
       const d=find(id);
       return (filter==='全部'||(filter==='我收藏的'&&book.favorites.includes(id))||(filter==='我录入的'&&book.dishes[id])||filter===d.category)
-        &&[d.name,...d.ingredients.map(i=>i.name)].some(n=>n.includes(query));
+        &&(!region||d.region===region)
+        &&[d.name,d.region||'',...d.ingredients.map(i=>i.name)].some(n=>n.includes(query));
     });
-    $('list').innerHTML=cards(ids)+footnote;
+    $('dishCount').textContent=ids.length+' 道';
+    $('list').innerHTML=cards(ids)+(ids.length?footnote:'');
   }
   if(view==='plan')plans();
 }
@@ -123,11 +131,17 @@ function navigate(key){
   if(key==='library'){
     const cats=['全部','我收藏的','我录入的',...new Set(Object.values(dishes()).map(d=>d.category))];
     if(!cats.includes(filter))filter='全部';
-    page.innerHTML=`<div class="sectionHead between"><h2>我的菜谱</h2><input id="search" class="search" type="search" placeholder="搜索菜名或食材" aria-label="搜索菜谱"></div>
-    <div class="stack"><div class="tabs">${cats.map(c=>btn('filter',esc(c),filter===c?'active':'')).join('')}</div><div class="cards" id="list"></div></div>`;
+    const areas=[...new Set(Object.values(menu).map(d=>d.region).filter(Boolean))];
+    page.innerHTML=`<div class="sectionHead between"><h2>菜谱本</h2><small id="dishCount" aria-live="polite"></small></div>
+    <div class="stack"><div class="librarySearch">
+      <input id="search" type="search" placeholder="菜名、食材或地区" aria-label="搜索菜谱">
+      <select id="region" aria-label="按菜系和地区筛选"><option value="">全部地区</option>
+        ${areas.map(area=>`<option>${esc(area)}</option>`).join('')}</select>
+    </div><div class="tabs">${cats.map(c=>btn('filter',esc(c),filter===c?'active':'')).join('')}</div><div class="cards" id="list"></div></div>`;
+    $('region').onchange=refresh;
     $('search').oninput=refresh;
   }
-  if(key==='fitness'){selectedDay='';fitness(menu.chicken)}
+  if(key==='fitness'){selectedDay='';fitness()}
   refresh();window.scrollTo(0,0);
   if(previous!==key&&matchMedia('(max-width:700px) and (prefers-reduced-motion:no-preference)').matches){
     const order=Object.keys(tabs),offset=order.indexOf(key)>order.indexOf(previous)?12:-12;
@@ -140,14 +154,15 @@ function detail(d){
   current=d;
   const liked=book.favorites.includes(d.id);
   popup(d.name,`${d.image?`<img class="cover" alt="${esc(d.name)}" src="${esc(d.image)}">`:''}
-    <div class="between"><span>${esc(d.category)}　${icon('clock')} ${d.minutes} 分钟 · ${d.servings} 人份</span>${btn('like',icon('heart'),liked?'liked circle':'circle',`data-id="${d.id}" aria-label="收藏" aria-pressed="${liked}"`)}</div>
+    <div class="between"><span>${esc(d.region||d.category)} · ${d.minutes} 分钟 · ${d.servings} 人份</span>${btn('like',icon('heart'),liked?'liked circle':'circle',`data-id="${d.id}" aria-label="收藏" aria-pressed="${liked}"`)}</div>
     ${d.note?`<div class="warm">${icon('heart')}　${esc(d.note)}</div>`:''}
-    <div class="between"><h3>食材清单</h3>${btn('analyze','调整营养 '+icon('arrow'))}</div>
-    <div>${ingredientList(d)}</div>${nutrition(d)}${btn('logDish',icon('plus')+'按一人份记入今天','soft')}
+    ${nutrition(d)}
+    <div class="grid2">${btn('analyze','调整用量','ghost')}${btn('logDish',icon('plus')+'记一份','soft')}</div>
+    <details><summary>食材清单 · ${d.ingredients.length} 项</summary>${ingredientList(d)}</details>
     <h3>烹饪步骤</h3><ol>${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
     <div class="row wrapline">${d.link?`<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">原视频 ↗</a>`:''}
       <a href="https://www.douyin.com/search/${encodeURIComponent(d.name+' 做法')}" target="_blank" rel="noopener noreferrer">去抖音找做法 ↗</a>
-      ${btn('variation','换个做法','soft')}${book.dishes[d.id]?btn('delete','删除','danger'):''}</div>
+      ${standalone?'':btn('variation','换个做法','soft')}${book.dishes[d.id]?btn('delete','删除','danger'):''}</div>
     <div class="actions">${btn('modify',menu[d.id]?'另存':'编辑','ghost')}${btn('schedule','计划','soft')}${btn('cook',icon('cook')+'开始烹饪','primary')}</div>`);
 }
 function ingredientList(d){
@@ -182,32 +197,35 @@ function entries(){
 }
 function calculate(){
   const ingredients=entries(),servings=$('servings').valueAsNumber;
-  const other=$('editor')?'':$('other')?.value.trim();
-  if(other)ingredients.push({name:other});
-  $('calc').innerHTML=nutrition({ingredients,servings},$('editor')?0:+$('goal')?.value);
+  $('calc').innerHTML=nutrition({ingredients,servings},Number($('goal')?.value||0));
   return {ingredients,servings};
 }
 function rows(){
   return `<div><div class="between"><h3>食材与用量</h3>${btn('add',icon('plus')+'加食材')}</div>
-  <p class="sub">整道菜的可食重量（克） · 右侧选择对应生熟状态</p><div id="rows"></div></div>`;
+  <p class="sub">整道菜用量（克），请核对生熟状态</p><div id="rows"></div></div>`;
 }
 function bindRows(d){
   d.ingredients.forEach(appendRow);
   $('rows').oninput=calculate;$('rows').onchange=calculate;$('servings').oninput=calculate;
   calculate();
 }
-function fitness(d){
-  page.innerHTML=`<div class="sectionHead between"><h2>营养健身</h2><div class="journalActions">
+function fitness(){
+  page.innerHTML=`<div class="sectionHead between"><h2>饮食与运动</h2><div class="journalActions">
     ${btn('trends',icon('fit')+'趋势','soft')}${btn('coach',icon('star')+'下一餐','soft')}</div></div>
-    <section class="split health"><div id="diary" class="panel stack"></div><div id="goals" class="panel stack"></div></section>
-    <div class="between sectionHead" id="calculator"><h2>营养分析</h2>${btn('sample','载入示例','ghost')}</div>
-    <div class="split"><div class="panel stack"><h3>${esc(d.name)}</h3>
-    <div class="grid2"><label>均分份数<input type="number" id="servings" min="1" max="30" value="${d.servings}"></label>
-    <label>每份蛋白目标（g）<input type="number" id="goal" min="0" placeholder="可选，如 40"></label></div>
-    ${rows()}<label>其他未计入的配料<input id="other" maxlength="120" placeholder="如酱油、调味粉"></label>
-    <div class="row">${btn('clear','清空','ghost')}<label class="check"><input type="checkbox" id="buy">允许补买食材</label></div></div>
-    <div class="panel stack"><div id="calc"></div>${btn('use',icon('star')+'带着清单选菜','primary')}<p class="sub">数据仅供日常参考，无法代替医学建议。</p></div></div>`;
-  diary();updateGoals();bindRows(d);$('goal').oninput=calculate;$('other').oninput=calculate;
+    <section class="split health"><div id="diary" class="panel stack"></div><div id="goals" class="panel stack"></div></section>`;
+  diary();updateGoals();
+}
+function adjustDish(d){
+  popup('调整用量',`<div class="between"><h3>${esc(d.name)}</h3>
+    <label>份数<input type="number" id="servings" min="1" max="30" value="${d.servings}"></label></div>
+    ${rows()}<div id="calc"></div>
+    ${standalone?'':`<details><summary>按食材选菜</summary>
+      <label>每份蛋白质目标（g）<input type="number" id="goal" min="0" placeholder="可选"></label>
+      <label class="check"><input type="checkbox" id="buy">允许补买食材</label>
+      ${btn('use','用这些食材选菜','soft')}</details>`}
+    <div class="actions">${btn('detail','返回菜谱','ghost')}${btn('logAdjusted','按一份记餐','primary')}</div>`);
+  bindRows(d);
+  if($('goal'))$('goal').oninput=calculate;
 }
 function edit(d={},advice='',photo=null,previews=[],back=null){
   const cats=['家常菜','轻食','主食','早餐','汤羹','甜点'];
@@ -423,9 +441,12 @@ async function action(b){
     }
     case 'add':appendRow();return calculate();
     case 'remove':b.parentElement.remove();return calculate();
-    case 'analyze':closeModal();navigate('fitness');fitness(current);return $('calculator').scrollIntoView();
-    case 'sample':return fitness(menu.chicken);
-    case 'clear':return fitness({name:'自定义一餐',ingredients:[{}],servings:1});
+    case 'analyze':return adjustDish(current);
+    case 'logAdjusted':{
+      const d=calculate(),result=estimate(d);
+      if(!result.ready||result.missing.length)return toast('请核对份数、食材和重量。');
+      return logDish({...d,name:current.name});
+    }
     case 'use':{
       const {ingredients,servings}=calculate();
       if(!Number.isInteger(servings)||servings<1||servings>30||!ingredients.some(i=>i.name))return toast('请先填好食材和份数。');

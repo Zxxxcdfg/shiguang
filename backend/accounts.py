@@ -37,7 +37,7 @@ class Entry(Strict):
 
 
 class Food(Strict):
-    food: int = Field(ge=0, lt=148)
+    food: int = Field(ge=0, lt=168)
     whole: float = Field(ge=0.1, le=10000)
 
 

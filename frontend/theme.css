@@ -131,3 +131,37 @@ dialog:has(#appearance) .modalhead{align-items:center;margin-bottom:14px}
 .solid body,.solid dialog{background:var(--cream)}
 .solid .welcome,.solid #tip,.solid .shortcuts #scan,.solid .bar nav:before{background:var(--soft)}
 .solid .shortcuts .dayLink,.solid .themeSample span{background:var(--deep)}
+
+/* Let the wallpaper continue behind the Android status bar, keeping controls below it. */
+body{padding-top:var(--status-top,0px)}
+html.scrolled body::before{
+  content:"";position:fixed;inset:0 0 auto;height:var(--status-top);z-index:12;pointer-events:none;
+  background:linear-gradient(105deg,var(--cream),var(--blossom));opacity:.88
+}
+html.androidInsets dialog{
+  top:var(--status-top);max-height:calc(100dvh - var(--status-top) - 24px)
+}
+
+.librarySearch{display:grid;grid-template-columns:minmax(0,1fr) minmax(114px,36%);gap:8px}
+.librarySearch>*{min-width:0;border-color:#fff;background-color:var(--float);font-size:14px}
+.librarySearch select{color:var(--green);font-weight:600;padding-inline:8px}
+.librarySearch+.tabs{flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+.librarySearch+.tabs button{flex:none;min-height:40px}
+.regionArt{
+  display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;
+  font:700 24px/1.3 "Songti SC",serif;letter-spacing:.08em;color:hsl(var(--hue) 40% 23%);
+  background:radial-gradient(circle at 74% 26%,#fff9 0 6%,transparent 7%),
+    linear-gradient(145deg,hsl(var(--hue) 62% 94%),hsl(calc(var(--hue) + 32) 64% 80%))
+}
+.regionArt:after,.regionArt:before{content:"";position:absolute;z-index:-1;bottom:-37%;width:105%;height:72%;
+  background:hsl(var(--hue) 40% 40%/.16);border-radius:58% 76% 0 0;transform:rotate(15deg);left:-22%}
+.regionArt:after{left:32%;bottom:-42%;transform:rotate(-20deg)}
+#list{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+#list .cardMain{display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:9px 50px 9px 9px;min-height:82px}
+#list .pic{width:64px;height:64px;border-radius:14px;flex:none;font-size:18px}
+#list .info{padding:0;min-width:0;gap:6px}
+#list .info b{font-size:16px;overflow-wrap:anywhere}
+#list .info small{font-size:12px;gap:6px}
+#list .info small .i{width:13px;height:13px;flex:none}
+#list .like{top:calc(50% - 21px);right:7px;width:42px;height:42px}
+#list .card{content-visibility:auto;contain-intrinsic-size:auto 84px}

@@ -49,7 +49,7 @@ def connect(tool, *, disconnect=False, check=False):
 
     with httpx.Client(trust_env=False, timeout=5) as client:
         home = client.get(URL)
-        if home.status_code != 200 or "食光 · 一家人的餐桌" not in home.text:
+        if home.status_code != 200 or '<meta name="application-name" content="食光">' not in home.text:
             raise RuntimeError("电脑的 8000 端口没有运行食光。请先检查启动窗口。")
         status = client.get(URL + "api/status").raise_for_status().json()
     if not active and not check:

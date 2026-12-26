@@ -31,6 +31,33 @@ public final class MainActivity extends Activity {
     private final ThreadPoolExecutor inference = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private ValueCallback<Uri[]> picker;
+    private boolean pickingImage;
+    private int topInset;
+
+    private void applyTopInset() {
+        float css = topInset / getResources().getDisplayMetrics().density;
+        web.evaluateJavascript("document.documentElement.classList.add('androidInsets');document.documentElement.style.setProperty('--status-top','" + css + "px')", null);
+    }
+
+    // A window preference only. The system still controls the actual refresh rate.
+    private void preferSmoothDisplay() {
+        android.view.Display display = getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode current = display.getMode();
+        float rate = 0;
+        for (android.view.Display.Mode mode : display.getSupportedModes()) {
+            float hz = mode.getRefreshRate();
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
+                    && (Math.abs(hz - 90) < 1 || Math.abs(hz - 120) < 1))
+                rate = Math.max(rate, hz);
+        }
+        if (rate > 0 && current.getRefreshRate() <= rate) {
+            android.view.WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.preferredRefreshRate = rate;
+            getWindow().setAttributes(params);
+        }
+    }
+
     private PermissionRequest pending;
     private String pendingResource;
     private byte[] pendingBackup;
@@ -49,20 +76,38 @@ public final class MainActivity extends Activity {
         splash.setContentDescription("正在打开食光");
         frame.addView(splash);
         frame.setBackgroundColor(Color.rgb(251,250,246));
+        preferSmoothDisplay();
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
             getWindow().getInsetsController().setSystemBarsAppearance(
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (android.os.Build.VERSION.SDK_INT >= 35) {
+            int top;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                view.setPadding(bars.left, 0, bars.right, bars.bottom);
+                top = bars.top;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+            }
+            if (top != topInset) {
+                topInset = top;
+                applyTopInset();
             }
             return insets;
+        });
+        web.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            if ((y > 0) != (oldY > 0))
+                web.evaluateJavascript("document.documentElement.classList.toggle('scrolled'," + (y > 0) + ")", null);
         });
         setContentView(frame);
         WebSettings settings = web.getSettings();
@@ -76,6 +121,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (LOCAL.equals(url)) openReminder();
                 if (LOCAL.equals(url) || (PC.equals(url) && !loadingLocal)) {
+                    applyTopInset();
                     view.evaluateJavascript("window.shiGuangAndroid=true;window.shiguangLink='"+Links.WECHAT+"'",null);
                     // onPageFinished can precede the first local frame after a failed PC connection.
                     if (splash.getParent() != null) view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
@@ -149,6 +195,7 @@ public final class MainActivity extends Activity {
                 String[] types=params.getAcceptTypes();
                 String type=types.length>0 ? types[0] : "";
                 intent.setType("application/json".equals(type) ? type : type.startsWith("video/") ? "video/*" : "image/*");
+                pickingImage = "image/*".equals(intent.getType());
                 try { startActivityForResult(intent, FILE); }
                 catch (ActivityNotFoundException e) { picker.onReceiveValue(null); picker=null; message("找不到文件选择器"); }
                 return true;
@@ -303,8 +350,24 @@ public final class MainActivity extends Activity {
         }
         if (code==FILE && picker!=null) {
             Uri u=result==RESULT_OK && data!=null ? data.getData() : null;
-            picker.onReceiveValue(u!=null && "content".equals(u.getScheme()) ? new Uri[]{u} : null);
-            picker=null;
+            ValueCallback<Uri[]> callback = picker;
+            if (u == null || !"content".equals(u.getScheme()) || !pickingImage) {
+                picker = null;
+                callback.onReceiveValue(u != null && "content".equals(u.getScheme()) ? new Uri[]{u} : null);
+                return;
+            }
+            new Thread(() -> {
+                Uri photo;
+                try { photo = PhotoProvider.prepare(this, u); }
+                catch (IOException | RuntimeException e) { photo = null; }
+                Uri ready = photo;
+                runOnUiThread(() -> {
+                    if (isDestroyed() || picker != callback) return;
+                    picker = null;
+                    if (ready == null) message("系统无法读取这张照片，请导出为 JPG 后重试。");
+                    callback.onReceiveValue(ready == null ? null : new Uri[]{ready});
+                });
+            }).start();
         }
     }
     @Override public void onBackPressed() {
@@ -328,5 +391,11 @@ public final class MainActivity extends Activity {
         resumeSchedule();
         if (LOCAL.equals(web.getUrl())) web.evaluateJavascript("window.MealReminders?.syncPermission()",null);
     }
-    @Override protected void onDestroy() { inference.shutdownNow(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        inference.shutdownNow();
+        if (picker != null) picker.onReceiveValue(null);
+        web.destroy();
+        if (isFinishing()) PhotoProvider.clear(this);
+        super.onDestroy();
+    }
 }

@@ -97,7 +97,7 @@ function updateGoals(){
   if(!$('goals'))return;
   const p=readLocal('profile',null),t=personal();
   if(!t){
-    $('goals').innerHTML=`<h3>一天吃多少合适？</h3><p>算算静息代谢和运动消耗，再看减脂、维持或增肌怎么安排。拍照记下的餐食也会一起算。</p>${btn('profile','设置我的目标','secondary')}${explain()}`;return;
+    $('goals').innerHTML=`<div class="between"><h3>每日目标</h3>${btn('profile','设置目标','soft')}</div>`;return;
   }
   const msg=[
     '每餐留出蔬菜、蛋白质和主食的位置，按饥饿感调整份量。',
@@ -105,14 +105,13 @@ function updateGoals(){
     '配合力量训练，分几餐吃够蛋白质。训练前后可以加些米饭、燕麦或水果，别只靠蛋白粉。'
   ][p.aim];
   const left=t.high-t.eaten;
-  $('goals').innerHTML=`<div class="between"><h3>今天的能量</h3>${btn('profile','调整资料','soft')}</div>
-    <div class="nutriLine">${[['静息估算',t.rest],['运动净增','+'+t.extra],['全天维持',t.tdee]].map(([n,v])=>`<div><small>${n}</small><br><b>${v}</b><br><small>kcal</small></div>`).join('')}</div>
+  $('goals').innerHTML=`<div class="between"><h3>每日目标</h3>${btn('profile','调整目标','soft')}</div>
     ${t.ok?`<div class="hint"><b>${goalNames[p.aim]}参考　${t.low}–${t.high} kcal / 天</b>
        <div class="track"><div style="width:${Math.min(100,100*t.eaten/t.high)}%"></div></div>
        已记 ${t.eaten} kcal · ${t.eaten<t.low?'距参考区间约 '+(t.low-t.eaten)+'–'+left+' kcal':left>=0?'已到参考范围':'今天略高于参考值，不必靠挨饿或加练补偿。'}<br>
        蛋白质 ${t.protein.toFixed(1)} g / ${t.pLow}–${t.pHigh} g</div>
        <p class="sub">${msg}</p>`:'<div class="warm">通用公式不适合直接给你定饮食目标。建议和医生或注册营养师一起确定合适的饮食量。</div>'}
-    ${explain()}`;
+    <details><summary>查看能量计算</summary><div class="nutriLine">${[['静息估算',t.rest],['运动净增','+'+t.extra],['全天维持',t.tdee]].map(([n,v])=>`<div><small>${n}</small><br><b>${v}</b><br><small>kcal</small></div>`).join('')}</div>${explain()}</details>`;
 }
 async function wellnessAction(a,b,id){
   switch(a){

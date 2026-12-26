@@ -15,6 +15,7 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.LinkedHashSet;
 import org.tensorflow.lite.Interpreter;
 
 final class FoodClassifier {
@@ -75,21 +76,22 @@ final class FoodClassifier {
             output.put(1, classes);
             output.put(2, scores);
             model.runForMultipleInputsOutputs(new Object[]{rgb(image)}, output);
-            // Zero-based COCO IDs from the bundled labelmap. Suggest one main subject.
+            // Zero-based COCO IDs from the bundled labelmap. Keep distinct foods, never infer the portion.
+            LinkedHashSet<String> items = new LinkedHashSet<>();
             for (int i = 0; i < scores[0].length; i++) {
                 float score = scores[0][i];
                 if (score < 0.55f) break;
                 switch ((int)classes[0][i]) {
-                    case 51: return "banana";
-                    case 52: return "apple";
-                    case 54: return "orange";
-                    case 55: if (score >= 0.62f) return "broccoli"; break;
-                    case 56: if (score >= 0.62f) return "carrot"; break;
-                    case 58: if (score >= 0.62f) return "pizza"; break;
+                    case 51: items.add("banana"); break;
+                    case 52: items.add("apple"); break;
+                    case 54: items.add("orange"); break;
+                    case 55: if (score >= 0.62f) items.add("broccoli"); break;
+                    case 56: if (score >= 0.62f) items.add("carrot"); break;
+                    case 58: if (score >= 0.62f) items.add("pizza"); break;
                     default: break;
                 }
             }
-            return null;
+            return items.isEmpty() ? null : String.join("|", items);
         }
     }
 }

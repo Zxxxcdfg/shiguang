@@ -12,19 +12,19 @@
 
 ## 在本机验证部署包
 
-如已安装 Docker，可解压交付包中的 `ShiGuang-0.5.9-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
+如已安装 Docker，可解压交付包中的 `ShiGuang-0.5.10-API.zip`，在含 Dockerfile 的目录执行以下 PowerShell 命令。也可直接使用源码根目录。没有 Docker 时按 [独立服务示例](WORKFLOW.md) 在本机验证相同的 Python 入口。
 
 ~~~powershell
-docker build -t shiguang-api:0.5.9 .
+docker build -t shiguang-api:0.5.10 .
 $env:SHIGUANG_WORKFLOW_TOKEN = python -c "import secrets; print(secrets.token_urlsafe(32))"
-docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.5.9
+docker run --rm -d --name shiguang-check -p 127.0.0.1:8010:8080 -e SHIGUANG_WORKFLOW_TOKEN shiguang-api:0.5.10
 $base = 'http://127.0.0.1:8010'
 $headers = @{Authorization = "Bearer $env:SHIGUANG_WORKFLOW_TOKEN"}
 Invoke-RestMethod "$base/openapi.json" | Select-Object info
 (Invoke-RestMethod "$base/api/v1/foods" -Headers $headers).Count
 ~~~
 
-预期接口版本 1.3.0，共 148 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
+预期接口版本 1.3.0，共 168 项食物。继续按 [对话示例](WORKFLOW.md) 核对换菜与翻步。结束后执行 `docker stop shiguang-check`、`Remove-Item Env:SHIGUANG_WORKFLOW_TOKEN` 和 `Remove-Variable headers`。本地示例令牌无需保存。
 
 ## 控制台设置
 
@@ -56,10 +56,23 @@ Invoke-RestMethod "$base/openapi.json" | Select-Object info
 
 | 检查 | 通过条件 |
 | --- | --- |
-| 入口 | GET `/openapi.json` 显示六个路径。无令牌访问 `/api/v1/foods` 返回 401，授权后返回 148 项 |
+| 入口 | GET `/openapi.json` 显示六个路径。无令牌访问 `/api/v1/foods` 返回 401，授权后返回 168 项 |
 | 营养 | 200 g 熟白米饭吃一半返回 100 g 和 130 kcal |
 | 隔离 | 另一用户续聊或删除他人会话返回 404，`/api/book` 、`/api/tickets` 和 `/api/account/journal` 返回 404 |
 | 恢复 | 记下食材，重启服务，旧会话返回 404。按清单新开会话可以重新确认 |
 | 联调 | 电脑关机后学校智能体仍可完成核对、换菜、跟做。平台支持安全保管凭证后才接入 |
 
 若出现意外费用、权限异常或响应泄露，立即关停网关入口和模型调用，轮换相关凭证，检查用量后回滚上一版镜像。测试结束后删除不再使用的服务、构建产物和计费资源，确认账单。
+
+## 数据库与模型如何分工
+
+| 位置 | 职责 |
+| --- | --- |
+| 手机端 | 离线模型处理常见食物，本机食材表算营养。没有网络时仍可核对、记录 |
+| 食光 HTTPS 服务 | 核验调用方身份、限制次数和请求大小、选择模型，检查候选格式。现有独立工作流 API 可作为起点 |
+| 模型服务 | 在有相应内存和算力的进程中加载模型，或由获授权的模型平台完成推理。权重可放在对象存储，运行时按版本取得 |
+| 持久化数据库 | 可存菜谱、营养版本、账号偏好和本人确认的餐食。身份、数据隔离和删除机制要先落地，默认不存原始照片 |
+
+数据库可以配合模型服务做检索，有些产品还封装了模型调用。普通文档集合仅保存权重或文件地址，不能直接执行图片推理。当前食光独立模式使用本机数据，连接模式已有 SQLite。上述云端分工是后续部署建议，本轮没有开通云资源。
+
+建议先用独立服务和非私人样图测单次耗时、候选命中与手动改选次数，再决定是否为复杂中餐增加可选云识别。接入前确认中国大陆访问、HTTPS、价格和配额。密钥只保存在服务端，禁止写入 APK 或可由客户端读取的集合。免费平台的额度和保留政策可变，不能保证所有用户无限调用。用户明确选择后才向该服务发送图片，超时或超额时回到本机核对，不自动切换供应商。

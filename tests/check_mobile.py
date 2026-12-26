@@ -227,7 +227,7 @@ def check(browser):
     expect(field("#overlap")).to_be_hidden()
     expect(field("#energy")).to_contain_text("609 kcal")
     field(".modalhead button").tap()
-    assert page.evaluate("foods.length") == 148
+    assert page.evaluate("foods.length") == 168
     expect(field('[data-action="workflowApi"], [data-action="school"], #basket')).to_have_count(0)
     assert not errors, errors
     context.close()

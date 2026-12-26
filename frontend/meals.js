@@ -40,7 +40,7 @@ function shufflePicks(){
   }
 }
 function spotlight(){
-  featured=different(Object.keys(menu),localStorage.getItem('sg-featured'));
+  featured=different(Object.keys(menu).filter(id=>menu[id].image),localStorage.getItem('sg-featured'));
   localStorage.setItem('sg-featured',featured);
   const d=menu[featured],{per,missing}=estimate(d);
   $('feature').innerHTML=`<button class="heroDish" data-open="${featured}" aria-label="查看${d.name}">
@@ -132,7 +132,7 @@ async function camera(){
 }
 async function compressPhoto(f){
   if(f.size>25*1024*1024)throw Error('照片太大了，请裁剪到 25 MB 以内。');
-  const image=await createImageBitmap(f).catch(()=>{throw Error('照片打不开，请用 JPG、PNG 或 WebP。')});
+  const image=await createImageBitmap(f).catch(()=>{throw Error('此设备无法解码这张照片，请导出为 JPG 后重试。')});
   try{return await capture(image,image.width,image.height)}finally{image.close()}
 }
 function capture(image,w,h){
@@ -199,11 +199,11 @@ function showReference(file){
   scanPreview=URL.createObjectURL(file);
   if($('resetFocus'))$('resetFocus').hidden=true;
   const photo=`<img alt="本餐照片" src="${scanPreview}">`;
-  $('lens').innerHTML=window.FoodVision?`<button type="button" id="photoTarget" aria-label="点选食物，或用方向键移动选区">${photo}<span id="foodFrame" hidden></span></button>`:photo;
+  $('lens').innerHTML=window.FoodVision?`<button type="button" id="photoTarget" aria-label="点按或拖动选区，也可使用方向键">${photo}<span id="foodFrame" hidden></span></button>`:photo;
   $('lens').hidden=false;$('clearRef').hidden=false;
   $('reference').open=true;
   if(window.FoodVision){
-    $('refHint').textContent='点照片里的食物，逐项识别';
+    $('refHint').textContent='点按或拖动，松手识别';
     $('reference').querySelector('summary > span').textContent='从照片继续选';
     modal.scrollTop=0;
     FoodVision.recognize($('lens').querySelector('img'));
@@ -256,6 +256,10 @@ function showFoodChoices(row,choices){
 // 旧记录只保存吃下的克数。
 function plateWeight(item,percent=100){
   return item.whole??+(item.grams*100/percent).toPrecision(14);
+}
+function logDish(dish){
+  clearScanPhoto();
+  return scanResult(dish.name,dish.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/dish.servings).toFixed(2):null})));
 }
 function manualScan(day=today(),entry=null,photo=null){
   clearScanPhoto();
@@ -339,7 +343,7 @@ function keepMealInputVisible(){
   const covered=input.bottom+extra+12-footer.top;
   if(covered>0)modal.scrollTop+=Math.min(covered,Math.max(0,input.top-modal.getBoundingClientRect().top-14));
 }
-function addFood(food,weight){
+function addFood(food,weight,reveal=true){
   const rows=$('scanRows');
   const empty=[...rows.children].filter(el=>!el.querySelector('input').value);
   let row=weight&&empty.find(el=>el.querySelector('select').value===String(food));
@@ -352,6 +356,7 @@ function addFood(food,weight){
   const grams=row.querySelector('input');
   if(weight)grams.value=weight;
   $('separate').checked=false;updateScan();
+  if(!reveal)return row;
   if(!weight&&!window.MealSpeech)grams.focus();
   row.scrollIntoView({block:'nearest'});
   return row;
@@ -716,11 +721,7 @@ async function mealAction(a,b,id){
       if(!id&&day===today())window.MealReminders?.onLogged();
       return savedEntry(day,id?'餐食已更新':day===today()?'已经记好了，今天也在认真照顾自己。':'已补记这一天的餐食');
     }
-    case 'logDish':{
-      clearScanPhoto();
-      const dish=id?find(id):current;
-      return scanResult(dish.name,dish.ingredients.map(i=>({...i,grams:i.grams?+(i.grams/dish.servings).toFixed(2):null})));
-    }
+    case 'logDish':return logDish(id?find(id):current);
     case 'scanRecipe':return scanRecipe();
     default:return wellnessAction(a,b,id);
   }

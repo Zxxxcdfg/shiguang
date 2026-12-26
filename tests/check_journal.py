@@ -25,6 +25,7 @@ def check(browser):
         field = page.locator
         page.clock.set_fixed_time("2026-01-31T12:00:00")
         page.goto("https://appassets.androidplatform.net/")
+        check_library(page)
         check_reference(page, root)
         check_tips(page)
         check_appearance(page, root)
@@ -210,8 +211,10 @@ def check(browser):
         field(".dayLink").tap()
         field("#pantry").fill("鸡蛋 米饭")
         expect(field(".coachReason")).to_contain_text("2 天记过米饭")
-        field('[data-open="rice"]:visible').last.tap()
-        expect(field("#title")).to_have_text("金黄蔬菜蛋炒饭")
+        dish = field(".coachDish h3").inner_text()
+        assert dish in ("金黄蔬菜蛋炒饭", "扬州炒饭")
+        field('#choices [data-open]').tap()
+        expect(field("#title")).to_have_text(dish)
         field(".modalhead button").tap()
         assert all(len(entries) == 2 for entries in records())
         field('#nav [data-page="fitness"]').tap()
@@ -352,6 +355,37 @@ def check_appearance(page, root):
     page.evaluate("localStorage.removeItem('sg-appearance')")
 
 
+def check_library(page):
+    field = page.locator
+    field('#nav [data-page="fitness"]').tap()
+    expect(field("#diary")).to_be_visible()
+    expect(field("#calculator, #rows")).to_have_count(0)
+    field('#nav [data-page="library"]').tap()
+    assert page.evaluate("""() => Object.values(menu).every(d => {
+      const result=estimate(d);
+      return result.ready && !result.missing.length && result.per.every(Number.isFinite) &&
+        result.per[0]>0 && d.steps.length>=3 && d.ingredients.every(i=>i.grams>0);
+    })""")
+    assert page.evaluate("Object.keys(menu).length") >= 56
+    for area in "鲁川粤苏闽浙湘徽":
+        field("#search").fill(area + "菜")
+        assert field("#list .card").count() >= 4
+    field("#search").fill("鸡丁")
+    field("#region").select_option(label="川菜 · 四川")
+    expect(field("#list .card")).to_have_count(1)
+    field("#list .cardMain").tap()
+    expect(field("#title")).to_have_text("宫保鸡丁")
+    field('[data-action="analyze"]').tap()
+    field("#servings").fill("4")
+    field('[data-action="logAdjusted"]').tap()
+    expect(field("#scanRows input").first).to_have_value("65")
+    expect(field("#mealTotal")).to_contain_text("177 kcal")
+    field(".modalhead button").tap()
+    expect(field("#region")).to_have_value("川菜 · 四川")
+    assert page.evaluate("menu.chuangong.servings===2 && !readLocal('diary',[]).length")
+    field('#nav [data-page="home"]').tap()
+
+
 def check_reference(page, root):
     field = page.locator
     field(".navScan").tap()
@@ -441,8 +475,14 @@ def check_offline_photo(page, root):
     field('#reference summary').tap()
     field("#photoTarget").press("ArrowLeft")
     page.evaluate("FoodVision.receive(requests[5],'Mapo doufu')")
-    expect(field("#visionResult > button")).to_have_count(4)
+    expect(field("#visionResult .foodCandidate")).to_have_count(4)
     expect(field("#visionResult .weightChoices")).to_have_count(0)
+    part = field("#visionResult .foodCandidate").first
+    part.tap()
+    expect(part).to_have_attribute("aria-pressed", "true")
+    part.tap()
+    expect(field("#visionResult .primary")).to_be_hidden()
+    expect(field("#scanRows input")).to_have_count(2)
     field('#reference summary').tap()
     page.evaluate("MealSpeech.suggest('改成一百五十克')")
     expect(field(".confirmGrams")).to_have_count(0)
@@ -451,6 +491,33 @@ def check_offline_photo(page, root):
     expect(field("#scanRows input").first).to_have_value("200")
     expect(field("#scanRows input").last).to_have_value("150")
     expect(field("#separate")).not_to_be_checked()
+    expect(field("#log")).to_be_disabled()
+    field(".modalhead button").tap()
+    field(".navScan").tap()
+    field("#reference summary").tap()
+    field("#refInput").set_input_files(root / "rice.webp")
+    page.wait_for_function("requests.length===7")
+    target = field("#photoTarget").bounding_box()
+    page.mouse.move(target["x"] + 20, target["y"] + 20)
+    page.mouse.down()
+    page.mouse.move(target["x"] + 100, target["y"] + 60, steps=4)
+    assert page.evaluate("requests.length") == 7
+    page.mouse.up()
+    assert page.evaluate("requests.length") == 8
+    page.evaluate("FoodVision.receive(requests[7],'broccoli|banana')")
+    options = field("#visionResult .foodCandidate")
+    expect(options).to_have_count(3)
+    options.nth(1).tap()
+    options.first.tap()
+    expect(options.nth(1)).to_have_attribute("aria-pressed", "false")
+    options.last.tap()
+    review = field("#visionResult .primary")
+    expect(review).to_have_text("填写份量 · 2 项")
+    assert review.evaluate("el => getComputedStyle(el).color !== getComputedStyle(el).backgroundColor")
+    review.tap()
+    expect(field("#scanRows input")).to_have_count(2)
+    expect(field("#scanRows select").first).to_have_value("61")
+    expect(field("#scanRows select").last).to_have_value("17")
     expect(field("#log")).to_be_disabled()
     field(".modalhead button").tap()
     field(".navScan").tap()
@@ -556,10 +623,10 @@ def check_coach_week(page):
     field("#habitSummary").tap()
     expect(field("#habitWeek .hit")).to_have_count(10)
     field("#habitSummary").tap()
-    field("#pantry").fill("米饭")
+    field("#pantry").fill("米饭 西兰花")
     expect(field(".coachDish")).to_contain_text("香草鸡胸能量餐")
     field("#varyCoach").tap()
-    expect(field("#pantry")).to_have_value("米饭")
+    expect(field("#pantry")).to_have_value("米饭 西兰花")
     expect(field(".coachDish")).to_contain_text("烤时蔬鹰嘴豆饭")
     expect(field(".coachReason")).to_contain_text("鹰嘴豆")
     expect(field(".coachAfter")).to_contain_text("682 kcal")

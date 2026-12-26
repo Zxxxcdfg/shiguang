@@ -91,7 +91,8 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference[open]{padding-bottom:12px}
 #reference .grid2{margin-top:10px}
 #reference .photoTools .soft{gap:5px}
-#reference button{min-height:44px;background:white}
+#reference button{min-height:44px}
+#reference button:where(:not(.primary)){background:white}
 #reference #clearRef{grid-column:1/-1;border-radius:15px}
 #reference:has(#photoTarget) .photoTools{display:flex;gap:6px;margin-top:8px}
 #reference:has(#photoTarget) .photoTools button{flex:1;min-width:0;padding:0 4px;font-size:14px;color:var(--green)}
@@ -117,7 +118,13 @@ dialog:has(#reference[open] #photoTarget) .mealActions:has(#log:disabled){positi
 #reference .focusHint{display:flex;align-items:center;justify-content:space-between;font-size:13px;min-height:28px;color:var(--green)}
 #reference #resetFocus{min-width:48px;min-height:44px;margin:-8px 0;background:transparent;color:var(--green);text-decoration:underline;text-underline-offset:3px}
 #reference .lens:has(#photoTarget){background:#183d32;min-height:0;border-radius:17px}
-#reference #photoTarget{position:relative;display:block;max-width:100%;min-height:0;padding:0;border-radius:0;overflow:hidden;touch-action:manipulation;cursor:crosshair}
+#reference #photoTarget{position:relative;display:block;max-width:100%;min-height:0;padding:0;border-radius:0;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair}
+#photoTarget.moving #foodFrame{transition:none;animation:none}
+#reference #photoTarget img{pointer-events:none}
+#visionResult .foodCandidate[aria-pressed=true]{border-color:var(--green);background:var(--soft)}
+#visionResult:has(.foodCandidate[aria-pressed]) .foodMacros{display:none}
+#visionResult:has(.foodCandidate[aria-pressed]) .foodCandidate{padding:6px 12px;gap:0;justify-content:stretch}
+#visionResult .foodCandidate[aria-pressed] .foodEnergy strong{font-size:14px}
 #reference #photoTarget:active{transform:none}
 #reference #photoTarget:focus-visible{outline-offset:-4px}
 #reference #photoTarget img{width:auto;max-width:100%;max-height:23dvh;border-radius:0}

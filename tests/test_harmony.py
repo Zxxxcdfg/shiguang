@@ -1,5 +1,6 @@
 """模拟 HDC 和本机服务，不连接手机或改变真实转发。"""
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from tools import harmony
@@ -20,7 +21,7 @@ class HarmonyTest(unittest.TestCase):
         self.client = web.start().return_value.__enter__.return_value
         self.addCleanup(web.stop)
         self.client.get.return_value.status_code = 200
-        self.client.get.return_value.text = "食光 · 一家人的餐桌"
+        self.client.get.return_value.text = (Path(__file__).resolve().parents[1] / "frontend/index.html").read_text(encoding="utf-8")
         self.client.get.return_value.raise_for_status.return_value.json.return_value = {}
 
     def test_only_one_authorized_usb(self):

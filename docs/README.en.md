@@ -9,7 +9,7 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Wallpaper, two-tone themes and nutrition previews in the Android 15 emulator](images/mobile-v5.webp)
+![Multi-food selection, regional recipes and nutrition in the Android 15 emulator](images/mobile-v5.webp)
 
 Open **我的 → 外观** to pick a two-tone preset or edit both colors. Under **壁纸**, select an image, adjust its visibility or sample a palette. The app keeps a local JPEG copy up to 1440 pixels on its longest edge. Slide the glass effect to zero for opaque surfaces. Tap **完成** to save on this device. Closing the panel discards the preview. Standalone and connected modes keep separate preferences.
 
@@ -29,7 +29,7 @@ Tap **下一餐** to choose a dish using available ingredients, recent meals and
 
 > In connected mode, sign in under **我的** to save personal meals, exercise and goals on the connected computer. Guest data stays separate. Recipes and plans remain shared. WeChat uses its own identity.
 
-> Version 0.4.2 adds 7-day charts and a 30-day calendar under **营养健身 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
+> Version 0.4.2 adds 7-day charts and a 30-day calendar under **记录 → 趋势**. Averages include only days with recorded values for the selected metric. Incomplete logs can skew the comparison. Open **我的 → 数据备份** to export a local JSON backup before uninstalling. The file is unencrypted and may include body weight. Restoring skips IDs already present on the device.
 
 ## Run locally
 
@@ -49,6 +49,6 @@ Keep ports 8000 and 18089 private. For remote integration, follow the [deploymen
 
 ## Further reading
 
-The detailed guides are in Chinese. See [usage and storage](README.md), [models and privacy](MODELS.md), [nutrition calculations](NUTRITION.md), and [verification notes](ACCEPTANCE.md). Nutrition estimates are based on 148 USDA entries. Verify weights, ingredients and allergens before relying on a result.
+The detailed guides are in Chinese. See [usage and storage](README.md), [models and privacy](MODELS.md), [nutrition calculations](NUTRITION.md), and [verification notes](ACCEPTANCE.md). Nutrition estimates are based on 168 USDA entries. Verify weights, ingredients and allergens before relying on a result.
 
 [MIT license](../LICENSE) · [Image credits](ACCEPTANCE.md#图片来源)

@@ -387,6 +387,7 @@ function mealQuery(text){
   if(measure&&!weight)name=measure[3];
   const match=FoodVision.lookup(name);
   if(match.parts)return match;
+  if(match.cuts)return {...match,grams:weight?.[1]};
   name=match.name.replace(/^(?:煮鸡蛋|水煮鸡蛋|白煮蛋|白煮鸡蛋)$/,'水煮蛋')
     .replace(/^(?:煎鸡蛋|荷包蛋)$/,'煎蛋').replace(/^全麦吐司$/,'全麦面包');
   if(!measure||weight)return {name,grams:weight?.[1]};
@@ -438,7 +439,15 @@ function foodSearch(){
       }
       return;
     }
-    const {name,parts,grams,count,unit}=mealQuery(raw);
+    const {name,parts,cuts,grams,count,unit}=mealQuery(raw);
+    if(grams&&(+grams<.1||+grams>10000)){
+      list.textContent='重量范围为 0.1–10000 克';return;
+    }
+    if(cuts){
+      list.innerHTML='<small>按去骨熟重估算 · 核对肉类和皮</small>';
+      for(const food of cuts)option(food,grams);
+      return;
+    }
     if(parts){
       list.innerHTML='<small>按食材分别填克数，油盐另计</small>';
       for(const id of parts)option(foods.findIndex(row=>row[1]===id),null,'',true);
@@ -446,13 +455,12 @@ function foodSearch(){
     }
     const query=pantryName(name);
     if(!query){list.textContent='请输入食物名';return}
-    if(grams&&(+grams<.1||+grams>10000)){
-      list.textContent='重量范围为 0.1–10000 克';return;
-    }
     const egg=window.FoodVision&&name==='鸡蛋';
     const options=egg?[173424,173423,172187,171287].map(id=>foods.findIndex(row=>row[1]===id)):
       foods.flatMap(([title],i)=>title.includes(name)||pantryName(title).includes(query)?[i]:[]);
-    if(unit&&options.length){
+    if(name==='水煮蛋'&&/卤蛋|卤鸡蛋|茶叶蛋/.test(raw)){
+      list.innerHTML='<small>按水煮蛋近似估算，卤汁另计</small>';
+    }else if(unit&&options.length){
       const canEstimate=options.some(i=>mealMeasures.get(foods[i][1])?.[0]===unit);
       list.innerHTML=canEstimate?'<small>参考份量，选中后可改克数</small>':'<small>份量因人而异，选好食物后请填克数</small>';
     }
@@ -490,7 +498,15 @@ function addScanRow(i={}){
     };
     el.append(weights);
   }
-  if(i.choices?.length)showFoodChoices(el,i.choices);
+  if(i.choices?.length){
+    showFoodChoices(el,i.choices);
+    if(i.choices.includes(169)||i.choices.includes(168)||i.choices.length===1){
+      const note=document.createElement('small');
+      note.className='portionHelp';
+      note.textContent=i.choices.length===1?'近似条目，按实物核对':'按去骨熟重估算，请核对肉类与带皮情况';
+      el.querySelector('.foodChoices').prepend(note);
+    }
+  }
   el.querySelector('select').onchange=e=>{
     el.querySelector('b').textContent=foods[e.target.value]?.[0]||'添加食物';
   };
@@ -543,7 +559,8 @@ function updateScan(){
     const name=label.textContent;
     const blank=$('foodSearch')&&food===null&&!input.value&&$('scanRows').childElementCount===1;
     label.parentElement.hidden=!!blank;
-    row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?'请选择食物':'请填写克数';
+    const emptyHint=scanPhoto&&!row.querySelector('.foodChoices button')?'请改选或移除':'请选择食物';
+    row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?emptyHint:'请填写克数';
     row.classList.toggle('needsReview',!blank&&(!grams||food===null));
     row.querySelector('.foodChoices').hidden=food!==null;
     const weights=row.querySelector('.weightChoices');

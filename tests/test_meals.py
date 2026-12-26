@@ -181,7 +181,7 @@ class MealFlow(unittest.TestCase):
             self.assertEqual(client.post("/api/v1/meal", json={"items":[{"food":1,"grams":200}]}).status_code, 401)
             client.headers["Authorization"] = "Bearer unit-only"
             foods = client.get("/api/v1/foods").json()
-            self.assertEqual(len(foods), 168)
+            self.assertEqual(len(foods), 171)
             self.assertEqual(foods[1]["fdc_id"], 168878)
             self.assertEqual(client.get("/api/book").status_code, 404)
             schema = self.api.get("/api/v1/openapi.json").json()
@@ -213,6 +213,30 @@ class MealFlow(unittest.TestCase):
         self.assertEqual([item["food"] for item in out["foods"]], [103, 1, 35, 112, None, None, 34, 62])
         self.assertEqual(out["foods"][4]["choices"], [46,45])
 
+    def test_mixed_meal_choices(self):
+        names = ["卤鸭腿", "鸡腿", "主食", "卤蛋", "西蓝花", "青菜", "米粉", "鸭腿饭"]
+        data = {"title": "组合餐", "foods": [{"name": name, "grams": 85} for name in names]}
+        with patch.object(ai, "infer", return_value=data):
+            out = self.api.post("/api/v1/scan", files=self.photo).json()
+        rows = out["foods"]
+        self.assertEqual([r["food"] for r in rows], [None, None, None, None, 61, 93, None, None])
+        self.assertEqual([r["choices"] for r in rows[:4]],
+                         [[90, 168, 169, 170], [169, 170, 90, 168], [1, 65, 92], [32]])
+        self.assertEqual(rows[6]["choices"], [92, 146])
+        self.assertFalse(rows[7]["choices"])
+        self.assertEqual(out["status"], "needs_review")
+
+    def test_meat_is_not_a_whole_rice_dish(self):
+        names = ["鸡肉块", "卤肉", "卤肉饭", "带骨鸡块"]
+        data = {"title": "套餐", "foods": [{"name": name, "grams": 100} for name in names]}
+        with patch.object(ai, "infer", return_value=data):
+            rows = self.api.post("/api/v1/scan", files=self.photo).json()["foods"]
+        self.assertEqual([r["food"] for r in rows], [None] * 4)
+        self.assertEqual(rows[0]["choices"], [169, 170, 112])
+        self.assertIn(38, rows[1]["choices"])
+        self.assertFalse(rows[2]["choices"])
+        self.assertEqual(rows[3]["choices"], rows[0]["choices"])
+
     def test_workflow_nutrition(self):
         data = {"items": [{"food": 1, "grams": 200}], "percent": 50}
         with patch.object(ai, "generate") as model:
@@ -240,6 +264,6 @@ class MealFlow(unittest.TestCase):
             data = {"items":[row,item]}
             self.assertEqual(self.api.post("/api/v1/meal", json=data).status_code, 409)
             self.assertEqual(self.api.post("/api/v1/meal", json={**data,"separate":True}).status_code, 200)
-        for bad in ({"items":[]}, {"percent":0}, {"recipe":"true"}, {"items":[{"food":168,"grams":50}]},
+        for bad in ({"items":[]}, {"percent":0}, {"recipe":"true"}, {"items":[{"food":171,"grams":50}]},
                     {"items":[{"food":None,"grams":50}]}, {"items":[{"food":1,"grams":0}]}):
             self.assertEqual(self.api.post("/api/v1/meal", json={"items":[row],**bad}).status_code, 422)

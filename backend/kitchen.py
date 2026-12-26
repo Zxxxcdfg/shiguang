@@ -21,7 +21,7 @@ class Ingredient(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, allow_inf_nan=False)
     name: str = Field(min_length=1, max_length=50)
     grams: float | None = Field(default=None, gt=0, le=50000)
-    food: int | None = Field(default=None, ge=0, lt=168)
+    food: int | None = Field(default=None, ge=0, lt=171)
 
 
 class Dish(BaseModel):

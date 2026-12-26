@@ -51,12 +51,12 @@ class KitchenTest(unittest.TestCase):
 
     def test_food_catalog_boundary(self):
         ingredient = self.dish["ingredients"][0]
-        ingredient.update(name="淡水鲈鱼（生）", food=167)
+        ingredient.update(name="鸡腿肉（炖熟去皮）", food=170)
         saved = self.client.put("/api/book", json=self.book)
         self.assertEqual(saved.status_code, 200)
         self.assertEqual(self.client.get("/api/book").json()["dishes"][self.key]["ingredients"][0], ingredient)
         self.book["version"] = 1
-        ingredient["food"] = 168
+        ingredient["food"] = 171
         self.assertEqual(self.client.put("/api/book", json=self.book).status_code, 422)
 
     def test_input_errors(self):

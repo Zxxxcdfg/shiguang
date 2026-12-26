@@ -9,7 +9,9 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Multi-food selection, regional recipes and nutrition in the Android 15 emulator](images/mobile-v5.webp)
+![Home, portion selection and meal review in the Android 15 emulator](images/mobile-v5.webp)
+
+For a mixed plate or an uncertain photo, tap the foods you see and choose cooked weights. Use the edible weight excluding bones. For chicken legs and duck, choose skin on or off. A braised egg uses a hard-boiled egg as a reference. Check the portions, sauces and oil before saving.
 
 Open **我的 → 外观** to pick a two-tone preset or edit both colors. Under **壁纸**, select an image, adjust its visibility or sample a palette. The app keeps a local JPEG copy up to 1440 pixels on its longest edge. Slide the glass effect to zero for opaque surfaces. Tap **完成** to save on this device. Closing the panel discards the preview. Standalone and connected modes keep separate preferences.
 
@@ -49,6 +51,6 @@ Keep ports 8000 and 18089 private. For remote integration, follow the [deploymen
 
 ## Further reading
 
-The detailed guides are in Chinese. See [usage and storage](README.md), [models and privacy](MODELS.md), [nutrition calculations](NUTRITION.md), and [verification notes](ACCEPTANCE.md). Nutrition estimates are based on 168 USDA entries. Verify weights, ingredients and allergens before relying on a result.
+The detailed guides are in Chinese. See [usage and storage](README.md), [models and privacy](MODELS.md), [nutrition calculations](NUTRITION.md), and [verification notes](ACCEPTANCE.md). Nutrition estimates are based on 171 USDA entries. Verify weights, ingredients and allergens before relying on a result.
 
 [MIT license](../LICENSE) · [Image credits](ACCEPTANCE.md#图片来源)

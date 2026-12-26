@@ -227,7 +227,21 @@ def check(browser):
     expect(field("#overlap")).to_be_hidden()
     expect(field("#energy")).to_contain_text("609 kcal")
     field(".modalhead button").tap()
-    assert page.evaluate("foods.length") == 168
+    scanned.update(title="卤味套餐", foods=[
+        {"name": "禽腿", "grams": 100, "food": None, "choices": [169, 170, 90, 168]},
+        {"name": "卤蛋", "grams": 50, "food": None, "choices": [32]},
+        {"name": "卤菜", "grams": 40, "food": None, "choices": []}])
+    field('[data-action="quickSample"]').tap()
+    expect(field("#scanRows")).to_contain_text("去骨熟重")
+    expect(field("#scanRows")).to_contain_text("请改选或移除")
+    field("#scanRows .foodChoices button").filter(has_text="鸭肉（烤熟去皮）").tap()
+    field("#scanRows .foodChoices button").filter(has_text="水煮蛋").tap()
+    expect(field("#log")).to_be_disabled()
+    field('[data-action="scanRemove"]').last.tap()
+    expect(field("#energy")).to_contain_text("279 kcal")
+    expect(field("#log")).to_be_enabled()
+    field(".modalhead button").tap()
+    assert page.evaluate("foods.length") == 171
     expect(field('[data-action="workflowApi"], [data-action="school"], #basket')).to_have_count(0)
     assert not errors, errors
     context.close()

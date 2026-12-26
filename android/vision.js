@@ -51,10 +51,15 @@ window.FoodVision=(()=>{
     ['蒸蛋','蒸蛋或蛋汤'],['鸡蛋羹','蒸蛋或蛋汤'],['蒸水蛋','蒸蛋或蛋汤'],['蛋花汤','蒸蛋或蛋汤'],
     ['海南鸡饭','鸡饭'],['烤鸭饭','鸭肉饭'],
     ['白切鸡','鸡肉'],['文昌鸡','鸡肉'],['豉油鸡','鸡肉'],['蛋炒饭','炒饭'],['鸡蛋炒饭','炒饭'],
+    ['西蓝花','西兰花'],['卤蛋','水煮蛋'],['卤鸡蛋','水煮蛋'],['茶叶蛋','水煮蛋'],
     ['宫爆鸡丁','宫保鸡丁']
   ]);
   function lookup(name){
     const key=aliases.get(name)||name;
+    if(/^(黄焖|红烧|卤)?(带骨)?鸡肉?块$/.test(name))return {cuts:[169,170,112]};
+    if(/^(卤|酱|红烧|黄焖)?(鸡腿肉?|鸭腿肉?|鸭肉)$/.test(name)){
+      return {cuts:name.includes('鸭')?[90,168,169,170]:[169,170,90,168]};
+    }
     if(key===name&&['鸡肉','米粉','意面'].includes(key))return {name};
     const dish=matches.find(([,title])=>title.includes(' · ')&&title.split(' · ')[0]===key);
     if(dish)return {parts:dish.slice(2)};
@@ -66,11 +71,112 @@ window.FoodVision=(()=>{
     const panel=$('visionResult');
     if(panel){panel.removeAttribute('aria-busy');panel.replaceChildren()}
   }
+  // These are manual shortcuts. A lunch box label says nothing about its ingredients.
+  const mealOptions=[
+    ['米饭',1],['蛋面',65],['米粉',92],
+    ['鸡腿',169,170],['鸭肉',90,168],['鸡胸',0],
+    ['西兰花',61],['青菜',93],['卤蛋',32]
+  ];
+  function mixedMeal(panel,detected){
+    const grid=document.createElement('div');
+    grid.className='mealGrid';
+    const portion=document.createElement('div');
+    portion.className='quickPortion';
+    const review=document.createElement('button');
+    review.type='button';review.className='primary';review.hidden=true;
+    const choices=new Map();
+    const facts=document.createElement('small');
+    facts.className='chosenFacts';
+    function update(){
+      let kcal=0,protein=0,complete=true;
+      for(const [button,{food,grams}] of choices){
+        complete=complete&&!!grams;
+        if(grams){
+          kcal+=foods[food][2]*grams/100;
+          protein+=foods[food][3]*grams/100;
+        }
+        const skin=foods[food][0].match(/带皮|去皮/)?.[0];
+        button.querySelector('small').textContent=(skin?skin+' ':'')+(grams?grams+' g':'待填');
+      }
+      review.hidden=!choices.size;
+      facts.textContent=complete&&choices.size?'本次所选约 '+Math.round(kcal)+' kcal · 蛋白质 '+protein.toFixed(1)+' g':'';
+      review.textContent=(complete?'核对':'填写份量')+' · '+choices.size+' 项';
+    }
+    const options=detected==='胡萝卜'?mealOptions.map(option=>option[1]===61?['胡萝卜',62]:option):mealOptions;
+    for(const [name,first,other] of options){
+      const button=document.createElement('button');
+      button.type='button';button.className='soft';
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML=name+'<small></small>';
+      if(detected===name)button.classList.add('detected');
+      button.onclick=()=>{
+        portion.replaceChildren();
+        if(choices.has(button)){
+          choices.delete(button);
+          button.setAttribute('aria-pressed','false');
+          button.querySelector('small').textContent='';
+          update();return;
+        }
+        const item={food:first,grams:null};
+        choices.set(button,item);
+        button.setAttribute('aria-pressed','true');
+        const line=document.createElement('div');
+        line.className='between';
+        const note=document.createElement('small');
+        line.append(note);
+        function describe(){
+          note.textContent=first===32?'卤蛋按水煮蛋估算':foods[item.food][0]+(other?' · 去骨':'');
+        }
+        if(other){
+          const toggle=document.createElement('button');
+          toggle.type='button';toggle.textContent='换去皮';
+          toggle.onclick=()=>{
+            item.food=item.food===first?other:first;
+            toggle.textContent=item.food===first?'换去皮':'换带皮';
+            describe();update();
+          };
+          line.append(toggle);
+        }
+        describe();
+        const sizes=document.createElement('div');
+        sizes.className='weightChoices';
+        sizes.innerHTML=weightButtons(first);
+        sizes.onclick=e=>{
+          const pick=e.target.closest('button');
+          if(!pick)return;
+          item.grams=+pick.value;
+          portion.replaceChildren();update();
+        };
+        portion.append(line,sizes);
+        update();
+        sizes.scrollIntoView({block:'nearest'});
+      };
+      grid.append(button);
+    }
+    const hint=document.createElement('small');
+    hint.textContent='手动选择 · 按可食熟重';
+    review.onclick=()=>{
+      const items=[...choices.values()];
+      const used=[...$('scanRows').children].filter(row=>row.querySelector('select').value||row.querySelector('input').value);
+      if(used.length+items.length>60)return toast('一餐最多填写 60 项。');
+      const rows=items.map(item=>addFood(item.food,item.grams,false));
+      choices.clear();grid.querySelectorAll('button').forEach(b=>{
+        b.setAttribute('aria-pressed','false');b.querySelector('small').textContent='';
+      });
+      portion.replaceChildren();update();
+      $('reference').open=false;
+      const missing=rows.find(row=>!row.querySelector('input').value);
+      if(missing)missing.scrollIntoView({block:'center'});
+      else modal.scrollTop=0;
+    };
+    panel.append(hint,grid,portion,facts,review);
+  }
   function receive(id,label){
     const panel=$('visionResult');
     if(String(request)!==id||!panel)return;
     clear();
-    const found=(label||'').split('|').map(item=>matches.find(([labels])=>labels.includes(item))).filter(Boolean);
+    const labels=(label||'').split('|');
+    const found=labels.map(item=>matches.find(([labels])=>labels.includes(item))).filter(Boolean);
     const match=found[0];
     const name=found.length>1?found.map(item=>item[1]).join('、'):match?.[1];
     const ids=[...new Set(found.flatMap(item=>item.slice(2)))];
@@ -84,8 +190,11 @@ window.FoodVision=(()=>{
     };
     const header=document.createElement('div');
     header.className='between';header.append(heading,correct);panel.append(header);
-    if(!match){
-      heading.textContent=label===null?'暂时无法识别':'没认准，试试点选食物';
+    if(labels.includes('Bento')||!match){
+      const detected=labels.includes('broccoli')?'西兰花':labels.includes('carrot')?'胡萝卜':'';
+      heading.textContent=detected?'可能有'+detected:labels.includes('Bento')?'可能是套餐':
+        label===null?'暂时无法识别':'没认准，按实物选';
+      mixedMeal(panel,detected);
       return;
     }
     function choose(food,grams){

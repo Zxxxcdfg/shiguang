@@ -52,21 +52,38 @@ final class FoodClassifier {
         Bitmap image = BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
         if (image == null) throw new IOException();
         String item = detect(image);
-        if (item != null) return item;
+        // A vegetable may be a side dish. Keep other confident single foods fast.
+        if (item != null && !item.equals("broccoli") && !item.equals("carrot")) return item;
         try (Interpreter model = open("food.tflite")) {
-            byte[][] scores = new byte[1][2024];
-            model.run(rgb(Bitmap.createScaledBitmap(image, 192, 192, true)), scores);
-            int best = 0;
-            for (int i = 1; i < scores[0].length; i++)
-                if ((scores[0][i] & 255) > (scores[0][best] & 255)) best = i;
-            // The quantized softmax uses a scale of 1/256. Never substitute a lower-ranked dish.
-            if (best == 0 || (scores[0][best] & 255) < 77) return "";
-            try (BufferedReader labels = new BufferedReader(new InputStreamReader(
+            String[] labels = new String[2024];
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                     assets.open("dishes.txt"), StandardCharsets.UTF_8))) {
-                for (int i = 0; i < best; i++) labels.readLine();
-                return labels.readLine();
+                for (int i = 0; i < labels.length; i++) labels[i] = reader.readLine();
             }
+            String main = bestDish(model, image, labels);
+            if ("Bento".equals(main)) return item == null ? main : main + "|" + item;
+            // On a weak whole-frame result, check overlapping regions only for meal context.
+            // Never use a crop's dish as the name of the whole plate.
+            if (main.isEmpty()) {
+                for (int top : new int[]{0, 120}) {
+                    Bitmap region = Bitmap.createBitmap(image, 60, top, 200, 200);
+                    if ("Bento".equals(bestDish(model, region, labels)))
+                        return item == null ? "Bento" : "Bento|" + item;
+                }
+            }
+            return item != null ? item : main;
         }
+    }
+
+    private String bestDish(Interpreter model, Bitmap image, String[] labels) {
+        byte[][] scores = new byte[1][labels.length];
+        model.run(rgb(Bitmap.createScaledBitmap(image, 192, 192, true)), scores);
+        int best = 0;
+        for (int i = 1; i < scores[0].length; i++)
+            if ((scores[0][i] & 255) > (scores[0][best] & 255)) best = i;
+        // Quantized softmax scale is 1/256. Never substitute a lower-ranked dish.
+        if (best == 0 || (scores[0][best] & 255) < 77) return "";
+        return labels[best];
     }
 
     private String detect(Bitmap image) throws IOException {

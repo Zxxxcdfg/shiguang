@@ -54,41 +54,61 @@ window.FoodVision=(()=>{
   let request=0,timer;
   function clear(){
     ++request;clearTimeout(timer);
-    $('visionResult')?.replaceChildren();
+    const panel=$('visionResult');
+    if(panel){panel.removeAttribute('aria-busy');panel.replaceChildren()}
   }
   function receive(id,label){
     const panel=$('visionResult');
     if(String(request)!==id||!panel)return;
     clear();
     const match=matches.find(([labels])=>labels.includes(label));
-    if(!match){
-      panel.textContent=label===null?'识别暂不可用，可在下方搜索食物。':'没认准，点一下照片里的食物，或直接搜索。';
-      return;
-    }
-    const [,name,...ids]=match;
+    const [,name,...ids]=match||[];
     const heading=document.createElement('strong');
-    heading.textContent='可能是'+name;
+    if(match)heading.textContent='可能是'+name;
     const correct=document.createElement('button');
-    correct.type='button';correct.className='correctFood';correct.textContent='改选';
+    correct.type='button';correct.className='correctFood';correct.textContent=match?'改选':'搜索食物';
     correct.onclick=()=>{
       $('reference').open=false;
       $('foodSearch').focus();
     };
     const header=document.createElement('div');
     header.className='between';header.append(heading,correct);panel.append(header);
+    if(!match){
+      heading.textContent=label===null?'暂时无法识别':'没认准，试试点选食物';
+      return;
+    }
+    function choose(food,grams){
+      const row=addFood(food,grams);
+      if(!row)return;
+      $('reference').open=false;
+      modal.scrollTop=0;
+      if(!grams||$('mealTotal').hidden)row.scrollIntoView({block:'nearest'});
+    }
+    const quickPick=ids.length===1&&!name.includes(' · ');
     for(const fdc of ids){
       const food=foods.findIndex(item=>item[1]===fdc);
-      const [title,,kcal,protein]=foods[food];
+      const [title,,kcal,...nutrients]=foods[food];
       const button=document.createElement('button');
       button.type='button';
-      button.innerHTML='<b>'+esc(title)+'</b><small>每 100 g · '+kcal+' kcal · 蛋白质 '+protein+' g</small>';
-      button.onclick=()=>{
-        if(!addFood(food))return;
-        $('reference').open=false;
-        modal.scrollTop=0;
-        $('scanRows').lastElementChild.scrollIntoView({block:'nearest'});
-      };
+      button.className='foodCandidate';
+      button.innerHTML=`<span class="between"><b>${esc(title)}</b><span>${quickPick?'填克数':icon('plus')+' 添加'}</span></span>
+        <span class="foodEnergy"><strong>${kcal} kcal</strong> / 100 g</span>
+        <span class="foodMacros">${['蛋白质','碳水','脂肪'].map((key,i)=>
+          `<span>${key} <b>${nutrients[i]}</b> g</span>`).join('')}</span>`;
+      button.onclick=()=>choose(food);
       panel.append(button);
+      if(quickPick){
+        const quick=document.createElement('div');
+        quick.className='weightChoices';
+        quick.setAttribute('role','group');
+        quick.setAttribute('aria-label','按份量添加'+title);
+        quick.innerHTML=weightButtons(food);
+        quick.onclick=e=>{
+          const item=e.target.closest('button');
+          if(item)choose(food,item.value);
+        };
+        panel.append(quick);
+      }
     }
   }
   async function recognize(image){
@@ -111,6 +131,7 @@ window.FoodVision=(()=>{
       x=(left+side/2)/w;y=(top+side/2)/h;
       reset.hidden=whole;frame.hidden=whole;
       Object.assign(frame.style,{left:left/w*100+'%',top:top/h*100+'%',width:side/w*100+'%',height:side/h*100+'%'});
+      $('visionResult').setAttribute('aria-busy','true');
       $('visionResult').textContent='正在本机识别…';
       try{
         const canvas=document.createElement('canvas');

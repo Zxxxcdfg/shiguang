@@ -45,7 +45,7 @@ function spotlight(){
   const d=menu[featured],{per,missing}=estimate(d);
   $('feature').innerHTML=`<button class="heroDish" data-open="${featured}" aria-label="查看${d.name}">
     <img src="${d.image}" alt=""><strong>${d.name}</strong>
-    <span>${d.minutes} 分钟 · ${missing.length?'待补营养':'每份约 '+Math.round(per[0])+' kcal'}</span>
+    <span>${d.minutes} 分钟 · ${missing.length?'待补营养':Math.round(per[0])+' kcal / 份'}</span>
     </button>`;
   $('how').dataset.open=featured;
   $('heroFoot').innerHTML=standalone?'':btn('quickSample',icon('star')+' 用这道菜试试识别');
@@ -53,6 +53,7 @@ function spotlight(){
 }
 function setupMeals(){
   Object.assign(paths,{
+    photo:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
     rotate:'M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5M3 13a9 9 0 0 0 15 6l3-3m0 5v-5h-5',
     scan:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12h18M8 9a5 5 0 0 1 8 0M8 15a5 5 0 0 0 8 0',
   });
@@ -289,9 +290,9 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
        <div id="lens" class="lens" hidden></div>
        ${vision?'<div id="visionResult" role="status"></div>':''}
        <input id="refInput" type="file" accept="image/*" hidden>
-       <div class="grid2"><button type="button" class="soft" id="refCamera">打开相机</button>
-         <button type="button" class="soft" id="refAlbum">从相册选择</button></div>
-       <button type="button" id="clearRef" hidden>移除照片</button>
+       <div class="grid2 photoTools"><button type="button" class="soft" id="refCamera">${vision?icon('camera')+'相机':'打开相机'}</button>
+         <button type="button" class="soft" id="refAlbum">${vision?icon('photo')+'相册':'从相册选择'}</button>
+         <button type="button" id="clearRef" hidden>${vision?'移除':'移除照片'}</button></div>
      </details>`:''}
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
      ${reference?`<div><div class="mealSearch"><input type="search" id="foodSearch" aria-label="搜索食物" placeholder="如米饭 200克" autocomplete="off">
@@ -353,7 +354,7 @@ function addFood(food,weight){
   $('separate').checked=false;updateScan();
   if(!weight&&!window.MealSpeech)grams.focus();
   row.scrollIntoView({block:'nearest'});
-  return true;
+  return row;
 }
 // USDA SR Legacy food_portion, edible grams. A cup is a measuring cup, not a rice bowl.
 const mealMeasures=new Map([
@@ -362,6 +363,15 @@ const mealMeasures=new Map([
   [172688,['片',32,'普通切片']],[171265,['杯',244,'量杯']],[175215,['杯',243,'量杯']],
   [168878,['杯',158,'标准量杯']],[169704,['杯',202,'标准量杯']]
 ]);
+function weightButtons(food){
+  const id=foods[food][1];
+  // Rice bowls vary. Keep the gram shortcuts unless a measuring cup was explicitly requested.
+  const ref=id===168878||id===169704?null:mealMeasures.get(id);
+  return ref?[.5,1,2,3].map(count=>
+    `<button type="button" value="${count*ref[1]}">${count===.5?'半':count}${ref[0]}<small>≈${count*ref[1]} g</small></button>`).join('')+
+    `<small>${ref[2]} · 参考份量，可改克数</small>`:
+    [50,100,150,200].map(g=>`<button type="button" value="${g}">${g} g</button>`).join('');
+}
 function mealQuery(text){
   const raw=window.MealSpeech?.normalize(text)||text;
   const weight=raw.match(/(\d+(?:\.\d+)?)\s*(?:克|g)?$/i);
@@ -523,13 +533,7 @@ function updateScan(){
       weights.hidden=food===null||!!input.value;
       if(!weights.hidden&&weights.dataset.food!==sel.value){
         weights.dataset.food=sel.value;
-        const id=foods[food][1];
-        // Rice bowls vary. Keep the gram shortcuts unless a measuring cup was explicitly requested.
-        const ref=id===168878||id===169704?null:mealMeasures.get(id);
-        weights.innerHTML=ref?[.5,1,2,3].map(count=>
-          `<button type="button" value="${count*ref[1]}">${count===.5?'半':count}${ref[0]}<small>≈${count*ref[1]} g</small></button>`).join('')+
-          `<small>${ref[2]} · 参考份量，可改克数</small>`:
-          [50,100,150,200].map(g=>`<button type="button" value="${g}">${g} g</button>`).join('');
+        weights.innerHTML=weightButtons(food);
       }
     }
     return {name,food,grams,whole:input.valueAsNumber};
@@ -617,15 +621,32 @@ function dailySummary(){
   const progress=t?.ok?Math.min(100,kcal/t.high*100):0;
   const hint=t?.ok?goalNames[p.aim]+'参考 '+t.low+'–'+t.high+' kcal'+(t.extra?' · 含运动':'')
     :logs.length?'':'记下今天的第一餐';
-  document.querySelector('.dayDetail').innerHTML=`
+  const detail=document.querySelector('.dayDetail'),ring=$('macroView');
+  const energy=[sums[1]*4,sums[2]*4,sums[3]*9],total=energy.reduce((a,b)=>a+b,0);
+  const share=energy.map(k=>total?100*k/total:0);
+  const labels=['蛋白质','碳水','脂肪'];
+  detail.innerHTML=`
+    ${total?'':'<span class="emptyDay">'+icon(logs.length?'fire':'bowl')+'</span>'}
     <span class="dayHead">今日摄入${account?' · 已登录':''}<span>${logs.length} 餐 ${icon('arrow')}</span></span>
-    <span class="daySummary">
-      <span class="dayRing" style="--pct:${progress}%" aria-hidden="true">${icon(logs.length?'fire':'bowl')}</span>
-      <span class="dayValues"><strong>${logs.length?kcal:'—'}</strong> kcal</span>
-    </span>
+    <span class="dayValues"><strong>${logs.length?kcal:'—'}</strong> kcal</span>
     ${hint?`<span class="dayNote">${hint}</span>`:''}
-    <span class="dayMacros">${['蛋白质','碳水','脂肪'].map((label,i)=>
-      `<span><small>${label}</small><b>${logs.length?sums[i+1].toFixed(1):'—'}</b> g</span>`).join('')}</span>`;
+    ${t?.ok?`<span class="dayTrack" aria-hidden="true"><i style="width:${progress}%"></i></span>`:''}
+    <span class="dayMacros"></span>`;
+  ring.hidden=!total;
+  ring.style.setProperty('--protein',share[0]+'%');
+  ring.style.setProperty('--carbs',(share[0]+share[1])+'%');
+  function display(percent){
+    ring.setAttribute('aria-pressed',percent);
+    ring.setAttribute('aria-label','显示三大营养素供能比');
+    ring.innerHTML='<span>'+(percent?'看克数':'供能比')+'</span>';
+    const values=labels.map((name,i)=>logs.length?(percent?share[i]:sums[i+1]).toFixed(1):'—');
+    detail.querySelector('.dayMacros').innerHTML=labels.map((label,i)=>
+      `<span><small>${label}</small><b>${values[i]}</b> ${percent?'%':'g'}</span>`).join('');
+    detail.setAttribute('aria-label','今日摄入，'+(logs.length?kcal+' 千卡，'+labels.map((label,i)=>
+      label+(percent?'供能占比':'')+values[i]+(percent?'%':'克')).join('，'):'暂无记录')+'。查看饮食和运动明细');
+  }
+  ring.onclick=()=>display(ring.getAttribute('aria-pressed')!=='true');
+  display(!!total&&ring.getAttribute('aria-pressed')==='true');
 }
 function kitchenMenu(){
   popup('我的',`<div class="kitchenLinks">

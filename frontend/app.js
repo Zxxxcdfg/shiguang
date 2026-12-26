@@ -113,6 +113,7 @@ function refresh(){
   if(view==='plan')plans();
 }
 function navigate(key){
+  const previous=view;
   stopListening();view=key;page.innerHTML='';page.hidden=key==='home';$('home').hidden=!page.hidden;
   const links=Object.entries(tabs).map(([k,[i,n]])=>`<button data-page="${k}" class="${k===key?'active':''}" ${k===key?'aria-current="page"':''}>${icon(i)}${n}</button>`);
   links.splice(2,0,btn('scan',icon(standalone?'plus':'camera')+(standalone?'记一餐':'拍照'),'navScan'));
@@ -128,6 +129,12 @@ function navigate(key){
   }
   if(key==='fitness'){selectedDay='';fitness(menu.chicken)}
   refresh();window.scrollTo(0,0);
+  if(previous!==key&&matchMedia('(max-width:700px) and (prefers-reduced-motion:no-preference)').matches){
+    const order=Object.keys(tabs),offset=order.indexOf(key)>order.indexOf(previous)?12:-12;
+    const content=key==='home'?$('home'):page;
+    content.animate([{opacity:.65,transform:`translateX(${offset}px)`},{opacity:1,transform:'none'}],
+      {duration:220,easing:'cubic-bezier(.2,.75,.25,1)'});
+  }
 }
 function detail(d){
   current=d;

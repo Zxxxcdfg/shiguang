@@ -3,19 +3,24 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 /* 摄入与下一餐 */
 .overview{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
 #dayCard,.welcome{position:relative;min-width:0;border-radius:27px;padding:20px;overflow:hidden}
-#dayCard{color:#fffdf6;background:radial-gradient(ellipse at 100% 0,#508466 0,transparent 64%),linear-gradient(125deg,#173e34,#215742);box-shadow:0 7px 19px #24493619,inset 0 1px #ffffff2b}
+#dayCard{--inset:20px;padding:var(--inset);color:#fffdf6;background:radial-gradient(ellipse at 94% 5%,#488666,transparent 63%),linear-gradient(125deg,#113b31,#1b4b39);box-shadow:0 9px 22px #24493620,inset 0 1px #ffffff45}
 .dayDetail{display:block;width:100%;text-align:left;color:inherit;white-space:normal;font-weight:500;border-radius:14px;font-variant-numeric:tabular-nums}
 .dayDetail:hover,.dayDetail:active{color:inherit}
-.dayHead,.dayHead span,.daySummary,.shortcuts,.recipeLinks,.fraction,.nutriLine,.macro,#tip,.askLine #assistant,.scanTop{display:flex;align-items:center}
-.dayHead{justify-content:space-between;font-weight:650;font-size:16px}
-.dayHead span{gap:7px;color:#f0f8ed;font-size:14px;font-weight:500}
-.daySummary{gap:13px;margin:12px 0 0}
-.dayRing{position:relative;display:grid;place-items:center;flex:none;width:47px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#ffbe79 var(--pct),#ffffff2e 0)}
-.dayRing:before{content:"";position:absolute;inset:4px;background:#234e3e;border-radius:50%}
-.dayRing svg.i{position:relative;color:#ffd49b;font-size:20px}
-.dayValues{color:#e3efe6;font-size:15px;overflow-wrap:anywhere}
-.dayValues strong{color:white;font-size:clamp(32px,9vw,42px);line-height:1.1;letter-spacing:-.035em}
+.dayHead,.dayHead span,.shortcuts,.recipeLinks,.fraction,.nutriLine,.macro,#tip,.askLine #assistant,.scanTop{display:flex;align-items:center}
+.dayHead{gap:10px;font-weight:650;font-size:16px;flex-wrap:wrap}
+.dayHead span{gap:4px;color:#e6f4ec;font-size:12px;font-weight:500;border-radius:18px;background:#ffffff1a;padding:3px 8px}
+.dayHead .i{width:14px;height:14px}
+.dayHead,.dayValues{padding-right:82px}
+.dayValues{display:block;margin-top:6px;color:#d8eee3;font-size:15px;overflow-wrap:anywhere}
+.dayValues strong{color:white;font-size:clamp(37px,10.8vw,50px);line-height:1.08;letter-spacing:-.035em}
 .dayNote{display:block;font-size:13px;margin-top:8px;color:#e3f0e6}
+.dayTrack{display:block;height:5px;border-radius:9px;overflow:hidden;margin-top:8px;background:#ffffff24}
+.dayTrack i{display:block;height:100%;border-radius:inherit;background:#ffca89}
+#macroView{position:absolute;right:var(--inset);top:var(--inset);width:74px;aspect-ratio:1;border-radius:50%;padding:7px;
+  background:conic-gradient(#9be3b9 var(--protein),#ffbe79 var(--protein) var(--carbs),#f0bbca var(--carbs));box-shadow:0 4px 12px #102f242b}
+#macroView span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#245740;color:#fff;font-size:13px;box-shadow:inset 0 3px 9px #07281a40}
+.emptyDay{position:absolute;right:var(--inset);top:var(--inset);display:grid;place-items:center;width:72px;height:72px;color:#ffdb9d;background:#ffffff12;border:1px solid #ffffff2e;border-radius:50%;box-shadow:0 0 0 6px #ffffff08}
+.emptyDay .i{width:36px;height:36px}
 .dayMacros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:17px 0;color:#e9f1e9;font-size:13px}
 .dayMacros>span{overflow-wrap:anywhere;padding-left:14%;border-left:1px solid #ffffff26}
 .dayMacros>span:first-child{padding:0;border:0}
@@ -27,7 +32,8 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 .shortcuts{gap:10px}
 .shortcuts button,.recipeLinks button{min-height:46px;font-size:15px;border-radius:16px}
 .shortcuts button{flex:1;color:#fff;border:1px solid #ffffff36;background:#ffffff1c;box-shadow:inset 0 1px 1px #ffffff1a}
-.shortcuts #scan{background:#ffcc8b;color:#322813}
+.shortcuts #scan{background:linear-gradient(140deg,#ffe0a8,#ffc47a);color:#322813;box-shadow:0 3px 9px #122e2342,inset 0 1px #fff7}
+.shortcuts .dayLink{background:linear-gradient(130deg,#ffffff26,#ffffff12);box-shadow:inset 0 1px 1px #ffffff42}
 .welcome{isolation:isolate;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(112deg,#fff2d9,#fae7c8);border:1px solid #f4e6cd}
 .welcome .greeting{font-size:13px;color:#795430;margin:0 0 10px;gap:6px}
 .welcome .greeting svg{color:#b95829;font-size:15px}
@@ -44,8 +50,14 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
  .heroDish img{animation:serveDish .42s cubic-bezier(.22,.8,.26,1.12)}
  .spinDish svg{transition:transform .35s}
  .spinDish:active svg{transform:rotate(110deg)}
- .dayRing{animation:pop .3s ease-out}
+ #macroView span,#dayCard .dayMacros b{animation:tipEnter .2s ease-out}
+ #macroView:active{transform:scale(.92)}
+ .dayTrack i{animation:fillGoal .4s ease-out;transform-origin:left}
+ .shortcuts button,.spinDish,.weightChoices button{transition:transform .25s cubic-bezier(.17,.86,.35,1.48),background .18s}
+ #toast:not([hidden]){animation:notifyMeal .24s cubic-bezier(.16,.76,.3,1.15)}
 }
+@keyframes notifyMeal{from{opacity:0;transform:translate(50%,8px) scale(.97)}}
+@keyframes fillGoal{from{transform:scaleX(0)}}
 @keyframes serveDish{from{opacity:.25;transform:translate(12%,-48%) rotate(14deg) scale(.9)}}
 #ask{margin:19px 0 0;padding:12px 14px 12px 23px;border:1px solid #e4e3d9;border-radius:20px;box-shadow:0 4px 13px #65451407;background:white}
 .askLine #assistant{gap:7px;font-weight:700;color:#ac5129;white-space:nowrap}.askLine #assistant svg{color:var(--orange)}
@@ -78,8 +90,15 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference summary svg{vertical-align:middle}
 #reference[open]{padding-bottom:12px}
 #reference .grid2{margin-top:10px}
+#reference .photoTools .soft{gap:5px}
 #reference button{min-height:44px;background:white}
-#reference #clearRef{margin-top:8px;width:100%;border-radius:15px}
+#reference #clearRef{grid-column:1/-1;border-radius:15px}
+#reference:has(#photoTarget) .photoTools{display:flex;gap:6px;margin-top:8px}
+#reference:has(#photoTarget) .photoTools button{flex:1;min-width:0;padding:0 4px;font-size:14px;color:var(--green)}
+#reference:has(#photoTarget) #clearRef{background:transparent}
+#reference:has(#photoTarget) .lens{margin-top:6px}
+dialog:has(#reference[open] #photoTarget) .mealActions:has(#log:disabled){position:static}
+
 #reference .lens{min-height:160px;margin-top:10px}
 #reference .lens button{color:var(--ink)}
 .scanTop:has(#mealMacros){display:block;padding:12px 16px;background:radial-gradient(ellipse at right top,#477e61,transparent 70%),#193e33;box-shadow:inset 0 1px 0 #ffffff45,0 5px 16px #193e3318}
@@ -101,17 +120,30 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference #photoTarget{position:relative;display:block;max-width:100%;min-height:0;padding:0;border-radius:0;overflow:hidden;touch-action:manipulation;cursor:crosshair}
 #reference #photoTarget:active{transform:none}
 #reference #photoTarget:focus-visible{outline-offset:-4px}
-#reference #photoTarget img{width:auto;max-width:100%;max-height:26dvh;border-radius:0}
+#reference #photoTarget img{width:auto;max-width:100%;max-height:23dvh;border-radius:0}
 #foodFrame{position:absolute;border:2px solid #fff8da;border-radius:14px;box-shadow:0 0 0 700px #0b241f69,inset 0 0 12px #06251b33;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
   #foodFrame{transition:left .18s ease-out,top .18s ease-out;animation:tipEnter .18s ease-out}
 }
-#visionResult:not(:empty){display:grid;gap:7px;margin-top:10px;font-size:13px;color:var(--green)}
+#visionResult:not(:empty){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:3px;font-size:13px;color:var(--green)}
 #reference #visionResult .correctFood{background:transparent;color:var(--green);min-width:44px;padding:0;text-decoration:underline;text-underline-offset:3px}
-#visionResult>button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:10px 14px;text-align:left;border-radius:14px;color:var(--ink)}
-#visionResult>button::after{content:'＋';grid-area:1/2/3/3;font-size:20px;color:var(--green)}
-#visionResult small{grid-column:1;font-size:12px;font-weight:400;color:var(--green)}
-@media(prefers-reduced-motion:no-preference){#visionResult>button{animation:tipEnter .22s ease-out}}
+#visionResult[aria-busy]{overflow:hidden;position:relative;padding:12px;background:#fff;border-radius:14px}
+#visionResult .foodCandidate{display:grid;gap:5px;text-align:left;width:100%;white-space:normal;color:var(--ink);padding:11px 12px;border:1px solid #dceadf;border-radius:17px;box-shadow:0 3px 10px #113a2909}
+.foodCandidate>.between{font-size:15px;gap:6px}
+.foodCandidate>.between>span{display:inline-flex;align-items:center;font-size:13px;color:var(--green);flex:none;gap:2px}
+.foodCandidate .foodEnergy{font-size:12px;font-weight:450;color:#496452}
+.foodEnergy strong{font-size:19px;color:#a4441c}
+.foodMacros{display:flex;flex-wrap:wrap;gap:4px 5px;font-weight:450;font-size:12px;justify-content:space-between;border-top:1px solid #e1e8df;padding-top:6px}
+.foodMacros span{white-space:nowrap}
+#visionResult .weightChoices{margin-top:0;gap:5px}
+#visionResult .weightChoices button{padding:4px 0;font-size:13px;box-shadow:0 2px 4px #112f2009}
+#visionResult .weightChoices button:active{background:#ffdb9d;transform:scale(.94)}
+#visionResult .weightChoices>small{color:#486452;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+  #visionResult>.foodCandidate{animation:tipEnter .22s ease-out}
+  #visionResult[aria-busy]:after{content:"";position:absolute;bottom:0;left:0;width:40%;height:3px;background:#518963;border-radius:3px;animation:scanProgress 1s ease-in-out infinite alternate}
+}
+@keyframes scanProgress{to{transform:translateX(150%)}}
 #reference img,.retryImage{display:block;width:100%;max-height:30dvh;object-fit:contain;border-radius:16px}
 .lens,.scanner{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;min-height:260px;border-radius:20px;overflow:hidden;background:#193e30;color:#fff9ea;gap:13px;text-align:center}
 .lens>svg{width:58px;height:58px;color:#ffcd85}.lens span{color:#e0eddc;font-size:14px}
@@ -205,7 +237,12 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
   .bar nav{gap:0;bottom:calc(9px + env(safe-area-inset-bottom));inset-inline:3%;border-radius:36px;padding:4px;height:68px;background:#fffef8ec;border:1px solid #fff;box-shadow:0 4px 22px #153a2c21,inset 0 0 0 1px #25412c0a}
   @supports(backdrop-filter:blur(16px)){.bar nav{background:#fffef7d9;backdrop-filter:saturate(155%) blur(16px)}}
   .bar nav button{min-width:0;font-size:11.5px;height:58px;border-radius:30px;gap:3px;color:#436052;transition:background .2s,transform .2s}
-  .bar nav button.active{color:#184731;background:#dfeddf}
+  .bar nav button.active{color:#184731;background:transparent}
+  .bar nav:before{content:"";pointer-events:none;position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/5);border-radius:32px;background:linear-gradient(145deg,#e1f1e1,#cce3d1d9);box-shadow:inset 0 1px 1px white,0 2px 5px #16392514}
+  .bar nav:has([data-page=library].active):before{transform:translateX(100%)}
+  .bar nav:has([data-page=fitness].active):before{transform:translateX(300%)}
+  .bar nav:has(.navMine.active):before{transform:translateX(400%)}
+  @media(prefers-reduced-motion:no-preference){.bar nav:before{transition:transform .34s cubic-bezier(.2,.85,.28,1.06)}}
   .bar nav button:active,.recipeLinks button:active,.shortcuts button:active{transform:scale(.94)}
   .bar nav svg.i{display:block;width:21px;height:21px}
   .bar nav [data-page=plan]{display:none}
@@ -213,12 +250,18 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
   .bar nav .navScan{justify-content:flex-end;padding-bottom:3px;font-weight:650;color:#a7401f;gap:2px}
   .bar nav .navScan svg.i{width:43px;height:43px;padding:10px;border-radius:50%;color:white;background:linear-gradient(150deg,#f7864f,#da511e);box-shadow:0 3px 10px #bb562538,inset 0 1px #ffedc899}
   .overview{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:4px}
-  #dayCard,.welcome{padding:18px;border-radius:24px}
+  #dayCard,.welcome{--inset:18px;padding:18px;border-radius:24px}
   .dayMacros{margin:12px 0 15px}
   .welcome .greeting{font-size:12px;margin-bottom:7px}
   .heroDish strong{font-size:clamp(18px,5.1vw,25px)}
-  .heroDish img{width:min(41%,185px);right:1%}
-  .heroDish span{font-size:12px}
+  .welcome{background:linear-gradient(115deg,#fff2dc 30%,#fae5c7);box-shadow:0 5px 15px #8d5d2610}
+  .heroDish img{right:0;top:0;width:53%;height:100%;transform:none;border:0;border-radius:0;box-shadow:none;mask-image:linear-gradient(to right,transparent,#000 47%);z-index:-1}
+  .heroDish{max-width:56%}
+  .welcome .greeting{width:64%;line-height:1.4}
+  .recipeLinks .spinDish{position:absolute;bottom:12px;right:12px;border-radius:50%;background:#fffdf2e3;backdrop-filter:blur(10px);border:1px solid #fff9;box-shadow:0 3px 9px #1e2c1c24}
+  .recipeLinks #how{background:#fffcf5;box-shadow:0 3px 8px #81341712}
+  @keyframes serveDish{from{opacity:.5;transform:translateX(8%) scale(1.05)}}
+  .heroDish span{font-size:12px;text-wrap:balance}
   .recipeLinks{margin-top:13px}
   .recipeLinks button{min-height:44px;font-size:14px}
   .spinDish{width:44px}
@@ -239,9 +282,9 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
   #goals .between{gap:6px}.sectionHead .tabs{gap:4px}.sectionHead .tabs button{padding:8px 12px}
 }
 @media(max-width:370px){
-  #dayCard,.welcome{padding:15px}
+  #dayCard,.welcome{--inset:15px;padding:15px}
   .dayMacros>span{padding-left:10%}.dayMacros b{font-size:18px}
-  .heroDish img{width:38%}
+  .heroDish{max-width:59%}
   .welcome .greeting{font-size:11px}
   #how{padding:0 10px}
   .askLine #assistant{display:none}.tools .row{margin-right:auto;margin-left:0}.bar nav button{font-size:11px}.info small{font-size:10px}

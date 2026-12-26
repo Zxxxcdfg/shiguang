@@ -71,13 +71,22 @@ window.FoodVision=(()=>{
     const panel=$('visionResult');
     if(panel){panel.removeAttribute('aria-busy');panel.replaceChildren()}
   }
-  // These are manual shortcuts. A lunch box label says nothing about its ingredients.
-  const mealOptions=[
-    ['米饭',1],['蛋面',65],['米粉',92],
-    ['鸡腿',169,170],['鸭肉',90,168],['鸡胸',0],
-    ['西兰花',61],['青菜',93],['卤蛋',32]
-  ];
-  function mixedMeal(panel,detected){
+  // A region identifies a food group. Individual foods and portions are always manual.
+  const groups=new Map([
+    ['grain','谷物'],['noodles','面食'],['meat','肉类'],['seafood','水产'],
+    ['egg','蛋类'],['veg','蔬菜'],['broccoli','西兰花'],['carrot','胡萝卜']
+  ]);
+  function mixedMeal(panel,labels){
+    const has=key=>labels.includes(key);
+    const staples=has('noodles')?[['蛋面',65],['米粉',92],['米饭',1]]:
+      has('grain')&&has('meat')?[['米饭',1],['猪里脊',38],['瘦牛排',89]]:
+      [['米饭',1],['蛋面',65],['米粉',92]];
+    const eggOptions=has('egg')&&!has('meat')&&!has('seafood');
+    const proteins=has('seafood')?[['虾仁',41],['鳕鱼',44],['三文鱼',7]]:
+      eggOptions?[['水煮蛋',32],['煎蛋',33],['炒蛋',34]]:
+      [['鸡腿',169,170],['鸭肉',90,168],['鸡胸',0]];
+    const options=[...staples,...proteins,has('carrot')?['胡萝卜',62]:['西兰花',61],
+      ['青菜',93],eggOptions?['白菜',94]:['卤蛋',32]];
     const grid=document.createElement('div');
     grid.className='mealGrid';
     const portion=document.createElement('div');
@@ -102,13 +111,12 @@ window.FoodVision=(()=>{
       facts.textContent=complete&&choices.size?'本次所选约 '+Math.round(kcal)+' kcal · 蛋白质 '+protein.toFixed(1)+' g':'';
       review.textContent=(complete?'核对':'填写份量')+' · '+choices.size+' 项';
     }
-    const options=detected==='胡萝卜'?mealOptions.map(option=>option[1]===61?['胡萝卜',62]:option):mealOptions;
     for(const [name,first,other] of options){
       const button=document.createElement('button');
       button.type='button';button.className='soft';
       button.setAttribute('aria-pressed','false');
       button.innerHTML=name+'<small></small>';
-      if(detected===name)button.classList.add('detected');
+      if(labels.some(key=>groups.get(key)===name))button.classList.add('detected');
       button.onclick=()=>{
         portion.replaceChildren();
         if(choices.has(button)){
@@ -125,7 +133,7 @@ window.FoodVision=(()=>{
         const note=document.createElement('small');
         line.append(note);
         function describe(){
-          note.textContent=first===32?'卤蛋按水煮蛋估算':foods[item.food][0]+(other?' · 去骨':'');
+          note.textContent=name==='卤蛋'?'卤蛋按水煮蛋估算':foods[item.food][0]+(other?' · 去骨':'');
         }
         if(other){
           const toggle=document.createElement('button');
@@ -191,10 +199,10 @@ window.FoodVision=(()=>{
     const header=document.createElement('div');
     header.className='between';header.append(heading,correct);panel.append(header);
     if(labels.includes('Bento')||!match){
-      const detected=labels.includes('broccoli')?'西兰花':labels.includes('carrot')?'胡萝卜':'';
+      const detected=labels.map(key=>groups.get(key)).filter(Boolean).join('、');
       heading.textContent=detected?'可能有'+detected:labels.includes('Bento')?'可能是套餐':
         label===null?'暂时无法识别':'没认准，按实物选';
-      mixedMeal(panel,detected);
+      mixedMeal(panel,labels);
       return;
     }
     function choose(food,grams){
@@ -262,9 +270,14 @@ window.FoodVision=(()=>{
     }
     if(multiple)panel.append(review);
   }
-  async function recognize(image){
+  function startRecognition(){
     clear();
-    const id=String(request);
+    $('visionResult').setAttribute('aria-busy','true');
+    $('visionResult').textContent='正在本机识别…';
+    return String(request);
+  }
+  async function recognize(image){
+    const id=startRecognition();
     const target=$('photoTarget'),frame=$('foodFrame'),reset=$('resetFocus');
     try{
       await image.decode();
@@ -284,21 +297,19 @@ window.FoodVision=(()=>{
     }
     function focus(cx,cy,whole=false){
       if(!image.isConnected)return;
-      clear();
-      const token=String(request);
+      const token=startRecognition();
       const {left,top,side}=position(cx,cy,whole);
-      $('visionResult').setAttribute('aria-busy','true');
-      $('visionResult').textContent='正在本机识别…';
       try{
         const canvas=document.createElement('canvas');
-        canvas.width=canvas.height=320;
-        const ctx=canvas.getContext('2d');
+        const size=513;
+        canvas.width=canvas.height=size;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
         // Preserve both ends of a wide platter or tall photo in the first detection pass.
         if(whole&&Math.max(w,h)>short*1.45){
-          const ratio=320/Math.max(w,h);
-          ctx.fillStyle='#808080';ctx.fillRect(0,0,320,320);
-          ctx.drawImage(image,(320-w*ratio)/2,(320-h*ratio)/2,w*ratio,h*ratio);
-        }else ctx.drawImage(image,left,top,side,side,0,0,320,320);
+          const ratio=size/Math.max(w,h);
+          ctx.fillStyle='#808080';ctx.fillRect(0,0,size,size);
+          ctx.drawImage(image,(size-w*ratio)/2,(size-h*ratio)/2,w*ratio,h*ratio);
+        }else ctx.drawImage(image,left,top,side,side,0,0,size,size);
         const jpeg=canvas.toDataURL('image/jpeg',.92).split(',')[1];
         if(prompt('shiguang:classify',token+':'+jpeg)!=='ok')return receive(token,null);
         timer=setTimeout(()=>receive(token,null),12000);

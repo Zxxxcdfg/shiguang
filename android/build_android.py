@@ -29,6 +29,9 @@ VISION = {
     "food.tflite": (
         "https://www.kaggle.com/api/v1/models/google/aiy/tfLite/vision-classifier-food-v1/1/download/1.tflite",
         "03dd6d9129501f97be00775d9e17b5d9ad13be730149352adb8f4ca953b7a650"),
+    "segment.tflite": (
+        "https://www.kaggle.com/api/v1/models/google/mobile-food-segmenter-v1/tfLite/seefood-segmenter-mobile-food-segmenter-v1/1/download/1.tflite",
+        "edb7df52467afd02a502d7765ca7ac82e63ad86082c72e18135764f1b1817b52"),
     "detect.tflite": (
         "https://www.kaggle.com/api/v1/models/tensorflow/efficientdet/tfLite/lite0-detection-metadata/1/download/1.tflite",
         "2e04c53bfeac0ac2a30c057c7e2a777594ce39baaac35a92f74fb1e8c4fc4e0b"),
@@ -124,11 +127,70 @@ def prepare_speech():
         + "\n".join(url for url, _ in SPEECH.values()), encoding="utf8")
 
 
+def compact_model(source, target):
+    """Store convolution weights and biases as float16, with float32 execution on LiteRT."""
+    import copy
+    try:
+        import flatbuffers
+        from ai_edge_litert import schema_py_generated as tfl
+    except ImportError as exc:
+        raise SystemExit("构建 APK 需要额外安装 python -m pip install ai-edge-litert==2.5.0") from exc
+
+    model = tfl.ModelT.InitFromObj(tfl.Model.GetRootAsModel(source.read_bytes(), 0))
+    graph = model.subgraphs[0]
+    if source.name == "segment.tflite":
+        # Use the decoder grid directly. Upsampling 26 channels to 513² wastes 26 MB.
+        resize, softmax, crop, final = graph.operators[-4:]
+        codes = [model.operatorCodes[op.opcodeIndex].deprecatedBuiltinCode
+                 for op in (resize, softmax, crop, final)]
+        logits = graph.tensors[resize.inputs[0]]
+        op = tfl.BuiltinOperator
+        if codes != [op.RESIZE_BILINEAR, op.SOFTMAX, op.SLICE, op.RESIZE_BILINEAR] or list(logits.shape) != [1, 129, 129, 26]:
+            raise ValueError("分区模型输出已改变，请核对版本")
+        softmax.inputs = [resize.inputs[0]]
+        graph.tensors[softmax.outputs[0]].shape = logits.shape
+        graph.operators[-4:] = [softmax]
+        graph.outputs = softmax.outputs
+    # The APK reads its labels separately from the pinned originals.
+    model.metadata = None
+    model.metadataBuffer = None
+    dequant = tfl.OperatorCodeT()
+    dequant.builtinCode = dequant.deprecatedBuiltinCode = tfl.BuiltinOperator.DEQUANTIZE
+    dequant.version = 3
+    model.operatorCodes.append(dequant)
+    conversions = []
+    # Use the same storage type for weights and biases so XNNPACK can fuse them.
+    params = {index for op in graph.operators
+              if model.operatorCodes[op.opcodeIndex].deprecatedBuiltinCode in
+              (tfl.BuiltinOperator.CONV_2D, tfl.BuiltinOperator.DEPTHWISE_CONV_2D)
+              for index in op.inputs[1:3]}
+    for index in sorted(params):
+        kernel = graph.tensors[index]
+        data = model.buffers[kernel.buffer]
+        packed = copy.copy(kernel)
+        packed.name += b"/fp16"
+        packed.type = tfl.TensorType.FLOAT16
+        data.data = data.data.view("<f4").astype("<f2").view("u1")
+        kernel.buffer = 0
+        convert = tfl.OperatorT()
+        convert.opcodeIndex = len(model.operatorCodes) - 1
+        convert.inputs = [len(graph.tensors)]
+        convert.outputs = [index]
+        graph.tensors.append(packed)
+        conversions.append(convert)
+    graph.operators[:0] = conversions
+    builder = flatbuffers.Builder(0)
+    builder.Finish(model.Pack(builder), file_identifier=b"TFL3")
+    target.write_bytes(builder.Output())
+
+
 def prepare_vision():
     cache = cache_components("vision", VISION)
     for name in VISION:
         path = cache / name
-        if name.endswith(".tflite"):
+        if name in ("food.tflite", "segment.tflite"):
+            compact_model(path, Path("assets") / name)
+        elif name == "detect.tflite":
             shutil.copyfile(path, Path("assets") / name)
         else:
             with zipfile.ZipFile(path) as aar:
@@ -137,8 +199,10 @@ def prepare_vision():
     with zipfile.ZipFile(cache / "food.tflite") as model:
         Path("assets/dishes.txt").write_bytes(model.read("probability-labels-en.txt"))
     Path("assets/NOTICE.txt").write_text(
-        "Google AIY Food V1 (1), TensorFlow EfficientDet-Lite0 metadata (1) and Google LiteRT 1.4.1.\n"
-        "Unmodified models. Apache License 2.0, see litert.aar.LICENSE and litert-api.aar.LICENSE.\n"
+        "Google AIY Food V1 (1), Google Mobile Food Segmenter V1 (1), EfficientDet-Lite0 (1) and Google LiteRT 1.4.1.\n"
+        "ShiGuang changes: float16 convolution weights and biases in AIY Food and Mobile Food Segmenter.\n"
+        "Segmenter returns the 129x129 decoder grid. EfficientDet-Lite0 unchanged.\n"
+        "Apache License 2.0, see litert.aar.LICENSE and litert-api.aar.LICENSE.\n"
         + "\n".join(url for url, _ in VISION.values()), encoding="utf8")
 
 

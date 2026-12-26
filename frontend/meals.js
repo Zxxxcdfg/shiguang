@@ -172,7 +172,9 @@ function setupReference(photo){
     stopScan();
     const job=scanJob=new AbortController();
     try{
-      const image=await compressPhoto(file);
+      // The offline classifier already crops and resizes the preview to its own input.
+      const direct=window.FoodVision&&file.type==='image/jpeg'&&file.size<=25*1024*1024;
+      const image=direct?file:await compressPhoto(file);
       if(!job.signal.aborted&&panel.isConnected)showReference(image);
     }catch(err){if(!job.signal.aborted)report(err)}
     finally{if(scanJob===job)scanJob=null}

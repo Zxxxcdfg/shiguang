@@ -6,7 +6,7 @@
 
 ## 两种启动方式
 
-1. **独立模式**　安装 ShiGuang-debug.apk 后，未连接电脑时自动使用 APK 内置页面。可手动录菜、记餐、查营养、计算目标和运动、用按钮做饭。数据存在该应用内，卸载会删除。通用测试 APK 约 70.2 MB，内含识图和普通话短句模型，无需注册、联网下载模型或配置密钥。
+1. **独立模式**　安装 ShiGuang-debug.apk 后，未连接电脑时自动使用 APK 内置页面。可手动录菜、记餐、查营养、计算目标和运动、用按钮做饭。数据存在该应用内，卸载会删除。通用测试 APK 约 65.1 MB，内含识图和普通话短句模型，无需注册、联网下载模型或配置密钥。
 2. **连接模式**　电脑上先启动食光，Android 通过 USB 调试及 ADB reverse 转发 8000 端口。重新打开应用后，与电脑共用家庭数据，可用相机、语音、视频和模型选择。语音发到电脑由 Vosk 转写。照片由电脑按所选模型在本地处理或发往云平台。未登录时个人记录在当前设备保存。两种模式的记录不会自动合并。
 
 这是 WebView 测试包，适合课堂和受信任的开发设备。没有公网服务，不需要把家庭数据库暴露到局域网。请更新 Android System WebView，有相机或麦克风需求时才授权。若权限被拒绝，仍可用相册和按钮。
@@ -73,7 +73,7 @@
 
 ## 相册与屏幕
 
-Android 9 及以上，系统选择器返回 HEIC、HEIF、AVIF 等非常规图片时，食光在后台使用 [ImageDecoder](https://developer.android.com/reference/android/graphics/ImageDecoder) 按设备解码能力转换。最长边 1440 像素，JPEG 临时副本放在应用私有缓存，仅供本应用读取，正常结束活动或下次进程启动时清理。识图前再缩至最长边 1280 像素。相册原图不变。保存菜谱封面或壁纸会单独保留所选配图。
+Android 9 及以上，系统选择器返回 HEIC、HEIF、AVIF 等非常规图片时，食光在后台使用 [ImageDecoder](https://developer.android.com/reference/android/graphics/ImageDecoder) 按设备解码能力转换。最长边 1440 像素，JPEG 临时副本放在应用私有缓存，仅供本应用读取，正常结束活动或下次进程启动时清理。离线识图时，25 MB 以内的 JPEG 直接读取预览，其他路径经最长边 1280 像素的缩图处理。按取景范围生成 513 × 513 输入。相册原图不变。保存菜谱封面或壁纸会单独保留所选配图。
 
 Android 8、系统缺少对应解码器、卓易通无法交给文件选择器，或在普通浏览器中打开时，支持范围可能不同。必要时把照片导出为 JPEG。连接模式会按页面提示把处理后的图片交给所选服务。独立模式在手机本地识别。
 
@@ -81,7 +81,17 @@ Android 8、系统缺少对应解码器、卓易通无法交给文件选择器�
 
 ## 离线识别范围
 
-当前支持 42 组候选，含香蕉、苹果、橙子、西兰花、胡萝卜、米饭和炒饭等。检测器有六类常见单品可同时给出候选，去重后由用户核对。未命中或只检测到西兰花、胡萝卜中的一种时，再运行菜品分类器。整图得分低时最多再看两个重叠区域，只用于判断是否提示套餐。42 组指标签与食材的映射数，不能据此推算准确率。只展示能对应本机营养库的候选或相关食材，不会逐一识别整桌菜。相似菜品有误判风险，尤其要区分生熟、带皮与去皮、无肉与含肉。拍食材选菜、菜谱听写和视频整理仍需电脑服务。
+手机离线识图按需调用三种模型。常见单品和菜品继续使用原有 42 组标签映射。图中食物、做法和重量都需要人工核对。
+
+| 场景 | 处理方式 |
+| --- | --- |
+| 香蕉、苹果、橙子、披萨或多个常见单品 | EfficientDet-Lite0 检测，保留多选和生熟互斥 |
+| 没有单品结果或只检测到一种配菜 | AIY Food 判断整盘菜。最高分不足 0.4 时转分区识别，不用次选菜名替代 |
+| 套餐、低分结果或只检测到西兰花、胡萝卜 | Mobile Food Segmenter 进一步检查画面中的食物类别，有依据时显示「可能有…」 |
+
+分区模型的 26 类输出包括背景和容器。应用把肉类与禽肉合并，将四类蔬菜合并。某类在一个位置的分数大于 0.5 时才计入，累计至少占 129 × 129 输出网格的 2% 才会提示。谷物和面食保留覆盖更多的一项。水产容易与其他肉类混淆，仅在同时检测出蔬菜且没有足够肉类证据时提示。分区失败时仍可手动选择。
+
+例如「谷物、肉类、西兰花」没有说明米饭品种或肉的部位。下面的按钮是手动选项，默认没有选中。看不清的卤蛋、碗底主食以及油盐可能漏掉。软件不会用画面面积推算重量，拍食材选菜、菜谱听写和视频整理仍需电脑服务。
 
 安卓独立模式使用 IndexedDB 存放饮食、运动和个人资料。首次成功写入后才清理原来的三个本机存储键。保存失败时请留在当前页面检查可用空间，重新保存。旧版无法读取迁移后的记录，回退前请先导出。
 
@@ -109,13 +119,16 @@ Android 8、系统缺少对应解码器、卓易通无法交给文件选择器�
 推荐 Windows x64、Python 3.12、JDK 16 或 17，确保 java、javac 和 keytool 可用。Android 8.0 以上，目标 Android 15 / API 35。先按 README 安装 Python 依赖。在项目根目录运行以下命令。
 
 ~~~powershell
+.\.venv\Scripts\python.exe -m pip install ai-edge-litert==2.5.0
 .\.venv\Scripts\python.exe android/build_android.py
 .\.runtime\android\sdk\platform-tools\adb.exe devices
 ~~~
 
 脚本下载并校验 Google Android SDK Platform 35、Build Tools 35.0.0 和 Platform Tools，保存在 .runtime/android/sdk，不改系统 PATH。使用 aapt2、javac、D8、zipalign 和 apksigner 编译、打包、签名、验证。结果在 .runtime/android/ShiGuang-debug.apk。若 Google 更新了 latest 包导致校验失败，核对官方版本与校验值后再更新脚本，不要跳过校验。
 
-首次构建还会下载 [Google AIY Food V1](https://www.kaggle.com/models/google/aiy/TfLite/vision-classifier-food-v1)、[EfficientDet-Lite0](https://www.kaggle.com/models/tensorflow/efficientdet/TfLite/lite0-detection-metadata) 和 [Google LiteRT 1.4.1](https://ai.google.dev/edge/litert)。构建脚本固定来源与 SHA-256，复用 `.runtime/android/vision` 内已校验的缓存。网络受限时可按脚本的 VISION 清单从原始来源取得同版本文件放入该目录。模型与运行库使用 Apache 2.0 许可，APK 的 assets 中包含 NOTICE.txt、许可全文与第三方声明。源码不含权重。
+首次构建还会下载 [Google AIY Food V1](https://www.kaggle.com/models/google/aiy/TfLite/vision-classifier-food-v1)、[Google Mobile Food Segmenter V1](https://www.kaggle.com/models/google/mobile-food-segmenter-v1/TfLite/seefood-segmenter-mobile-food-segmenter-v1)、[EfficientDet-Lite0](https://www.kaggle.com/models/tensorflow/efficientdet/TfLite/lite0-detection-metadata) 和 [Google LiteRT 1.4.1](https://ai.google.dev/edge/litert)。构建脚本固定来源与 SHA-256，复用 `.runtime/android/vision` 内已校验的缓存。网络受限时可按脚本的 VISION 清单从原始来源取得同版本文件放入该目录。模型与运行库使用 Apache 2.0 许可，APK 的 assets 中包含 NOTICE.txt、许可全文与第三方声明。源码不含权重。
+
+仅构建 APK 的电脑需要安装 ai-edge-litert。构建脚本将 AIY Food 和分区模型的卷积权重及偏置转为 FP16 存储，保留浮点执行。分区模型直接在 129 × 129 的输出上计算概率，省掉最后的放大步骤。两份模型共约 16.1 MB。安装后的手机无需配置 Python 或另外下载模型。
 
 离线语音使用 [sherpa-ncnn v2.1.15](https://github.com/k2-fsa/sherpa-ncnn/releases/tag/v2.1.15) 与 [Zipformer 中文 14M](https://huggingface.co/marcoyang/sherpa-ncnn-streaming-zipformer-zh-14M-2023-02-23)，均为 Apache 2.0。依赖和许可文件缓存在 `.runtime/android/speech`，可按构建脚本的 SPEECH 清单从官方来源准备，校验不通过则停止构建。APK 的 assets/speech 包含说明、Apache 许可和 ncnn 许可。识别时才加载模型，每句结束释放。
 

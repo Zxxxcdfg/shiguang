@@ -224,7 +224,7 @@ public final class MainActivity extends Activity {
         web.loadUrl("meal".equals(getIntent().getAction()) ? LOCAL : PC);
     }
     private String infer(String data, boolean speech) {
-        if (data == null || data.length() > (speech ? 256016 : 250000)) return "error";
+        if (data == null || data.length() > (speech ? 256016 : 600000)) return "error";
         int split = data.indexOf(':');
         if (split < 1 || split > 15) return "error";
         String id = data.substring(0, split);

@@ -9,9 +9,9 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Home, portion selection and meal review in the Android 15 emulator](images/mobile-v5.webp)
+![Home, offline food suggestions and portion review in the Android 15 emulator](images/mobile-v5.webp)
 
-For a mixed plate or an uncertain photo, tap the foods you see and choose cooked weights. Use the edible weight excluding bones. For chicken legs and duck, choose skin on or off. A braised egg uses a hard-boiled egg as a reference. Check the portions, sauces and oil before saving.
+Offline segmentation can suggest food groups on a mixed plate. Pixel area never determines weight. For a mixed plate or an uncertain photo, tap the foods you see and choose cooked weights. Use the edible weight excluding bones. For chicken legs and duck, choose skin on or off. A braised egg uses a hard-boiled egg as a reference. Check the portions, sauces and oil before saving.
 
 Open **我的 → 外观** to pick a two-tone preset or edit both colors. Under **壁纸**, select an image, adjust its visibility or sample a palette. The app keeps a local JPEG copy up to 1440 pixels on its longest edge. Slide the glass effect to zero for opaque surfaces. Tap **完成** to save on this device. Closing the panel discards the preview. Standalone and connected modes keep separate preferences.
 
@@ -21,7 +21,7 @@ Tap **下一餐** to choose a dish using available ingredients, recent meals and
 
 ## Choose a mode
 
-- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, offline photo suggestions, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. Two vision models and a Mandarin speech model ship in the APK. Tap **记一餐 → 语音** and say “米饭两百克”, or use “下一步” to move forward while cooking. Tap different foods in a photo to review one suggestion at a time. Enter the weights and portion eaten to check the meal total. Say “改成一百五十克” to propose 150 g for a single item. Confirm the change before saving. Say “两个水煮蛋” for two large hard-boiled eggs (about 100 g). Review the suggested weights and the projected daily total. Bowl sizes vary, so rice bowls require a weight. Photos stay on the device in offline mode. No account, API key or extra model download is needed.
+- **[Android 8.0+](ANDROID.md)** shows daily energy and macronutrients, recent food shortcuts, offline photo suggestions, 32 food tips, and 360 offline reminder messages with selectable tones. Build the test APK with Python and a JDK. Three vision models and a Mandarin speech model ship in the APK. Tap **记一餐 → 语音** and say “米饭两百克”, or use “下一步” to move forward while cooking. Tap different foods in a photo to review one suggestion at a time. Enter the weights and portion eaten to check the meal total. Say “改成一百五十克” to propose 150 g for a single item. Confirm the change before saving. Say “两个水煮蛋” for two large hard-boiled eggs (about 100 g). Review the suggested weights and the projected daily total. Bowl sizes vary, so rice bowls require a weight. Photos stay on the device in offline mode. No account, API key or extra model download is needed.
 - **Connected mode** uses a computer over USB for optional personal accounts and AI features. Configure a local or cloud vision model for photos. In connected mode, voice commands use Vosk on the computer. [HarmonyOS 7](HARMONY.md) uses a browser over USB.
 - **[WeChat](WECHAT.md)** includes a local developer demo. Live family sharing requires a linked WeChat cloud environment. The Mini Program has not been published.
 - **[Self-hosted API](WORKFLOW.md)** supports food lookup, photo review, nutrient estimates, and guided cooking. Its six endpoints require a bearer token. No public server is provided.

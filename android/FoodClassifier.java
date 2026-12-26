@@ -10,6 +10,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +34,7 @@ final class FoodClassifier {
         }
     }
 
-    // Both pinned models take RGB bytes, without a separate normalization step.
+    // All three models take RGB bytes, without a separate normalization step.
     private ByteBuffer rgb(Bitmap image) {
         int side = image.getWidth();
         int[] pixels = new int[side * side];
@@ -48,42 +50,69 @@ final class FoodClassifier {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(jpg, 0, jpg.length, options);
-        if (options.outWidth != 320 || options.outHeight != 320) throw new IOException();
+        if (options.outWidth != 513 || options.outHeight != 513) throw new IOException();
         Bitmap image = BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
         if (image == null) throw new IOException();
-        String item = detect(image);
+        String item = detect(Bitmap.createScaledBitmap(image, 320, 320, true));
         // A vegetable may be a side dish. Keep other confident single foods fast.
         if (item != null && !item.equals("broccoli") && !item.equals("carrot")) return item;
+        String main;
         try (Interpreter model = open("food.tflite")) {
-            String[] labels = new String[2024];
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    assets.open("dishes.txt"), StandardCharsets.UTF_8))) {
-                for (int i = 0; i < labels.length; i++) labels[i] = reader.readLine();
-            }
-            String main = bestDish(model, image, labels);
-            if ("Bento".equals(main)) return item == null ? main : main + "|" + item;
-            // On a weak whole-frame result, check overlapping regions only for meal context.
-            // Never use a crop's dish as the name of the whole plate.
-            if (main.isEmpty()) {
-                for (int top : new int[]{0, 120}) {
-                    Bitmap region = Bitmap.createBitmap(image, 60, top, 200, 200);
-                    if ("Bento".equals(bestDish(model, region, labels)))
-                        return item == null ? "Bento" : "Bento|" + item;
-                }
-            }
-            return item != null ? item : main;
+            main = bestDish(model, image);
+        }
+        // Preserve confident single dishes. Look for separate ingredients on uncertain plates.
+        if (item == null && !main.isEmpty() && !"Bento".equals(main)) return main;
+        String fallback = item != null ? item : main;
+        try (Interpreter segment = open("segment.tflite")) {
+            ByteBuffer output = ByteBuffer.allocateDirect(segment.getOutputTensor(0).numBytes())
+                    .order(ByteOrder.nativeOrder());
+            segment.run(rgb(image), output);
+            output.rewind();
+            return mealGroups(output.asFloatBuffer(), item, main);
+        } catch (IOException | RuntimeException e) {
+            return fallback;
         }
     }
 
-    private String bestDish(Interpreter model, Bitmap image, String[] labels) {
-        byte[][] scores = new byte[1][labels.length];
+    // Google Mobile Food Segmenter V1 labelmap.txt. Pixel area is never a weight estimate.
+    private static String mealGroups(FloatBuffer scores, String item, String main) {
+        int pixels = scores.remaining() / 26;
+        int veg = 0, meat = 0, egg = 0, rice = 0, noodles = 0, fish = 0;
+        for (int i = 0; i < pixels * 26; i += 26) {
+            if (scores.get(i+1) + scores.get(i+2) + scores.get(i+3) + scores.get(i+4) > .5f) veg++;
+            if (scores.get(i+6) + scores.get(i+7) > .5f) meat++;
+            if (scores.get(i+8) > .5f) fish++;
+            if (scores.get(i+9) > .5f) egg++;
+            if (scores.get(i+12) > .5f) rice++;
+            if (scores.get(i+13) > .5f) noodles++;
+        }
+        // Ignore small specks. Never infer a specific meat, cut, cooking style or side dish.
+        int min = Math.max(1, (pixels + 49) / 50);
+        StringBuilder groups = new StringBuilder();
+        if (rice >= min && rice > noodles) groups.append("|grain");
+        else if (noodles >= min && noodles > rice) groups.append("|noodles");
+        if (meat >= min) groups.append("|meat");
+        else if (fish >= min && veg >= min) groups.append("|seafood");
+        if (egg >= min) groups.append("|egg");
+        if (groups.length() == 0 && item != null && !"Bento".equals(main)) return item;
+        if (item != null) groups.append("|").append(item);
+        else if (veg >= min) groups.append("|veg");
+        return groups.length() > 0 ? "Bento" + groups : main;
+    }
+
+    private String bestDish(Interpreter model, Bitmap image) throws IOException {
+        byte[][] scores = new byte[1][2024];
         model.run(rgb(Bitmap.createScaledBitmap(image, 192, 192, true)), scores);
         int best = 0;
         for (int i = 1; i < scores[0].length; i++)
             if ((scores[0][i] & 255) > (scores[0][best] & 255)) best = i;
-        // Quantized softmax scale is 1/256. Never substitute a lower-ranked dish.
-        if (best == 0 || (scores[0][best] & 255) < 77) return "";
-        return labels[best];
+        // Scores below 0.4 (scale 1/256) go to segmentation, never to a runner-up dish.
+        if (best == 0 || (scores[0][best] & 255) < 103) return "";
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                assets.open("dishes.txt"), StandardCharsets.UTF_8))) {
+            for (int i = 0; i < best; i++) reader.readLine();
+            return reader.readLine();
+        }
     }
 
     private String detect(Bitmap image) throws IOException {

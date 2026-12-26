@@ -554,7 +554,10 @@ def check_mixed_photo(page, root):
         page.wait_for_function("n => requests.length > n", arg=count)
         page.evaluate("label => FoodVision.receive(requests.at(-1), label)", label)
 
-    load_photo("Bento|broccoli")
+    load_photo("Bento|grain|meat|broccoli")
+    expect(field("#visionResult")).to_contain_text("可能有谷物、肉类、西兰花")
+    expect(field(".mealGrid")).to_contain_text("猪里脊")
+    expect(field(".mealGrid")).not_to_contain_text("米粉")
     options = field(".mealGrid button")
     expect(field(".mealGrid .detected")).to_contain_text("西兰花")
     expect(field(".mealGrid [aria-pressed=true]")).to_have_count(0)
@@ -590,6 +593,15 @@ def check_mixed_photo(page, root):
     review.tap()
     expect(field("#overlap")).to_be_visible()
     expect(field("#log")).to_be_disabled()
+    field(".modalhead button").tap()
+
+    load_photo("Bento|noodles|seafood|veg")
+    expect(field("#visionResult")).to_contain_text("可能有面食、水产、蔬菜")
+    expect(options.first).to_contain_text("蛋面")
+    options.filter(has_text="虾仁").tap()
+    weights.nth(1).tap()
+    review.tap()
+    expect(field("#scanRows select")).to_have_value("41")
     field(".modalhead button").tap()
 
     load_photo("")

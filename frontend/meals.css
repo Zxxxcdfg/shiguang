@@ -94,9 +94,15 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference button{min-height:44px}
 #reference button:where(:not(.primary)){background:white}
 #reference #clearRef{grid-column:1/-1;border-radius:15px}
-#reference:has(#photoTarget) .photoTools{display:flex;gap:6px;margin-top:8px}
+#reference:has(#photoTarget) .photoTools{display:flex;gap:4px;margin-top:8px}
 #reference:has(#photoTarget) .photoTools button{flex:1;min-width:0;padding:0 4px;font-size:14px;color:var(--green)}
 #reference:has(#photoTarget) #clearRef{background:transparent}
+#reference:has(#photoTarget) #onlineScan{flex:1.65;background:var(--green);color:white;white-space:nowrap}
+#reference:has(#photoTarget) #refAlbum{order:-1}
+#onlineResult:not(:empty){display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--green);overflow-wrap:anywhere}
+#onlineResult .between{gap:6px}
+#reference #onlineResult .primary{color:white;background:var(--green)}
+#foodSearch.searchReady{outline:2px solid var(--green);outline-offset:1px}
 #reference:has(#photoTarget) .lens{margin-top:6px}
 dialog:has(#reference[open] #photoTarget) .mealActions:has(#log:disabled),
 dialog:has(#reference[open] .mealGrid [aria-pressed=true]) .mealActions{position:static}
@@ -316,3 +322,5 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
 .quickPortion small,.foodChoices .portionHelp{font-size:12px;flex-basis:100%;color:var(--ink)}
 #reference:has(.mealGrid) #photoTarget img{max-height:19dvh}
 #reference:has(.mealGrid) #visionResult{gap:5px}
+
+#onlineResult:has(.primary) + #visionResult{display:none}

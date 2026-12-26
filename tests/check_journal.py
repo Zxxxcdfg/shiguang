@@ -620,6 +620,52 @@ def check_mixed_photo(page, root):
     field(".modalhead button").tap()
     assert page.evaluate("!scanPreview && !readLocal('diary',[]).length")
 
+    load_photo("Bento|meat|veg")
+    expect(field("#refAlbum")).to_have_text("重选")
+    field(".correctFood").tap()
+    expect(field("#foodSearch")).to_be_in_viewport()
+    expect(field("#foodSearch")).not_to_be_focused()
+    expect(field("#photoTarget")).to_be_visible()
+    field("#foodSearch").tap()
+    expect(field("#foodSearch")).to_be_focused()
+    page.evaluate("""() => {
+      const local = window.prompt;
+      window.prompt=(name,data)=>{
+        if(name!=='shiguang:online')return local(name,data);
+        if(!/^\\d+:\\/9j\\//.test(data))throw Error('expected a JPEG');
+        window.onlineId=data.split(':')[0];
+        return 'ok';
+      };
+    }""")
+    field("#onlineScan").tap()
+    expect(field("#onlineScan")).to_be_disabled()
+    page.evaluate("FoodVision.onlineResult(onlineId,null,'请检查网络')")
+    expect(field("#onlineResult")).to_contain_text("请检查网络")
+    expect(field("#visionResult")).to_contain_text("肉类")
+    field("#onlineScan").tap()
+    with page.expect_file_chooser() as chooser:
+        field("#refAlbum").tap()
+    chooser.value.set_files(root / "rice.webp")
+    page.wait_for_function("requests.at(-1)!==onlineId")
+    page.evaluate("FoodVision.onlineResult(onlineId,{foods:[{name:'旧图'}]},'')")
+    expect(field("#onlineResult")).to_be_empty()
+    page.evaluate("FoodVision.receive(requests.at(-1),'Fried rice')")
+    field("#onlineScan").tap()
+    page.evaluate("""FoodVision.onlineResult(onlineId,{foods:[
+        {name:'白米饭',grams:200},{name:'禽腿',grams:100},{name:'待确认配菜'}
+    ]},'')""")
+    expect(field("#onlineResult")).to_contain_text("份量待填")
+    expect(field("#scanRows select")).to_have_value("")
+    field("#onlineResult .primary").tap()
+    expect(field("#log")).to_be_disabled()
+    expect(field(".foodLine").last).to_contain_text("待确认配菜")
+    field(".foodLine").last.locator(".circle").tap()
+    expect(field("#scanRows select").first).to_have_value("1")
+    field(".foodLine").last.locator(".foodChoices button").first.tap()
+    expect(field("#mealTotal")).to_contain_text("480 kcal")
+    field(".modalhead button").tap()
+    assert page.evaluate("!scanPreview && !readLocal('diary',[]).length")
+
 
 def check_measures(page):
     field = page.locator

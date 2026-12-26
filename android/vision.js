@@ -68,6 +68,8 @@ window.FoodVision=(()=>{
   let request=0,timer;
   function clear(){
     ++request;clearTimeout(timer);
+    $('onlineResult')?.replaceChildren();
+    if($('onlineScan'))$('onlineScan').disabled=false;
     const panel=$('visionResult');
     if(panel){panel.removeAttribute('aria-busy');panel.replaceChildren()}
   }
@@ -181,8 +183,9 @@ window.FoodVision=(()=>{
   }
   function receive(id,label){
     const panel=$('visionResult');
-    if(String(request)!==id||!panel)return;
-    clear();
+    if(String(request)!==id||!panel?.hasAttribute('aria-busy'))return;
+    clearTimeout(timer);
+    panel.removeAttribute('aria-busy');panel.replaceChildren();
     const labels=(label||'').split('|');
     const found=labels.map(item=>matches.find(([labels])=>labels.includes(item))).filter(Boolean);
     const match=found[0];
@@ -193,8 +196,11 @@ window.FoodVision=(()=>{
     const correct=document.createElement('button');
     correct.type='button';correct.className='correctFood';correct.textContent=match?'改选':'搜索食物';
     correct.onclick=()=>{
-      $('reference').open=false;
-      $('foodSearch').focus();
+      // Keep the photo and selected portions in place. Only a tap on the input opens the IME.
+      const search=$('foodSearch');
+      search.classList.add('searchReady');
+      search.placeholder='输入食物名或克数';
+      search.scrollIntoView({block:'center'});
     };
     const header=document.createElement('div');
     header.className='between';header.append(heading,correct);panel.append(header);
@@ -269,6 +275,77 @@ window.FoodVision=(()=>{
       }
     }
     if(multiple)panel.append(review);
+  }
+  // The native confirmation owns the credential. Only send a canvas re-encode without EXIF.
+  function online(){
+    const image=$('photoTarget')?.querySelector('img');
+    const button=$('onlineScan'),result=$('onlineResult');
+    if(!image?.naturalWidth)return toast('请等照片加载完成');
+    if(button.disabled)return;
+    const canvas=document.createElement('canvas');
+    const scale=Math.min(1,896/Math.max(image.naturalWidth,image.naturalHeight));
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    try{
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const jpeg=canvas.toDataURL('image/jpeg',.85).split(',')[1];
+      const state=prompt('shiguang:online',request+':'+jpeg);
+      if(state!=='ok')return toast(state==='busy'?'上一张还在识别，请稍后再试':'暂时无法联网识别');
+      button.disabled=true;
+      result.textContent='等待智谱识别…';
+    }catch{toast('请换一张能正常显示的照片')}
+  }
+
+  function onlineResult(id,data,message){
+    const result=$('onlineResult');
+    if(!result||id!==String(request)||!$('onlineScan').disabled)return;
+    $('onlineScan').disabled=false;
+    result.textContent=message||'';
+    if(!data?.foods?.length)return;
+    const items=data.foods.map(({name,grams})=>{
+      const key=aliases.get(name)||name;
+      const alternatives=lookup(key).cuts||({
+        '禽腿':[169,170,90,168],'肉块':[112,38,89,90],'主食':[1,65,92],
+        '绿叶菜':[93,50,130],'鸡蛋':[32,33,34],'蔬菜':[93,61,62]
+      })[key];
+      const candidates=Array.isArray(alternatives)?alternatives:foods.flatMap(([title],i)=>
+        pantryName(title)===pantryName(key)?[i]:[]);
+      const exact=foods.findIndex(([title])=>title===key);
+      const food=exact>=0?exact:candidates.length===1?candidates[0]:null;
+      return {name,photoName:name,grams,food,choices:food===null?candidates:[]};
+    });
+    const head=document.createElement('strong');
+    head.textContent='智谱估算 · 请核对可食重量';
+    result.append(head);
+    for(const item of items){
+      const line=document.createElement('div');
+      line.className='between';
+      const name=document.createElement('span'),portion=document.createElement('span');
+      name.textContent=item.name;
+      portion.textContent=item.grams?'约 '+item.grams+' g':'份量待填';
+      line.append(name,portion);result.append(line);
+    }
+    const review=document.createElement('button');
+    review.type='button';review.className='primary';
+    review.textContent='核对 '+items.length+' 项';
+    review.onclick=()=>{
+      const rows=$('scanRows');
+      const empty=[...rows.children].filter(row=>!row.dataset.photoName&&!row.querySelector('select').value&&!row.querySelector('input').value);
+      if(rows.childElementCount-empty.length+items.length>60)return toast('一餐最多填写 60 项。');
+      empty.forEach(row=>row.remove());
+      items.forEach(addScanRow);
+      $('separate').checked=false;
+      $('reference').open=false;
+      result.replaceChildren();
+      updateScan();
+      modal.scrollTop=0;
+    };
+    const back=document.createElement('button');
+    back.type='button';back.textContent='看本机结果';
+    back.onclick=()=>result.replaceChildren();
+    result.append(review,back);
   }
   function startRecognition(){
     clear();
@@ -346,5 +423,5 @@ window.FoodVision=(()=>{
     reset.onclick=()=>focus(.5,.5,true);
     focus(.5,.5,true);
   }
-  return {recognize,receive,clear,lookup};
+  return {recognize,receive,clear,lookup,online,onlineResult};
 })();

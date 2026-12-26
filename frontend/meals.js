@@ -164,6 +164,9 @@ function setupReference(photo){
     $('clearRef').hidden=true;
     if(window.FoodVision){
       $('resetFocus').hidden=true;
+      $('onlineScan').hidden=true;
+      $('refAlbum').innerHTML=icon('photo')+'相册';
+      $('refCamera').innerHTML=icon('camera')+'相机';
       $('refHint').textContent='对准食物中央，照片仅在本机处理。';
       panel.querySelector('summary > span').textContent='拍照识别';
     }
@@ -180,6 +183,7 @@ function setupReference(photo){
     finally{if(scanJob===job)scanJob=null}
   }
   $('clearRef').onclick=clear;
+  if($('onlineScan'))$('onlineScan').onclick=()=>FoodVision.online();
   $('refAlbum').onclick=()=>{stopListening();$('refInput').click()};
   $('refInput').onchange=e=>{
     const file=e.target.files[0];e.target.value='';
@@ -205,7 +209,10 @@ function showReference(file){
   $('lens').hidden=false;$('clearRef').hidden=false;
   $('reference').open=true;
   if(window.FoodVision){
-    $('refHint').textContent='点按或拖动，松手识别';
+    $('refHint').textContent='拖动选区，本机识别';
+    $('refAlbum').textContent='重选';
+    $('refCamera').textContent='重拍';
+    $('onlineScan').hidden=false;
     $('reference').querySelector('summary > span').textContent='从照片继续选';
     modal.scrollTop=0;
     FoodVision.recognize($('lens').querySelector('img'));
@@ -294,11 +301,12 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
        <summary>${icon('camera')} <span>${vision?'拍照识别':'拍照或选图对照'}</span></summary>
        ${vision?'<div class="focusHint"><span id="refHint">对准食物中央，照片仅在本机处理。</span><button type="button" id="resetFocus" hidden>重置</button></div>':'<p class="sub">照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。</p>'}
        <div id="lens" class="lens" hidden></div>
-       ${vision?'<div id="visionResult" role="status"></div>':''}
        <input id="refInput" type="file" accept="image/*" hidden>
        <div class="grid2 photoTools"><button type="button" class="soft" id="refCamera">${vision?icon('camera')+'相机':'打开相机'}</button>
          <button type="button" class="soft" id="refAlbum">${vision?icon('photo')+'相册':'从相册选择'}</button>
+         ${vision?'<button type="button" class="soft" id="onlineScan" hidden>联网识别</button>':''}
          <button type="button" id="clearRef" hidden>${vision?'移除':'移除照片'}</button></div>
+       ${vision?'<div id="onlineResult" role="status"></div><div id="visionResult" role="status"></div>':''}
      </details>`:''}
      <div class="between"><h3>盘里的食物</h3>${btn('scanAdd',icon('plus')+'加一项')}</div>
      ${reference?`<div><div class="mealSearch"><input type="search" id="foodSearch" aria-label="搜索食物" placeholder="如米饭 200克" autocomplete="off">
@@ -339,7 +347,9 @@ function keepMealInputVisible(){
   const field=document.activeElement;
   if(!field.matches('.foodLine input,#mealTitle,#foodSearch'))return;
   const input=field.getBoundingClientRect();
-  const footer=modal.querySelector('.mealActions').getBoundingClientRect();
+  const actions=modal.querySelector('.mealActions');
+  if(!actions)return;
+  const footer=actions.getBoundingClientRect();
   const results=field.id==='foodSearch'?$('foodResults'):null;
   const extra=results?Math.min(results.offsetHeight,118):0;
   const covered=input.bottom+extra+12-footer.top;
@@ -347,7 +357,7 @@ function keepMealInputVisible(){
 }
 function addFood(food,weight,reveal=true){
   const rows=$('scanRows');
-  const empty=[...rows.children].filter(el=>!el.querySelector('input').value);
+  const empty=[...rows.children].filter(el=>!el.dataset.photoName&&!el.querySelector('input').value);
   let row=weight&&empty.find(el=>el.querySelector('select').value===String(food));
   row ||= empty.find(el=>!el.querySelector('select').value);
   if(!row){
@@ -398,6 +408,7 @@ function mealQuery(text){
 }
 function foodSearch(){
   const field=$('foodSearch'),list=$('foodResults');
+  field.addEventListener('focus',()=>field.classList.remove('searchReady'));
   function option(food,weight,caption='',part=false){
     const button=document.createElement('button');
     button.type='button';button.className='soft';
@@ -502,7 +513,7 @@ function addScanRow(i={}){
   }
   if(i.choices?.length){
     showFoodChoices(el,i.choices);
-    if(i.choices.includes(169)||i.choices.includes(168)||i.choices.length===1){
+    if(!i.photoName&&(i.choices.includes(169)||i.choices.includes(168)||i.choices.length===1)){
       const note=document.createElement('small');
       note.className='portionHelp';
       note.textContent=i.choices.length===1?'近似条目，按实物核对':'按去骨熟重估算，请核对肉类与带皮情况';
@@ -512,6 +523,7 @@ function addScanRow(i={}){
   el.querySelector('select').onchange=e=>{
     el.querySelector('b').textContent=foods[e.target.value]?.[0]||'添加食物';
   };
+  if(i.photoName)el.dataset.photoName=i.photoName;
   $('scanRows').append(el);
 }
 function mealHint(per,missing,ready){
@@ -557,11 +569,11 @@ function updateScan(){
     const [sel,input]=row.querySelectorAll('select,input');
     const food=sel.value===''?null:+sel.value,grams=input.validity.valid&&input.valueAsNumber>0?input.valueAsNumber*fraction:null;
     const label=row.querySelector('b');
-    if($('foodSearch'))label.textContent=food===null?'添加食物':foods[food][0];
+    if($('foodSearch'))label.textContent=food===null?(row.dataset.photoName||'添加食物'):foods[food][0];
     const name=label.textContent;
-    const blank=$('foodSearch')&&food===null&&!input.value&&$('scanRows').childElementCount===1;
+    const blank=$('foodSearch')&&!row.dataset.photoName&&food===null&&!input.value&&$('scanRows').childElementCount===1;
     label.parentElement.hidden=!!blank;
-    const emptyHint=scanPhoto&&!row.querySelector('.foodChoices button')?'请改选或移除':'请选择食物';
+    const emptyHint=(scanPhoto||row.dataset.photoName)&&!row.querySelector('.foodChoices button')?'请改选或移除':'请选择食物';
     row.querySelector('small').textContent=grams&&food!==null?Math.round(foods[food][2]*grams/100)+' kcal':food===null?emptyHint:'请填写克数';
     row.classList.toggle('needsReview',!blank&&(!grams||food===null));
     row.querySelector('.foodChoices').hidden=food!==null;

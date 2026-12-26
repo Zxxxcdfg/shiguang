@@ -3,6 +3,15 @@
 window.LittleShi=(()=>{
   let serial=0,pending,reading;
   const turns=[];
+  // A sprouting rice ball tucked into the orange bowl from the app mark.
+  const mark=`<svg class="shiMark" viewBox="0 0 64 64" aria-hidden="true">
+    <path fill="#c3ec83" stroke="#245245" stroke-width="2.4" d="M31 18Q16 20 15 6Q28 4 32 14Q36 1 51 3Q50 18 31 18Z"/>
+    <path fill="#fffcf0" stroke="#235546" stroke-width="2.6" d="M5 40C5 30 17 13 32 13S59 30 59 40Q59 53 32 53T5 40Z"/>
+    <path fill="none" stroke="#183d34" stroke-linecap="round" stroke-width="4.3" d="M21 29v3m22-3v3m-16 2q5 6 10 0"/>
+    <path stroke="#ff9b74" stroke-linecap="round" stroke-width="4" d="M13 36h4m30 0h4"/>
+    <path fill="#ff8549" stroke="#235546" stroke-width="2.5" stroke-linejoin="round" d="M4 42Q32 47 60 42Q58 57 35 58L23 62V57Q7 54 4 42Z"/>
+    <path fill="none" stroke="#fff2cf" stroke-linecap="round" stroke-width="3" d="M14 48l6 3"/>
+  </svg>`;
   const strings=(values,max)=>Array.isArray(values)?values.flatMap(s=>typeof s==='string'?
     s.split(/\r?\n/).map(v=>v.trim().replace(/^(?:\d+[.、．]|[-*])\s*/,'')).filter(Boolean):[]).slice(0,max):[];
   function recipe(value){
@@ -170,7 +179,10 @@ window.LittleShi=(()=>{
     const reset=document.createElement('button');
     reset.type='button';reset.id='aiReset';reset.textContent='清空对话';reset.hidden=!turns.length;
     reset.onclick=()=>{turns.length=0;pending=null;open()};
-    $('title').after(reset);
+    const settings=document.createElement('button');
+    settings.type='button';settings.id='aiSettings';settings.textContent='AI 设置';
+    settings.onclick=()=>{if(prompt('shiguang:aiSettings','')!=='ok')toast('请等小食处理完再设置')};
+    $('title').after(settings,reset);
     const field=$('aiInput');
     field.value=prefill;
     if(prefill)field.style.height=Math.min(100,field.scrollHeight)+'px';
@@ -180,8 +192,8 @@ window.LittleShi=(()=>{
       thread.scrollTop=thread.lastElementChild.offsetTop;
     }else{
       thread.innerHTML=`<div id="aiWelcome">
-        <div class="aiOrb">${icon('star')}</div><h3>今天想聊点什么？</h3>
-        <div class="aiPrompts"></div><small>智谱 GLM-4-Flash · 发送前确认</small>
+        <div class="aiOrb">${mark}</div><h3>今天想聊点什么？</h3>
+        <div class="aiPrompts"></div><small>学校智能体 · 仅用公开样例</small>
       </div>`;
       for(const [symbol,title,q] of [
         ['cook','番茄炒蛋，换两种做法','番茄炒蛋怎么做？给我两种家常做法。'],
@@ -202,7 +214,7 @@ window.LittleShi=(()=>{
   function setup(){
     paths.speaker='M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 5q7 7 0 14';
     const button=document.createElement('button');
-    button.type='button';button.id='aiEntry';button.innerHTML=icon('star')+'小食 AI';
+    button.type='button';button.id='aiEntry';button.innerHTML=mark+'小食 AI';
     button.onclick=()=>open();
     $('new').setAttribute('aria-label','录入菜谱');
     $('new').before(button);
@@ -212,5 +224,5 @@ window.LittleShi=(()=>{
     stop();
     pending=null;
   }
-  return {setup,open,reader,readDone,stop,leave,onlineResult};
+  return {mark,setup,open,reader,readDone,stop,leave,onlineResult};
 })();

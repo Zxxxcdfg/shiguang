@@ -61,7 +61,7 @@ voice.js recorder.js bowl.webp salmon.webp rice.webp egg.webp chicken.webp tomat
 fruit.webp veggie.webp remind.js vision.js storage.js speech.js assistant.js assistant.css remind.css reminders.txt""".split()
 ICON = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
  android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <path android:fillColor="#224938" android:pathData="M0,0h108v108H0z"/>
+ <path android:fillColor="#224938" android:pathData="M54,0A54,54 0,1 1,54,108A54,54 0,1 1,54,0Z"/>
  <path android:fillColor="#ff8858" android:pathData="M21,46H87Q83,78 54,78Q25,78 21,46M40,76H68V81H40z"/>
  <path android:strokeColor="#fff5dd" android:strokeWidth="4" android:strokeLineCap="round"
  android:pathData="M39,38C31,30 44,30 38,23M54,38C46,30 60,30 54,22M69,38C61,30 75,30 69,23M40,55v3M68,55v3M48,62q6,7 12,0"/>
@@ -215,6 +215,17 @@ def build(tmp):
     logo = Path("res/drawable/logo.xml")
     logo.parent.mkdir(parents=True)
     logo.write_text(ICON, encoding="utf8")
+    # Android 12 draws the icon on a 288 dp canvas. Match the 108 dp in-app cover.
+    Path("res/drawable/launch.xml").write_text("""<inset xmlns:android="http://schemas.android.com/apk/res/android"
+ android:drawable="@drawable/logo" android:inset="90dp"/>""", encoding="utf8")
+    Path("res/values").mkdir()
+    Path("res/values/styles.xml").write_text("""<resources>
+ <style name="Launch" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">#FBFAF6</item>
+  <item name="android:windowSplashScreenBackground">#FBFAF6</item>
+  <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch</item>
+ </style>
+</resources>""", encoding="utf8")
     Path("res/drawable/notification.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
  android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
  <path android:fillColor="#ffffffff" android:pathData="M2,10H22Q21,18 14,19V21H10V19Q3,18 2,10M7,8Q4,6 7,2Q6,4 9,6L9,8ZM13,8Q10,6 13,2Q12,4 15,6L15,8ZM18,8Q15,6 18,2Q17,4 20,6L20,8Z"/>
@@ -243,7 +254,7 @@ def build(tmp):
     Path("classes").mkdir()
     jars = ["litert.jar", "litert-api.jar"]
     run("javac", "-encoding", "UTF-8", "--release", "8", "-classpath", os.pathsep.join([str(PLATFORM), *jars]),
-        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "CloudAssistant.java", ANDROID / "Narrator.java", ANDROID / "PhotoProvider.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
+        "-d", "classes", "Links.java", ANDROID / "SherpaNcnn.java", ANDROID / "FoodClassifier.java", ANDROID / "CloudAssistant.java", ANDROID / "AssistantKey.java", ANDROID / "SchoolAgent.java", ANDROID / "Narrator.java", ANDROID / "PhotoProvider.java", ANDROID / "MainActivity.java", ANDROID / "ReminderPlan.java", ANDROID / "Reminders.java")
     run("java", "-cp", BUILD / "lib/d8.jar", "com.android.tools.r8.D8", "--lib", PLATFORM,
         "--min-api", "26", "--output", ".", *jars, *Path("classes").rglob("*.class"))
     prepare_speech()

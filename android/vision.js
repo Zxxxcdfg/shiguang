@@ -52,7 +52,7 @@ window.FoodVision=(()=>{
     ['海南鸡饭','鸡饭'],['烤鸭饭','鸭肉饭'],
     ['白切鸡','鸡肉'],['文昌鸡','鸡肉'],['豉油鸡','鸡肉'],['蛋炒饭','炒饭'],['鸡蛋炒饭','炒饭'],
     ['西蓝花','西兰花'],['卤蛋','水煮蛋'],['卤鸡蛋','水煮蛋'],['茶叶蛋','水煮蛋'],
-    ['宫爆鸡丁','宫保鸡丁']
+    ['宫爆鸡丁','宫保鸡丁'],['玉米粒','玉米'],['黄瓜条','黄瓜']
   ]);
   function lookup(name){
     const key=aliases.get(name)||name;
@@ -292,9 +292,12 @@ window.FoodVision=(()=>{
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
       const jpeg=canvas.toDataURL('image/jpeg',.85).split(',')[1];
       const state=prompt('shiguang:online',request+':'+jpeg);
-      if(state!=='ok')return toast(state==='busy'?'上一张还在识别，请稍后再试':'暂时无法联网识别');
+      if(state!=='ok'){
+        result.textContent=state==='busy'?'小食正在处理上一项，请稍后点「AI 识别」':'暂时无法联网识别';
+        return;
+      }
       button.disabled=true;
-      result.textContent='等待智谱识别…';
+      result.textContent='小食正在识别…';
     }catch{toast('请换一张能正常显示的照片')}
   }
 
@@ -304,7 +307,7 @@ window.FoodVision=(()=>{
     $('onlineScan').disabled=false;
     result.textContent=message||'';
     if(!data?.foods?.length)return;
-    const items=data.foods.map(({name,grams})=>{
+    const items=data.foods.map(({name,grams,detail})=>{
       const key=aliases.get(name)||name;
       const alternatives=lookup(key).cuts||({
         '禽腿':[169,170,90,168],'肉块':[112,38,89,90],'主食':[1,65,92],
@@ -313,19 +316,62 @@ window.FoodVision=(()=>{
       const candidates=Array.isArray(alternatives)?alternatives:foods.flatMap(([title],i)=>
         pantryName(title)===pantryName(key)?[i]:[]);
       const exact=foods.findIndex(([title])=>title===key);
-      const food=exact>=0?exact:candidates.length===1?candidates[0]:null;
-      return {name,photoName:name,grams,food,choices:food===null?candidates:[]};
+      // Even a unique table match is not evidence for a tentative visual identification.
+      const uncertain=/疑似|可能|不确定|待确认|看不清|无法判断/.test(detail||'');
+      const food=uncertain?null:exact>=0?exact:candidates.length===1?candidates[0]:null;
+      return {name,detail,photoName:name,grams,food,choices:food===null?candidates:[]};
     });
     const head=document.createElement('strong');
-    head.textContent='智谱估算 · 请核对可食重量';
+    head.textContent='小食识别 · '+(data.title||'本餐食物');
     result.append(head);
+    const {per,missing,refs,ready}=estimate({ingredients:items,servings:1});
+    const ids=items.filter(i=>i.food!==null).map(i=>i.food);
+    const repeat=new Set(ids).size!==ids.length||(ids.includes(99)&&ids.length>1);
+    const summary=document.createElement('p');
+    if(repeat)summary.textContent='食材可能重复，核对后再计算';
+    else if(ready){
+      const label=missing.length?'仅 '+refs.size+' 项小计':'可见食物估算';
+      summary.textContent=label+'约 '+Math.round(per[0])+' kcal';
+      const macros=document.createElement('small');
+      macros.textContent=['蛋白质','碳水','脂肪'].map((name,i)=>name+' '+per[i+1].toFixed(1)+' g').join(' · ');
+      summary.append(macros);
+    }else summary.textContent='核对食物和份量后计算营养';
+    summary.className='photoSummary';
+    result.append(summary);
+    const details=document.createElement('details');
+    details.className='photoNotes';
+    const toggle=document.createElement('summary');
+    toggle.textContent='识别依据与建议';
+    details.append(toggle);
     for(const item of items){
       const line=document.createElement('div');
-      line.className='between';
-      const name=document.createElement('span'),portion=document.createElement('span');
-      name.textContent=item.name;
+      line.className='between photoItem';
+      const label=document.createElement('span'),portion=document.createElement('span');
+      label.textContent=item.name;
       portion.textContent=item.grams?'约 '+item.grams+' g':'份量待填';
-      line.append(name,portion);result.append(line);
+      if(item.food!==null){
+        const [,,kcal]=foods[item.food];
+        const energy=document.createElement('small');
+        energy.textContent=item.grams?'约 '+Math.round(kcal*item.grams/100)+' kcal':kcal+' kcal / 100 g';
+        portion.append(energy);
+      }
+      if(item.food===null){
+        const pending=document.createElement('small');
+        pending.textContent='食材待核对';
+        label.append(pending);
+      }
+      line.append(label,portion);result.append(line);
+      if(item.detail){
+        const note=document.createElement('p');
+        note.textContent=item.name+' · '+item.detail;
+        details.append(note);
+      }
+    }
+    for(const [title,text] of [['请核对',data.check],['小食建议',data.tip]]){
+      if(!text)continue;
+      const note=document.createElement('p');
+      note.textContent=title+' · '+text;
+      details.append(note);
     }
     const review=document.createElement('button');
     review.type='button';review.className='primary';
@@ -345,7 +391,11 @@ window.FoodVision=(()=>{
     const back=document.createElement('button');
     back.type='button';back.textContent='看本机结果';
     back.onclick=()=>result.replaceChildren();
-    result.append(review,back);
+    const actions=document.createElement('div');
+    actions.className='photoReview';
+    actions.append(review,back);
+    result.append(actions);
+    if(details.childElementCount>1)result.append(details);
   }
   function startRecognition(){
     clear();
@@ -422,6 +472,8 @@ window.FoodVision=(()=>{
     };
     reset.onclick=()=>focus(.5,.5,true);
     focus(.5,.5,true);
+    // Only a newly decoded photo opens confirmation. Focusing and resetting stay local.
+    online();
   }
   return {recognize,receive,clear,lookup,online,onlineResult};
 })();

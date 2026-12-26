@@ -79,6 +79,12 @@ public final class MainActivity extends Activity {
         splash.setScaleType(android.widget.ImageView.ScaleType.CENTER);
         splash.setContentDescription("正在打开食光");
         frame.addView(splash);
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            splash.setScaleX(.94f);
+            splash.setScaleY(.94f);
+            splash.animate().scaleX(1f).scaleY(1f).setDuration(310)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.3f));
+        }
         frame.setBackgroundColor(Color.rgb(251,250,246));
         preferSmoothDisplay();
         getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -130,8 +136,14 @@ public final class MainActivity extends Activity {
                     // onPageFinished can precede the first local frame after a failed PC connection.
                     if (splash.getParent() != null) view.postVisualStateCallback(0, new WebView.VisualStateCallback() {
                         @Override public void onComplete(long id) {
-                            if (!isDestroyed() && url.equals(view.getUrl()))
-                                splash.animate().alpha(0f).setDuration(160).withEndAction(() -> frame.removeView(splash));
+                            if (isDestroyed() || !url.equals(view.getUrl())) return;
+                            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                                frame.removeView(splash);
+                                return;
+                            }
+                            splash.animate().scaleX(1.08f).scaleY(1.08f).alpha(0f).setDuration(210)
+                                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                    .withEndAction(() -> frame.removeView(splash));
                         }
                     });
                 }
@@ -181,6 +193,10 @@ public final class MainActivity extends Activity {
                 }
                 if ("shiguang:read".equals(name)) {
                     result.confirm(narrator.command(data));
+                    return true;
+                }
+                if ("shiguang:aiSettings".equals(name)) {
+                    result.confirm(cloudAssistant.settings());
                     return true;
                 }
                 boolean chat = "shiguang:chat".equals(name);

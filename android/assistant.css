@@ -13,7 +13,8 @@ button.readVoice[aria-pressed=true]{background:var(--soft)}
 #aiEntry{border-radius:24px;min-height:42px;gap:6px;padding:0 15px;font-size:14px;white-space:nowrap;color:white;
   background:radial-gradient(ellipse at right bottom,var(--end),transparent 76%),linear-gradient(140deg,var(--deep),var(--peak));
   box-shadow:var(--rim),0 4px 12px #30245424,inset 0 0 0 1px #fff4}
-#aiEntry .i{width:20px;height:20px;fill:#fff2}
+.shiMark{width:24px;height:24px;flex:none}
+#aiEntry .shiMark{width:28px;height:28px;margin-left:-4px}
 @media(max-width:390px){
   .bar{gap:4px}.brand{gap:4px}.brand svg{width:31px}
   .headActions{gap:6px}.headActions #new,#aiEntry{padding:0 11px;min-height:42px;font-size:13px}
@@ -23,15 +24,14 @@ dialog:has(#aiChat){width:min(560px,96vw);height:min(870px,94dvh);padding:16px;o
 dialog[open]:has(#aiChat){display:flex;flex-direction:column}
 dialog:has(#aiChat)>.stack{display:flex;flex-direction:column;flex:1;min-height:0}
 dialog:has(#aiChat) .modalhead{flex:none;align-items:center;margin:0 0 8px;gap:10px}
-#aiReset{margin-left:auto;color:var(--green);font-weight:500;font-size:13px;min-height:42px}
+#aiSettings{margin-left:auto}
+#aiSettings,#aiReset{padding:0 3px;color:var(--green);font-weight:500;font-size:13px;min-height:42px}
 #aiChat{min-height:0;flex:1;display:flex;flex-direction:column}
 #aiThread{position:relative;flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 2px;scrollbar-width:none;overflow-wrap:anywhere}
 #aiWelcome{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center}
-.aiOrb{display:grid;place-items:center;width:74px;aspect-ratio:1;border-radius:50%;color:white;position:relative;
-  background:radial-gradient(circle at 27% 20%,#fff9 1%,transparent 32%),radial-gradient(ellipse at 77% 81%,var(--blossom),transparent 49%),linear-gradient(146deg,var(--peak),var(--green) 54%,var(--end));
-  box-shadow:0 12px 22px var(--blossom),inset 0 1px 2px #fff9,inset 0 -5px 12px #fff4}
-.aiOrb:before{content:"";position:absolute;inset:7px;border:1px solid #ffffff82;border-radius:50%}
-.aiOrb .i{width:36px;height:36px;stroke-width:1.4;fill:#fff2}
+.aiOrb{display:grid;place-items:center;width:90px;aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(145deg,#fffcf4,var(--soft));box-shadow:0 10px 22px var(--blossom),inset 0 1px 2px #fff}
+.aiOrb .shiMark{width:68px;height:68px;transform:rotate(-6deg)}
 #aiWelcome h3{font-size:19px}
 .aiPrompts{display:grid;width:min(100%,365px);gap:9px;text-align:left}
 .aiPrompts button{display:flex;align-items:center;gap:10px;background:var(--float);box-shadow:var(--rim),var(--shade);border:1px solid #fffb;border-radius:20px;padding:14px 12px;font-size:14px;color:var(--ink)}
@@ -86,9 +86,9 @@ dialog .recipeOptions .askDish{background:var(--green);color:white}
 dialog .foodLine{padding:10px;background:var(--float);border:1px solid #fff9}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]:has(#aiChat),.aiTurn:last-child{animation:shiEnter .28s cubic-bezier(.12,.82,.3,1.08)}
-  #aiEntry .i{animation:shineIn .65s ease-out}
+  #aiEntry .shiMark{animation:sprout .5s ease-out}
   @keyframes shiEnter{from{opacity:.3;transform:translateY(12px) scale(.985)}}
-  @keyframes shineIn{from{transform:rotate(-32deg) scale(.6)}}
+  @keyframes sprout{from{transform:rotate(-12deg) scale(.8)}70%{transform:rotate(4deg) scale(1.06)}}
 }
 @media(prefers-reduced-motion:reduce){button,a,summary,dialog{transition:none!important;animation:none!important}button:active,summary:active{transform:none!important}}
 

@@ -167,7 +167,7 @@ function setupReference(photo){
       $('onlineScan').hidden=true;
       $('refAlbum').innerHTML=icon('photo')+'相册';
       $('refCamera').innerHTML=icon('camera')+'相机';
-      $('refHint').textContent='对准食物中央，照片仅在本机处理。';
+      $('refHint').textContent='AI 识别需确认发送，也可选本机识别。';
       panel.querySelector('summary > span').textContent='拍照识别';
     }
   }
@@ -299,12 +299,12 @@ function scanResult(title,ingredients,day=today(),entry=null,reference=false){
   popup(entry?.id?'编辑饮食':entry?'再记一餐':vision?'记一餐':title,`${scanPhoto?flowSteps(1):''}<div class="scanTop">${overview}</div>
      ${reference?`<details id="reference">
        <summary>${icon('camera')} <span>${vision?'拍照识别':'拍照或选图对照'}</span></summary>
-       ${vision?'<div class="focusHint"><span id="refHint">对准食物中央，照片仅在本机处理。</span><button type="button" id="resetFocus" hidden>重置</button></div>':'<p class="sub">照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。</p>'}
+       ${vision?'<div class="focusHint"><span id="refHint">AI 识别需确认发送，也可选本机识别。</span><button type="button" id="resetFocus" hidden>重置</button></div>':'<p class="sub">照片仅供本次对照，不上传、不存入记录。请手动填写食物和克数。</p>'}
        <div id="lens" class="lens" hidden></div>
        <input id="refInput" type="file" accept="image/*" hidden>
        <div class="grid2 photoTools"><button type="button" class="soft" id="refCamera">${vision?icon('camera')+'相机':'打开相机'}</button>
          <button type="button" class="soft" id="refAlbum">${vision?icon('photo')+'相册':'从相册选择'}</button>
-         ${vision?'<button type="button" class="soft" id="onlineScan" hidden>联网识别</button>':''}
+         ${vision?'<button type="button" class="soft" id="onlineScan" hidden>AI 识别</button>':''}
          <button type="button" id="clearRef" hidden>${vision?'移除':'移除照片'}</button></div>
        ${vision?'<div id="onlineResult" role="status"></div><div id="visionResult" role="status"></div>':''}
      </details>`:''}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="cn.shiguang.kitchen" android:versionCode="30" android:versionName="0.5.14">
+    package="cn.shiguang.kitchen" android:versionCode="31" android:versionName="0.5.15">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
@@ -15,7 +15,7 @@
     </queries>
     <application android:label="食光" android:icon="@drawable/logo"
         android:allowBackup="false" android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Launch">
         <provider android:name=".PhotoProvider" android:authorities="cn.shiguang.kitchen.album"
             android:exported="false"/>
         <receiver android:name=".Reminders" android:exported="false">

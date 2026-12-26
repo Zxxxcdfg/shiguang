@@ -132,7 +132,7 @@ function navigate(key){
     const cats=['全部','我收藏的','我录入的',...new Set(Object.values(dishes()).map(d=>d.category))];
     if(!cats.includes(filter))filter='全部';
     const areas=[...new Set(Object.values(menu).map(d=>d.region).filter(Boolean))];
-    page.innerHTML=`<div class="sectionHead between"><h2>菜谱本</h2><small id="dishCount" aria-live="polite"></small>${window.LittleShi?btn('aiRecipe',icon('star')+'找做法','soft'):''}</div>
+    page.innerHTML=`<div class="sectionHead between"><h2>菜谱本</h2><small id="dishCount" aria-live="polite"></small>${window.LittleShi?btn('aiRecipe',LittleShi.mark+'找做法','soft'):''}</div>
     <div class="stack"><div class="librarySearch">
       <input id="search" type="search" placeholder="菜名、食材或地区" aria-label="搜索菜谱">
       <select id="region" aria-label="按菜系和地区筛选"><option value="">全部地区</option>
@@ -168,7 +168,7 @@ function detail(d){
   if(window.LittleShi){
     const tools=$('aiDishTools');
     const ask=document.createElement('button');
-    ask.className='askDish';ask.innerHTML=icon('star')+'换个做法';
+    ask.className='askDish';ask.innerHTML=LittleShi.mark+'换个做法';
     ask.onclick=()=>LittleShi.open('给我两种不同的「'+d.name+'」做法。');
     tools.append(ask,LittleShi.reader(d.name+'。'+d.steps.join('。'),'读做法'));
   }

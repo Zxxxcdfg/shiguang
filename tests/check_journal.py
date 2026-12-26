@@ -425,6 +425,11 @@ def check_offline_photo(page, root):
     page.evaluate("""() => {
       window.requests=[];
       window.prompt=(name,data)=>{
+        if(name==='shiguang:online'){
+          window.photoPrompts=(window.photoPrompts||0)+1;
+          setTimeout(()=>FoodVision.onlineResult(data.split(':')[0],null,''),0);
+          return 'ok';
+        }
         if(name!=='shiguang:classify')return null;
         requests.push(data.split(':')[0]);
         return 'ok';
@@ -445,6 +450,7 @@ def check_offline_photo(page, root):
     expect(field("#visionResult > button")).to_have_count(0)
     field("#resetFocus").tap()
     expect(field("#foodFrame")).to_be_hidden()
+    assert page.evaluate("photoPrompts") == 2  # A new image asks once. A focus change never asks again.
     page.evaluate("FoodVision.receive(requests[3],'Fried rice')")
     expect(field("#visionResult")).to_contain_text("174 kcal")
     expect(field(".foodMacros")).to_contain_text("碳水")
@@ -644,17 +650,29 @@ def check_mixed_photo(page, root):
     expect(field("#onlineResult")).to_contain_text("请检查网络")
     expect(field("#visionResult")).to_contain_text("肉类")
     field("#onlineScan").tap()
+    page.evaluate("""FoodVision.onlineResult(onlineId,{foods:[
+        {name:'鸡肉',detail:'疑似鸡丁',grams:100},{name:'黄瓜条'}
+    ]},'')""")
+    expect(field(".photoItem").first).to_contain_text("食材待核对")
+    expect(field(".photoSummary")).not_to_contain_text("kcal")
+    expect(field(".photoItem").last).to_contain_text("kcal / 100 g")
+    field("#onlineScan").tap()
+    previous = page.evaluate("onlineId")
     with page.expect_file_chooser() as chooser:
         field("#refAlbum").tap()
     chooser.value.set_files(root / "rice.webp")
-    page.wait_for_function("requests.at(-1)!==onlineId")
-    page.evaluate("FoodVision.onlineResult(onlineId,{foods:[{name:'旧图'}]},'')")
-    expect(field("#onlineResult")).to_be_empty()
+    page.wait_for_function("previous=>onlineId!==previous", arg=previous)
+    page.evaluate("id=>FoodVision.onlineResult(id,{foods:[{name:'旧图'}]},'')", previous)
+    expect(field("#onlineResult")).not_to_contain_text("旧图")
+    expect(field("#onlineScan")).to_be_disabled()
     page.evaluate("FoodVision.receive(requests.at(-1),'Fried rice')")
-    field("#onlineScan").tap()
-    page.evaluate("""FoodVision.onlineResult(onlineId,{foods:[
-        {name:'白米饭',grams:200},{name:'禽腿',grams:100},{name:'待确认配菜'}
+    page.evaluate("""FoodVision.onlineResult(onlineId,{title:'禽腿饭',tip:'<img src=x>',check:'去骨称重',foods:[
+        {name:'白米饭',grams:200,detail:'碗底'},{name:'禽腿',grams:100},{name:'待确认配菜'}
     ]},'')""")
+    field("#onlineResult summary").tap()
+    expect(field("#onlineResult img")).to_have_count(0)
+    for hint in ("禽腿饭", "碗底", "去骨称重", "仅 1 项小计约 260 kcal", "蛋白质 5.4 g", "碳水 56.4 g", "脂肪 0.6 g"):
+        expect(field("#onlineResult")).to_contain_text(hint)
     expect(field("#onlineResult")).to_contain_text("份量待填")
     expect(field("#scanRows select")).to_have_value("")
     field("#onlineResult .primary").tap()
@@ -839,7 +857,19 @@ def check_assistant(page, root):
       window.prompt=(name,data)=>{calls.push([name,data]);return 'ok'};
     }""")
     before = page.evaluate("Object.keys(book.dishes).length")
+    # The Android tap effect must not re-anchor the preview to the narrower text button.
+    image = field(".heroDish img")
+    page.wait_for_timeout(460)
+    before_press = image.bounding_box()
+    field(".heroDish strong").hover()
+    page.mouse.down()
+    page.wait_for_timeout(230)
+    assert image.bounding_box() == before_press
+    page.mouse.move(1, 1)
+    page.mouse.up()
     field("#aiEntry").tap()
+    field("#aiSettings").tap()
+    assert page.evaluate("calls.at(-1)") == ["shiguang:aiSettings", ""]
     field(".aiPrompts button").first.tap()
     field("#aiSend").tap()
     page.evaluate("LittleShi.onlineResult('1',null,'额度受限')")

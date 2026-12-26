@@ -13,9 +13,9 @@
 
 ## 手机独立模式
 
-0.5.14 起，[小食 AI](ANDROID.md#小食-ai)使用智谱 GLM-4-Flash-250414 处理文字。菜谱按菜名、分类、份数、用时、食材、克数和步骤读取，缺少必要字段的做法不提供导入。语音转写在本机完成，文字确认后才发送。朗读调用 Android TextToSpeech，只选择设备提供的非联网中文音色，不额外打包语音合成模型。[系统 TTS 接口](https://developer.android.com/reference/android/speech/tts/TextToSpeech)
+0.5.15 起，[安卓独立模式](ANDROID.md#手机联网识图)只通过学校的[食光小食对话流](xiaoshi.yml)联网。图文按 sys.files 分支。文本使用 qwen4-max，图片使用 qwen3-vl-plus。曾按实训课件尝试 spark-x2.6-4b 和 qwen4-max 视觉组合，出现缺失字段、空回复和未读图现象，调整后复测见[记录](ACCEPTANCE.md)。本版手机不再直连智谱。平台账号需已配置对应模型，费用和额度以所在工作区为准。
 
-0.5.13 起可按次选择[手机联网识图](ANDROID.md#手机联网识图)。手机通过原生 HTTPS 直连智谱，无需连接电脑、部署服务或把平台密钥放入 APK。本次使用项目公开三文鱼样图从电脑调用 GLM-4.6V-Flash 成功，测试结果见[验收记录](ACCEPTANCE.md)。下方历史调用记录与电脑模式仍保留。
+手机端密钥由 Android Keystore 保护，按次确认文字和压缩图。学校 HTTP 服务仅限公开样例，暂不能用作面向公众的共享代理。语音转写在本机完成。[系统 TTS](https://developer.android.com/reference/android/speech/tts/TextToSpeech) 只选离线中文音色。下方配置仍适用于电脑端。
 
 ## 日常使用
 

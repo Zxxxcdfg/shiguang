@@ -37,8 +37,11 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 .welcome{isolation:isolate;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(112deg,#fff2d9,#fae7c8);border:1px solid #f4e6cd}
 .welcome .greeting{font-size:13px;color:#795430;margin:0 0 10px;gap:6px}
 .welcome .greeting svg{color:#b95829;font-size:15px}
-.heroDish{display:block;text-align:left;white-space:normal;max-width:59%;width:100%}
-.heroDish:active{transform:none}
+.heroDish{display:block;text-align:left;white-space:normal;max-width:56%;width:100%}
+/* The photo is anchored to .welcome. A pressed transform would re-anchor it to the text button. */
+#feature .heroDish:active{transform:none;box-shadow:none}
+.heroDish strong,.heroDish span,.welcome .greeting{position:relative;overflow-wrap:anywhere}
+.welcome .greeting{max-width:56%}
 .heroDish strong{display:block;font-size:clamp(18px,5vw,26px);line-height:1.35;letter-spacing:-.02em}
 .heroDish span{display:block;margin-top:5px;color:#69583e;font-size:13px;font-weight:500}
 .heroDish img{position:absolute;right:-2%;top:50%;transform:translateY(-50%);width:42%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:5px solid #fffdf4;box-shadow:0 9px 20px #8e5a2336,0 0 0 10px #fffaf038,0 0 0 11px #fffaf0a6}
@@ -100,7 +103,18 @@ body{background:#fbfaf6}nav{gap:clamp(19px,2.45vw,40px)}
 #reference:has(#photoTarget) #onlineScan{flex:1.65;background:var(--green);color:white;white-space:nowrap}
 #reference:has(#photoTarget) #refAlbum{order:-1}
 #onlineResult:not(:empty){display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--green);overflow-wrap:anywhere}
-#onlineResult .between{gap:6px}
+#onlineResult .between{gap:8px}
+#onlineResult>strong{font-size:16px;color:var(--ink)}
+#onlineResult small{display:block;font-size:12px;line-height:1.5;margin-top:2px}
+.photoSummary{background:var(--float,#fff);padding:10px 12px;border-radius:15px;font-weight:650}
+.photoSummary small{font-weight:500}
+.photoItem{border-bottom:1px solid var(--line);padding:4px 0 7px;color:var(--ink);font-variant-numeric:tabular-nums}
+.photoItem small{color:var(--green)}
+.photoItem span:last-child{white-space:nowrap;text-align:right}
+.photoNotes p{line-height:1.6;margin:0 0 6px}
+#reference .photoNotes summary{font-size:13px}
+.photoReview{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:4px}
+#reference .photoReview button{border-radius:15px;padding:0 6px;font-size:14px}
 #reference #onlineResult .primary{color:white;background:var(--green)}
 #foodSearch.searchReady{outline:2px solid var(--green);outline-offset:1px}
 #reference:has(#photoTarget) .lens{margin-top:6px}
@@ -271,9 +285,8 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
   .welcome .greeting{font-size:12px;margin-bottom:7px}
   .heroDish strong{font-size:clamp(18px,5.1vw,25px)}
   .welcome{background:linear-gradient(115deg,#fff2dc 30%,#fae5c7);box-shadow:0 5px 15px #8d5d2610}
-  .heroDish img{right:0;top:0;width:53%;height:100%;transform:none;border:0;border-radius:0;box-shadow:none;mask-image:linear-gradient(to right,transparent,#000 47%);z-index:-1}
-  .heroDish{max-width:56%}
-  .welcome .greeting{width:64%;line-height:1.4}
+  .heroDish img{right:0;top:0;width:43%;height:100%;transform:none;border:0;border-radius:0;box-shadow:none;mask-image:linear-gradient(to right,transparent,#000 39%);z-index:-1}
+  .welcome .greeting{line-height:1.4}
   .recipeLinks .spinDish{position:absolute;bottom:12px;right:12px;border-radius:50%;background:#fffdf2e3;backdrop-filter:blur(10px);border:1px solid #fff9;box-shadow:0 3px 9px #1e2c1c24}
   .recipeLinks #how{background:#fffcf5;box-shadow:0 3px 8px #81341712}
   @keyframes serveDish{from{opacity:.5;transform:translateX(8%) scale(1.05)}}
@@ -300,7 +313,6 @@ label.check:has(input[name]:checked){text-decoration:none;color:var(--green)}.he
 @media(max-width:370px){
   #dayCard,.welcome{--inset:15px;padding:15px}
   .dayMacros>span{padding-left:10%}.dayMacros b{font-size:18px}
-  .heroDish{max-width:59%}
   .welcome .greeting{font-size:11px}
   #how{padding:0 10px}
   .askLine #assistant{display:none}.tools .row{margin-right:auto;margin-left:0}.bar nav button{font-size:11px}.info small{font-size:10px}

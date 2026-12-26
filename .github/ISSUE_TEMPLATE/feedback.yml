@@ -1,0 +1,30 @@
+name: 使用问题
+description: 反馈食光操作、显示或营养估算中的问题
+title: "[反馈] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开页面。请使用模拟数据，不要填写账号、密钥、设备编号、健康档案或私人照片。
+  - type: input
+    id: version
+    attributes:
+      label: 版本和运行环境
+      placeholder: 例如 0.5.9，Android 15，独立模式，断网
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 操作步骤
+      description: 涉及营养计算时，请写清生熟、整盘克数和实际吃下的比例。
+      placeholder: 打开记一餐，输入米饭 200 g，选熟白长粒米，再选半份。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果与预期结果
+      description: 若涉及保存，请补充退出或重启后的情况。附图前请遮挡个人信息。
+    validations:
+      required: true

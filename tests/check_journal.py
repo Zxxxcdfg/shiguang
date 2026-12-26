@@ -27,7 +27,7 @@ def check(browser):
         page.goto("https://appassets.androidplatform.net/")
         check_reference(page, root)
         check_tips(page)
-        check_appearance(page)
+        check_appearance(page, root)
         check_offline_photo(page, root)
         check_measures(page)
         check_coach_week(page)
@@ -249,6 +249,9 @@ def check(browser):
         field(".navMine").tap()
         field('[data-action="appearance"]').tap()
         field("#swatches button").nth(2).tap()
+        field("#wallTab").tap()
+        field("#wallFile").set_input_files(root / "rice.webp")
+        expect(field("#wallTools")).to_be_visible()
         field("#saveTheme").tap()
         expect(field("dialog")).not_to_be_visible()
         theme = page.evaluate("DeviceJournal.appearance")
@@ -262,12 +265,13 @@ def check(browser):
         page.add_script_tag(path=storage)
         page.evaluate("DeviceJournal.ready")
         page.evaluate("appearance.restore()")
+        expect(field("body > .wallImage")).to_be_visible()
         assert page.evaluate("document.documentElement.style.getPropertyValue('--seed')") == theme["color"]
         assert records() == [before[0], []]
         assert not errors, errors
 
 
-def check_appearance(page):
+def check_appearance(page, root):
     field = page.locator
 
     def open_panel():
@@ -310,6 +314,41 @@ def check_appearance(page):
     page.evaluate("localStorage.setItem('sg-appearance', 'invalid')")
     page.reload()
     assert color() == original
+    # 旧版本的自选色保持原样，调辅色不改主色。
+    page.evaluate("""localStorage.setItem('sg-appearance',JSON.stringify({color:'#2055ab',glass:33}))""")
+    page.reload()
+    open_panel()
+    assert color() == "#2055ab"
+    expect(field("#glass")).to_have_value("33")
+    field(".toneRoles [value=accent]").tap()
+    field("#hue").press("Home")
+    assert color() == "#2055ab"
+    expect(field("#colorCode")).not_to_have_text("#2055AB")
+    field("#wallTab").tap()
+    field("#wallFile").set_input_files(root / "veggie.webp")
+    expect(field("#wallTools")).to_be_visible()
+    field("#visibility").press("End")
+    field("#saveTheme").tap()
+    page.reload()
+    expect(field("body > .wallImage")).to_be_visible()
+    open_panel()
+    field("#wallTab").tap()
+    expect(field("#visibility")).to_have_value("100")
+    field("#wallFile").set_input_files({"name": "broken.png", "mimeType": "image/png", "buffer": b"broken"})
+    expect(field("#wallNote")).to_contain_text("无法读取")
+    field("#sampleWall").tap()
+    expect(field("#customTone")).to_be_visible()
+    assert color() != "#2055ab"
+    field("#wallTab").tap()
+    field("#removeWall").tap()
+    expect(field("body > .wallImage")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(field("body > .wallImage")).to_be_visible()
+    open_panel()
+    field("#resetTheme").tap()
+    field("#saveTheme").tap()
+    page.reload()
+    expect(field(".wallImage")).to_have_count(0)
     page.evaluate("localStorage.removeItem('sg-appearance')")
 
 
@@ -440,7 +479,14 @@ def check_offline_photo(page, root):
 def check_measures(page):
     field = page.locator
     field(".navScan").tap()
+    field("#foodSearch").fill("米饭２００ｇ")
+    expect(field("#foodResults button").first).to_contain_text("整盘 260 kcal · 蛋白质 5.4 g")
+    expect(field("#log")).to_be_disabled()
+    field("#foodSearch").fill("不存在的食物")
+    field("#foodResults button").tap()
+    expect(field("#foodSearch")).to_have_value("")
     page.evaluate("MealSpeech.suggest('半碗米饭')")
+    expect(field("#foodResults button").first).to_contain_text("每 100 g · 130 kcal")
     expect(field("#foodResults button")).to_have_count(2)
     expect(field("#foodResults")).to_contain_text("请填克数")
     field("#foodResults button").first.tap()
@@ -458,6 +504,7 @@ def check_measures(page):
     field(".navScan").tap()
     page.evaluate("MealSpeech.suggest('早餐吃了两个水煮蛋')")
     expect(field("#foodResults button")).to_contain_text("100 g")
+    expect(field("#foodResults button")).to_contain_text("155 kcal · 蛋白质 12.6 g")
     expect(field("#log")).to_be_disabled()
     field("#foodResults button").tap()
     expect(field("#mealTotal")).to_contain_text("155 kcal")

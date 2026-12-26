@@ -9,9 +9,9 @@
 
 **ShiGuang** helps you log meals and review nutrition on Android. The separate WeChat Mini Program lets family members request dishes, volunteer to cook and leave a thank-you note.
 
-![Daily energy, custom colors and glass effects in the Android 15 emulator](images/mobile-v5.webp)
+![Wallpaper, two-tone themes and nutrition previews in the Android 15 emulator](images/mobile-v5.webp)
 
-Open **我的 → 外观** to try five presets or pick a custom color. Slide the glass effect to zero for opaque surfaces. Tap **完成** to save on this device. Closing the panel discards the preview. Standalone and connected modes keep separate preferences.
+Open **我的 → 外观** to pick a two-tone preset or edit both colors. Under **壁纸**, select an image, adjust its visibility or sample a palette. The app keeps a local JPEG copy up to 1440 pixels on its longest edge. Slide the glass effect to zero for opaque surfaces. Tap **完成** to save on this device. Closing the panel discards the preview. Standalone and connected modes keep separate preferences.
 
 Tap **供能比** to toggle between grams and estimated energy shares from protein, carbohydrates and fat. The separate progress bar uses the upper end of the daily energy range.
 

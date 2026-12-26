@@ -138,6 +138,8 @@ async def suggest(model: str = Form("local"), request: str = Form("", max_length
     frames, words, video = [], "", False
     if media:
         video = media.content_type in ("video/mp4", "video/quicktime") or (media.filename or "").lower().endswith((".mp4", ".mov"))
+        if video and model != "local" and not cloud.supports_video(model):
+            raise HTTPException(422, "所选模型不支持视频，请切换模型或改用照片。")
         limit = 50 if video else 5
         data = await media.read(limit * 1048576 + 1)
         if len(data) > limit * 1048576:

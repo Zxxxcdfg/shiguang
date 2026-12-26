@@ -6,7 +6,7 @@
 
 | 你手边的设备 | 从哪里开始 |
 | --- | --- |
-| Android 手机 | 按 [Android 指南](ANDROID.md) 构建并安装测试包。已有 APK 时直接安装。断开电脑后，底栏中间显示「记一餐」。在[我的 → 外观](ANDROID.md#外观)设置主题 |
+| Android 手机 | 按 [Android 指南](ANDROID.md) 构建并安装测试包。已有 APK 时直接安装。断开电脑后，底栏中间显示「记一餐」。在[我的 → 外观](ANDROID.md#外观)设置双色主题与相册壁纸 |
 | 微信小程序 | 用微信开发者工具导入源码中的 `wechat` 文件夹。[本机演示与微信接入](WECHAT.md) |
 | Windows 电脑 | 按[快速开始](../README.md#快速开始)运行本机服务，使用新版 Chrome 或 Edge 打开首页。直接双击 HTML 无法启动后端 |
 | 鸿蒙 7 手机 | 先运行电脑服务，再通过 [HDC 转发](HARMONY.md)使用浏览器。当前没有原生 HAP |
@@ -141,6 +141,8 @@ Android 独立模式默认使用访客。连接电脑后打开「我的 → 登�
 - [学校工作流文件](shiguang.yml)可供课程导入。[学校演示页面](http://agents.ihuatek.com/workflow/1jyXDUDI2FovZyuX)使用 HTTP，仅用非敏感样例，不要上传私人照片或输入凭证。
 
 ## 代码目录
+
+[产品与工程改进清单](IMPROVEMENTS.md)整理了十个中文热门项目的参考实现、取舍和下一步验收条件。
 
 | 目录 | 内容 |
 | --- | --- |

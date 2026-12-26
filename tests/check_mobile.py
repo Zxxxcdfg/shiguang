@@ -12,7 +12,8 @@ def check(browser):
             route.fulfill(json={"version": 0, "dishes": {}, "favorites": [], "plans": [],
                                 "history": [], "checked": [], "preference": ""})
         elif route.request.url.endswith("/api/status"):
-            route.fulfill(json={"model": False, "voice": False, "providers": []})
+            route.fulfill(json={"model": False, "voice": False, "providers": [
+                {"id": "test-photo", "provider": "测试", "vision": True, "video": False, "configured": True}]})
         else:
             route.abort()
 
@@ -28,6 +29,20 @@ def check(browser):
         expect(field("#nav button:visible")).to_have_count(5 if width <= 700 else 4)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
     page.set_viewport_size({"width": 366, "height": 800})
+    field("#modelsBtn").tap()
+    field("#route-vision").select_option("test-photo")
+    field("#acceptCloud").check()
+    field("#saveRoutes").tap()
+    field("#prompt").fill("按顺序整理食材")
+    field("#clip").set_input_files({"name": "meal.mp4", "mimeType": "video/mp4", "buffer": b"placeholder"})
+    field("#send").tap()
+    expect(field("#progress")).to_contain_text("仅支持单张照片")
+    expect(field("#attached")).to_contain_text("meal.mp4")
+    expect(field("#prompt")).to_have_value("按顺序整理食材")
+    field("#progress button").tap()
+    field('[data-action="localOnly"]').tap()
+    field('[data-action="detach"]').tap()
+    field("#prompt").fill("")
     field("#nav [data-page=library]").tap()
     expect(field("#search")).to_be_visible()
     field(".navMine").tap()

@@ -377,6 +377,10 @@ async function suggest(extra=''){
   data.append('request',[raw,book.preference&&'家庭口味：'+book.preference,extra].filter(Boolean).join('\n'));
   if(file)data.append('media',file);
   const video=file&&!file.type.startsWith('image/');
+  if(video&&providers.find(m=>m.id===routes.vision)?.video===false){
+    $('progress').innerHTML='所选模型仅支持单张照片。'+btn('models','切换模型','soft');
+    return;
+  }
   pending=true;
   $('ask').querySelectorAll('button,textarea').forEach(el=>el.disabled=true);
   $('send').disabled=true;$('send').textContent='整理中…';

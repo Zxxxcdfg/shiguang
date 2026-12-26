@@ -206,7 +206,9 @@ dialog:has(.portionBox) .modalhead{margin-bottom:12px}
 .weightChoices>small{grid-column:1/-1;font-size:12px;color:var(--muted)}
 #foodResults{max-height:27dvh;overflow:auto;font-size:14px}
 #foodResults button.soft{min-height:44px;max-width:100%;text-align:left}
-#foodResults small{flex-basis:100%}
+#foodResults>small{flex-basis:100%}
+#foodResults button.soft:has(small){width:100%;display:grid;justify-content:start;gap:2px;border-radius:14px;padding:8px 12px;color:var(--ink)}
+#foodResults button small{font-size:12px;line-height:1.45;font-weight:500;color:var(--green);font-variant-numeric:tabular-nums}
 dialog:has(.portionBox){scroll-padding-bottom:76px}
 dialog:has(#visionResult){overflow-anchor:none}
 .foodChoices:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

@@ -11,11 +11,11 @@
 
 **食光 ShiGuang** 帮你记下吃了什么，也让家人知道你想吃什么。Android 负责饮食与营养，微信小程序负责点菜和留言。
 
-![Android 15 模拟器中的首页、主题色盘与玻璃质感](docs/images/mobile-v5.webp)
+![Android 15 模拟器中的双色主题、自选壁纸与记餐候选](docs/images/mobile-v5.webp)
 
-## 试用 0.5.8
+## 试用 0.5.9
 
-- **[Android](docs/ANDROID.md)**　8.0 及以上可用。点选照片里的食物，或说“我吃了两个水煮蛋”。从识图结果选份量，核对后再保存。在首页点「供能比」切换克数与供能占比。做饭时说“下一步”就能翻步。在[我的 → 外观](docs/ANDROID.md#外观)自选主题色和玻璃质感。以上操作可离线完成，访客无需注册。
+- **[Android](docs/ANDROID.md)**　8.0 及以上可用。点选照片里的食物，或说“我吃了两个水煮蛋”。从识图结果选份量，核对后再保存。在首页点「供能比」切换克数与供能占比。做饭时说“下一步”就能翻步。在[我的 → 外观](docs/ANDROID.md#外观)搭配两种颜色、设置相册壁纸或从壁纸取色。以上操作可离线完成，访客无需注册。
 - **[微信小程序](docs/WECHAT.md)**　选菜、写口味、接单、喊开饭、给掌勺的人留句话。提供开发版源码和本机演示，云端联调暂缓，尚未发布。
 - **[连接电脑](docs/README.md#个人账号)**　可选登录，同一电脑上的账号支持跨设备刷新。配置模型后可识图、拍食材选菜和语音跟做。
 - **[工作流 API](docs/WORKFLOW.md)**　按项目授权，供外部应用查食物、算营养、核对食材、换菜和逐步跟做。
@@ -40,6 +40,6 @@ python -m venv .venv
 ## 文档与开发
 
 - **使用食光** · [个人账号与数据](docs/README.md#个人账号) · [家庭点菜](docs/WECHAT.md) · [营养计算与适用范围](docs/NUTRITION.md) · [鸿蒙 7 浏览器联调](docs/HARMONY.md)
-- **开发接入** · [代码目录](docs/README.md#代码目录) · [模型与隐私](docs/MODELS.md) · [HTTPS 部署](docs/DEPLOY.md)
+- **开发接入** · [代码目录](docs/README.md#代码目录) · [模型与隐私](docs/MODELS.md) · [HTTPS 部署](docs/DEPLOY.md) · [改进清单](docs/IMPROVEMENTS.md)
 
 代码采用 [MIT 许可证](LICENSE)。营养结果仅供估算，请核对重量、配料和过敏原。[图片来源](docs/ACCEPTANCE.md#图片来源)

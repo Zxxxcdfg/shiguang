@@ -26,8 +26,13 @@ MODELS = {
 }
 
 
+def supports_video(model):
+    # 视频按多帧处理，当前的 4V 适配仅支持单张照片。
+    return model in MODELS and MODELS[model][1] and model != "glm-4v-flash"
+
+
 def options():
-    return [{"id": key, "provider": provider, "vision": vision,
+    return [{"id": key, "provider": provider, "vision": vision, "video": supports_video(key),
              "configured": bool(os.getenv(SERVICES[provider][1], "").strip())}
             for key, (provider, vision) in MODELS.items()]
 

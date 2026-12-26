@@ -93,6 +93,20 @@ class MealFlow(unittest.TestCase):
                 self.assertEqual(reply.status_code, code)
             post.assert_not_called()
 
+    def test_reject_unsupported_video_before_extraction(self):
+        video = {"media": ("meal.mp4", b"placeholder", "video/mp4")}
+        with patch.object(ai, "video_extract", return_value=([], "")) as extract, patch.object(ai, "generate", return_value={}) as generate:
+            for model in ("glm-4v-flash", "glm-4.7-flash"):
+                result = self.api.post("/api/suggest", data={"model": model}, files=video)
+                self.assertEqual(result.status_code, 422)
+                self.assertIn("视频", result.json()["detail"])
+            extract.assert_not_called()
+            generate.assert_not_called()
+        options = {m["id"]: m for m in cloud.options()}
+        self.assertTrue(options["glm-4v-flash"]["vision"])
+        self.assertFalse(options["glm-4v-flash"]["video"])
+        self.assertTrue(options["glm-4.6v-flash"]["video"])
+
     def test_providers(self):
         def handle(request):
             if request.url.path == '/health':

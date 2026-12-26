@@ -373,6 +373,7 @@ function weightButtons(food){
     [50,100,150,200].map(g=>`<button type="button" value="${g}">${g} g</button>`).join('');
 }
 function mealQuery(text){
+  text=text.normalize('NFKC');
   const raw=window.MealSpeech?.normalize(text)||text;
   const weight=raw.match(/(\d+(?:\.\d+)?)\s*(?:克|g)?$/i);
   let name=raw.slice(0,weight?weight.index:raw.length).trim();
@@ -392,7 +393,12 @@ function foodSearch(){
   function option(food,weight,caption='',part=false){
     const button=document.createElement('button');
     button.type='button';button.className='soft';
-    button.textContent=foods[food][0]+(caption||(weight?' · '+weight+' g':''));
+    const [name,,kcal,protein]=foods[food];
+    const grams=weight?+weight:100;
+    const title=document.createElement('span'),facts=document.createElement('small');
+    title.textContent=name+(caption||(weight?' · '+(+grams.toFixed(2))+' g':''));
+    facts.textContent=(weight?'整盘 ':'每 100 g · ')+Math.round(kcal*grams/100)+' kcal · 蛋白质 '+(protein*grams/100).toFixed(1)+' g';
+    button.append(title,facts);
     button.onclick=()=>{
       if(addFood(food,weight)){
         if(part){
@@ -409,7 +415,7 @@ function foodSearch(){
     list.append(button);
   }
   field.onfocus=field.oninput=()=>{
-    list.replaceChildren();
+    list.replaceChildren();list.scrollTop=0;
     if(document.activeElement===field)requestAnimationFrame(keepMealInputVisible);
     const raw=field.value.trim();
     if(!raw){
@@ -452,7 +458,14 @@ function foodSearch(){
         option(food,value,' · '+ref[2]+' × '+count+' ≈ '+value+' g');
       }else option(food,grams);
     }
-    if(!list.childElementCount)list.textContent='未找到匹配项，试试更短的食物名';
+    if(!list.childElementCount){
+      const clear=document.createElement('button');
+      clear.type='button';clear.className='soft';clear.textContent='重新搜索';
+      clear.onclick=()=>{
+        field.value='';field.focus();field.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      list.append('没找到，试试更短的食物名。',clear);
+    }
   };
 }
 function addScanRow(i={}){
@@ -651,7 +664,7 @@ function dailySummary(){
 function kitchenMenu(){
   popup('我的',`<div class="kitchenLinks">
     ${accountEntry()}
-    <button data-action="appearance"><i class="paletteIcon" aria-hidden="true"></i><span>外观<small>主题色与玻璃质感</small></span>${icon('arrow')}</button>
+    <button data-action="appearance"><i class="paletteIcon" aria-hidden="true"></i><span>外观<small>配色、壁纸与玻璃质感</small></span>${icon('arrow')}</button>
     ${window.shiguangLink?`<a href="${esc(window.shiguangLink)}">${icon('bowl')}<span>微信点菜<small>打开食光小程序</small></span>${icon('arrow')}</a>`:''}
     ${[['plan','calendar','用餐计划','谁来做饭、采购清单和食光记忆'],['family','heart','家庭偏好','家人喜欢的味道和忌口']].map(([key,i,n,help])=>
       `<button data-action="${key==='family'?'family':'kitchenLink'}" data-id="${key}">${icon(i)}<span>${n}<small>${help}</small></span>${icon('arrow')}</button>`).join('')}
@@ -717,15 +730,16 @@ function updateProviderLabel(){
   $('modelsBtn').innerHTML=icon('star')+(Object.values(routes).some(r=>r!=='local')?'云端已选':'模型');
   const note=$('scope');
   note.hidden=routes.text==='local'&&routes.vision==='local';
-  note.textContent='文字 · '+(routes.text==='local'?'本机':routes.text)+'　看图与视频 · '+(routes.vision==='local'?'本机':routes.vision);
+  const type=providers.find(m=>m.id===routes.vision)?.video===false?'仅单图':'看图与视频';
+  note.textContent='文字 · '+(routes.text==='local'?'本机':routes.text)+'　'+type+' · '+(routes.vision==='local'?'本机':routes.vision);
 }
 function modelDialog(){
-  const select=(key)=>`<select id="route-${key}"><option value="local">本机 Qwen · 不上传</option>${providers.filter(m=>key==='text'||m.vision).map(m=>`<option value="${m.id}" ${m.configured?'':'disabled'} ${routes[key]===m.id?'selected':''}>${m.provider} · ${m.id.split('/').pop()}${m.configured?'':'（未配置）'}</option>`).join('')}</select>`;
+  const select=(key)=>`<select id="route-${key}"><option value="local">本机 Qwen · 不上传</option>${providers.filter(m=>key==='text'||m.vision).map(m=>`<option value="${m.id}" ${m.configured?'':'disabled'} ${routes[key]===m.id?'selected':''}>${m.provider} · ${m.id.split('/').pop()}${key==='vision'&&m.video===false?'（仅单图）':''}${m.configured?'':'（未配置）'}</option>`).join('')}</select>`;
   popup('选择小食使用的模型',`<label>文字菜谱和下一餐建议${select('text')}</label>
     <label>拍照分析、照片菜谱和短视频${select('vision')}</label>
     <div class="warm">切换后，文字请求会把输入与家庭口味发送给所选平台；搭配建议还包含候选菜和参考营养量。图像请求会发送压缩照片，视频请求会发送抽样画面和旁白转写。录音识别留在电脑上。</div>
     <p class="sub">仅对本次页面有效。云端需要账户和密钥，试用额度、限速和费用以对应平台及套餐为准。是否配置不代表授权测试通过。</p>
-    <details><summary>如何连接云端？</summary><p class="sub">在电脑上停止服务，运行 .venv\\Scripts\\python.exe run_cloud.py，输入要使用的平台密钥，其他按回车跳过。重开页面后再选择模型。请勿在聊天或仓库里填写密钥。</p>
+    <details><summary>如何连接云端？</summary><p class="sub">在电脑上停止服务，按《模型接入》说明用 run_cloud 启动。只填要使用的平台密钥，其他按回车跳过。重开页面后再选择模型。请勿在聊天或仓库里填写密钥。</p>
     <div class="row wrapline"><a target="_blank" rel="noreferrer" href="https://docs.bigmodel.cn/cn/guide/start/pricing">智谱定价 ↗</a><a target="_blank" rel="noreferrer" href="https://www.agnes-ai.cn/zh-Hans/docs/pricing">Agnes 定价 ↗</a><a target="_blank" rel="noreferrer" href="https://modelscope.cn/docs/model-service/API-Inference/limits">魔搭额度 ↗</a></div></details>
     <label class="check" hidden id="acceptLabel"><input type="checkbox" id="acceptCloud">确认将上述请求发送到所选平台，已核对套餐</label>
     <div class="actions">${btn('localOnly','全部用本机','soft')}${btn('saveModels','使用所选模型','primary','id="saveRoutes"')}</div>`);
@@ -739,5 +753,6 @@ function modelDialog(){
 }
 function saveModels(reset){
   for(const k of ['text','vision'])routes[k]=reset?'local':$('route-'+k).value;
+  if($('progress').querySelector('[data-action=models]'))$('progress').replaceChildren();
   updateProviderLabel();closeModal();toast($('scope').hidden?'当前使用本机模型。':'本页将按所选平台处理请求。');
 }

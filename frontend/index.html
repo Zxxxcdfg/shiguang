@@ -36,20 +36,24 @@
 </div></header>
 <main class="wrap"><p id="scope" class="warm" hidden></p>
   <section id="home">
-    <div class="welcome">
-      <div class="message">
+    <div class="overview">
+      <section id="dayCard" aria-label="今日营养">
+        <button class="dayDetail" data-page="fitness" aria-label="查看今日饮食和运动明细"></button>
+        <div class="shortcuts">
+          <button id="scan" data-action="scan"></button>
+          <button class="dayLink" data-action="coach">下一餐</button>
+        </div>
+      </section>
+      <section class="welcome" aria-label="今日推荐">
         <div class="greeting" id="hello"></div>
-        <h1>今天，吃点<span>好的。</span></h1>
-        <p id="daily">一张照片，看看这一餐的热量和营养。</p>
-      </div>
-      <div id="feature"></div>
-      <div class="shortcuts">
-        <button class="primary" id="scan" data-action="scan">拍照看营养</button>
-        <button class="paper" id="how">看做法</button>
-      </div>
-      <div id="heroFoot"></div>
+        <div id="feature" aria-live="polite"></div>
+        <div class="recipeLinks">
+          <button id="how">看做法</button>
+          <button class="spinDish" data-action="spotlight" aria-label="换一道"></button>
+        </div>
+        <div id="heroFoot"></div>
+      </section>
     </div>
-    <section id="dayCard" aria-label="今日营养"></section>
     <div class="askLine">
       <form id="ask">
         <div id="attached" hidden></div>
